@@ -38,20 +38,17 @@ function formatTutorMath(input) {
       .replace(/m\/s²\b/gi, String.raw`\text{m/s}^2`);
   }
 
-  // Convert fenced math blocks.
   text = text.replace(
     /```(?:math|latex|tex)\s*\n?([\s\S]*?)```/gi,
     (_, equation) =>
       "\n\n$$\n" + repairEquation(equation) + "\n$$\n\n"
   );
 
-  // Convert inline code equations.
   text = text.replace(
     /`([^`\n]*=[^`\n]*)`/g,
     (_, equation) => "$" + repairEquation(equation) + "$"
   );
 
-  // Repair common acceleration formula errors.
   text = text
     .replace(
       /(?<![$\\A-Za-z])a\s*=\s*Fm\b/gi,
@@ -62,11 +59,9 @@ function formatTutorMath(input) {
       () => String.raw`$a = \frac{20}{4}$`
     );
 
-  // Box equations only inside the Formula section.
   function boxFormulaSection(section) {
     let result = section;
 
-    // Display equations.
     result = result.replace(
       /\$\$([\s\S]*?)\$\$/g,
       (whole, equation) => {
@@ -76,7 +71,6 @@ function formatTutorMath(input) {
       }
     );
 
-    // Inline equations.
     result = result.replace(
       /(?<!\$)\$([^$\n]+)\$(?!\$)/g,
       (whole, equation) => {
@@ -92,7 +86,6 @@ function formatTutorMath(input) {
       }
     );
 
-    // Standalone equations without math delimiters.
     result = result.replace(
       /^([ \t]*)([A-Za-z][A-Za-z0-9_]*\s*=\s*[^$\n]+)([ \t]*)$/gm,
       (whole, leading, equation, trailing) => {
@@ -139,7 +132,6 @@ function formatTutorMath(input) {
       text.slice(sectionEnd);
   }
 
-  // Preserve numerical final-answer correction.
   text = text.replace(
     /\${3,}\s*a\s*=\s*5\s*\$+/gi,
     () => String.raw`$$\boxed{a = 5\ \text{m/s}^2}$$`
@@ -439,6 +431,15 @@ export default function App() {
   const [tutorAnswer, setTutorAnswer] = useState("");
   const [tutorLoading, setTutorLoading] = useState(false);
   const [tutorError, setTutorError] = useState("");
+
+  // EQUATION SOLVER
+  const [solverBoard, setSolverBoard] = useState("CBSE");
+  const [solverClass, setSolverClass] = useState("Class 10");
+  const [solverLanguage, setSolverLanguage] = useState("English");
+  const [solverEquation, setSolverEquation] = useState("");
+  const [solverAnswer, setSolverAnswer] = useState("");
+  const [solverLoading, setSolverLoading] = useState(false);
+  const [solverError, setSolverError] = useState("");
 
   const navigation = [
     { name: "Home", icon: Home },
@@ -766,6 +767,107 @@ export default function App() {
     }
   }
 
+  // ====================================================
+  // MHN AI EQUATION SOLVER
+  // ====================================================
+
+  async function solveEquation(e) {
+    e.preventDefault();
+
+    if (!solverEquation.trim()) {
+      setSolverError("Please enter an equation.");
+      return;
+    }
+
+    setSolverLoading(true);
+    setSolverError("");
+    setSolverAnswer("");
+
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        "mhn-ai-tutor",
+        {
+          body: {
+            question: `
+You are the MHN AI Mathematics Equation Solver.
+
+Solve the following mathematical problem:
+
+${solverEquation.trim()}
+
+Provide a mathematically correct, student-friendly solution.
+
+Follow this structure:
+
+## 1. Identify the Problem
+Identify the mathematical topic and what needs to be found.
+
+## 2. Given Information
+List the relevant information.
+
+## 3. Formula or Mathematical Rule
+Show the appropriate formula or rule using LaTeX.
+
+## 4. Step-by-Step Solution
+Show each calculation clearly. Do not skip important steps.
+
+## 5. Verification
+Check the answer by substitution or another suitable method whenever possible.
+
+## Final Answer
+Clearly show the final result using a LaTeX boxed expression.
+
+Important:
+- Check calculations carefully.
+- Do not invent missing values.
+- If the problem is ambiguous, explain what information is missing.
+- Use correct mathematical notation.
+- Explain at the selected class level.
+            `,
+            board: solverBoard,
+            className: solverClass,
+            subject: "Mathematics",
+            language: solverLanguage
+          }
+        }
+      );
+
+      if (error) {
+        let errorMessage = error.message;
+
+        try {
+          const responseBody = await error.context?.json?.();
+          errorMessage = responseBody?.error || errorMessage;
+        } catch {
+          // Keep original error.
+        }
+
+        throw new Error(
+          errorMessage || "Equation Solver connection failed."
+        );
+      }
+
+      const answer =
+        data?.answer || data?.response || data?.message;
+
+      if (!answer) {
+        throw new Error(
+          data?.error || "The AI service returned an empty solution."
+        );
+      }
+
+      setSolverAnswer(formatTutorMath(answer));
+
+    } catch (error) {
+      setSolverError(
+        error.message ||
+        "Unable to solve this equation. Please try again."
+      );
+    } finally {
+      setSolverLoading(false);
+    }
+  }
+
   // FILTER LIBRARY RESOURCES
   const filteredItems = libraryItems.filter(item => {
     const searchText = librarySearch.toLowerCase();
@@ -801,6 +903,7 @@ export default function App() {
     setMessage("");
     setTutorError("");
     setSearchError("");
+    setSolverError("");
   }
 
   // SIDEBAR
@@ -1396,6 +1499,133 @@ export default function App() {
           </section>
         )}
 
+        {/* EQUATION SOLVER */}
+        {active === "Equation Solver" && (
+          <section>
+            <div style={{
+              ...styles.panel,
+              background: "linear-gradient(120deg,#14264b,#315efb)",
+              color: "white"
+            }}>
+              <Calculator size={36} />
+
+              <h1 style={{ ...styles.heading, marginTop: 14 }}>
+                MHN AI Equation Solver
+              </h1>
+
+              <p style={{ lineHeight: 1.7 }}>
+                Solve mathematical problems with clear,
+                step-by-step explanations powered by MHN AI.
+              </p>
+            </div>
+
+            <div style={{ ...styles.panel, marginTop: 20 }}>
+              <h2 style={styles.heading}>Enter your equation</h2>
+
+              <form onSubmit={solveEquation}>
+                <label>Education Board</label>
+
+                <select
+                  style={styles.input}
+                  value={solverBoard}
+                  onChange={e => setSolverBoard(e.target.value)}
+                >
+                  {boards.map(v => <option key={v}>{v}</option>)}
+                </select>
+
+                <label>Class or examination</label>
+
+                <select
+                  style={styles.input}
+                  value={solverClass}
+                  onChange={e => setSolverClass(e.target.value)}
+                >
+                  {classes.map(v => <option key={v}>{v}</option>)}
+                </select>
+
+                <label>Answer language</label>
+
+                <select
+                  style={styles.input}
+                  value={solverLanguage}
+                  onChange={e => setSolverLanguage(e.target.value)}
+                >
+                  {["English", "Hindi", "Marathi"].map(v => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+
+                <label>Mathematical problem</label>
+
+                <textarea
+                  style={{
+                    ...styles.input,
+                    minHeight: 120,
+                    resize: "vertical"
+                  }}
+                  value={solverEquation}
+                  onChange={e => setSolverEquation(e.target.value)}
+                  placeholder="Example: Solve 2x + 5 = 15"
+                  required
+                />
+
+                <div style={{
+                  background: "#f3f6ff",
+                  padding: 14,
+                  borderRadius: 9,
+                  marginBottom: 15,
+                  color: "#45516b",
+                  fontSize: 13,
+                  lineHeight: 1.8
+                }}>
+                  <strong>Try these examples:</strong>
+                  <div>Linear: 2x + 5 = 15</div>
+                  <div>Quadratic: x² - 5x + 6 = 0</div>
+                  <div>Simultaneous: x + y = 10, x - y = 2</div>
+                </div>
+
+                <button
+                  style={styles.button}
+                  type="submit"
+                  disabled={solverLoading}
+                >
+                  <Calculator size={16} />
+                  {solverLoading ? "Solving..." : "Solve Equation"}
+                </button>
+              </form>
+            </div>
+
+            {solverLoading && (
+              <div style={{ ...styles.panel, marginTop: 20 }}>
+                <Sparkles size={22} color="#315efb" />
+                <p>MHN AI is working through your mathematical problem...</p>
+              </div>
+            )}
+
+            {solverError && (
+              <div style={{
+                ...styles.panel,
+                marginTop: 20,
+                color: "#b42318"
+              }}>
+                <strong>Equation Solver Error</strong>
+                <p>{solverError}</p>
+              </div>
+            )}
+
+            {solverAnswer && (
+              <div style={{ ...styles.panel, marginTop: 20 }}>
+                <h2 style={styles.heading}>
+                  <Calculator size={23} color="#315efb" />
+                  Step-by-Step Solution
+                </h2>
+
+                <TutorAnswerView content={solverAnswer} />
+              </div>
+            )}
+          </section>
+        )}
+
         {/* DIGITAL LIBRARY */}
         {active === "Digital Library" && (
           <section>
@@ -1596,6 +1826,7 @@ export default function App() {
 
         {/* OTHER SECTIONS */}
         {active !== "Home" &&
+          active !== "Equation Solver" &&
           active !== "Digital Library" &&
           active !== "Admin Upload" &&
           active !== "AI Tutor" &&
@@ -1723,8 +1954,6 @@ export default function App() {
           overflow-y: hidden;
           padding: 8px 0;
         }
-
-        /* FINAL ANSWER BOX */
 
         .final-answer-box {
           margin-top: 24px;
