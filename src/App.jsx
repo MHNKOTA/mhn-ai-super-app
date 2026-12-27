@@ -94,6 +94,89 @@ function formatTutorMath(input) {
 }
 
 // ======================================================
+// FINAL ANSWER BOX
+// ======================================================
+
+function splitTutorAnswer(input) {
+  const text = String(input || "").trim();
+
+  // Detect Summary or Final Answer heading.
+  // Supports headings such as:
+  // ## 6. Summary
+  // ### Final Answer
+  // **Summary**
+  const headingPattern =
+    /(?:^|\n)\s*(#{1,6}\s*(?:\d+[\.\)]\s*)?(?:summary|final\s+answer)\s*:?\s*\n|\*\*(?:summary|final\s+answer)\s*:?\*\*\s*\n)/i;
+
+  const match = headingPattern.exec(text);
+
+  if (!match) {
+    return {
+      main: text,
+      finalAnswer: "",
+      heading: "Final Answer"
+    };
+  }
+
+  const headingText = match[0].trim();
+
+  const headingName = /summary/i.test(headingText)
+    ? "Summary"
+    : "Final Answer";
+
+  const headingStart = match.index;
+
+  return {
+    main: text.slice(0, headingStart).trim(),
+    finalAnswer: text.slice(headingStart + match[0].length).trim(),
+    heading: headingName
+  };
+}
+
+// ======================================================
+// TUTOR ANSWER DISPLAY COMPONENT
+// ======================================================
+
+function TutorAnswerView({ content }) {
+  const parts = splitTutorAnswer(content);
+
+  const markdownProps = {
+    remarkPlugins: [remarkGfm, remarkMath],
+    rehypePlugins: [rehypeKatex]
+  };
+
+  return (
+    <div className="tutor-answer">
+
+      {parts.main && (
+        <ReactMarkdown {...markdownProps}>
+          {parts.main}
+        </ReactMarkdown>
+      )}
+
+      {parts.finalAnswer && (
+        <div className="final-answer-box">
+
+          <div className="final-answer-title">
+            <strong>
+              {parts.heading === "Summary"
+                ? "Final Answer / Summary"
+                : "Final Answer"}
+            </strong>
+          </div>
+
+          <ReactMarkdown {...markdownProps}>
+            {parts.finalAnswer}
+          </ReactMarkdown>
+
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+// ======================================================
 // APPLICATION STYLES
 // ======================================================
 
@@ -1245,14 +1328,7 @@ export default function App() {
                   Tutor's Answer
                 </h2>
 
-                <div className="tutor-answer">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm, remarkMath]}
-                    rehypePlugins={[rehypeKatex]}
-                  >
-                    {tutorAnswer}
-                  </ReactMarkdown>
-                </div>
+                <TutorAnswerView content={tutorAnswer} />
               </div>
             )}
           </section>
@@ -1584,6 +1660,39 @@ export default function App() {
           overflow-x: auto;
           overflow-y: hidden;
           padding: 8px 0;
+        }
+
+        /* FINAL ANSWER BOX */
+
+        .final-answer-box {
+          margin-top: 24px;
+          padding: 20px;
+          border: 2px solid #315efb;
+          border-radius: 12px;
+          background: #f3f6ff;
+          color: #172b55;
+          box-sizing: border-box;
+        }
+
+        .final-answer-title {
+          font-size: 18px;
+          font-weight: 800;
+          color: #2448b9;
+          padding-bottom: 10px;
+          margin-bottom: 12px;
+          border-bottom: 1px solid #cbd7ff;
+        }
+
+        .final-answer-box p {
+          margin: 10px 0;
+        }
+
+        .final-answer-box p:last-child {
+          margin-bottom: 0;
+        }
+
+        .final-answer-box .katex-display {
+          margin: 12px 0;
         }
 
         @media (max-width: 760px) {
