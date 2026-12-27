@@ -20,6 +20,26 @@ import { supabase } from "./supabase";
 const BUCKET = "mhn-library";
 
 // ======================================================
+// SHARED MARKDOWN AND MATH RENDERER
+// Used by Practice Tests for questions, options and explanations
+// ======================================================
+
+function PracticeText({ children }) {
+  const content = String(children ?? "");
+
+  return (
+    <div className="practice-markdown">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeKatex]}
+      >
+        {content}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+// ======================================================
 // MHN AI TUTOR MATHEMATICAL FORMATTER
 // ======================================================
 
@@ -871,7 +891,6 @@ Important:
 
   // ====================================================
   // MHN AI PRACTICE TEST GENERATOR
-  // Uses the dedicated mhn-practice-test Edge Function
   // ====================================================
 
   async function generatePracticeTest(e) {
@@ -1975,13 +1994,16 @@ Important:
                         )}
                       </div>
 
+                      {/* UPDATED: MATH RENDERING IN QUESTIONS */}
                       <div style={{
                         marginTop: 14,
                         marginBottom: 16,
                         fontWeight: 600,
                         lineHeight: 1.7
                       }}>
-                        {question.question}
+                        <PracticeText>
+                          {question.question}
+                        </PracticeText>
                       </div>
 
                       <div style={{
@@ -2039,7 +2061,12 @@ Important:
                                 }}
                               />
 
-                              <span>{option}</span>
+                              {/* UPDATED: MATH RENDERING IN OPTIONS */}
+                              <span style={{ flex: 1 }}>
+                                <PracticeText>
+                                  {option}
+                                </PracticeText>
+                              </span>
 
                               {testSubmitted && isRightAnswer && (
                                 <CheckCircle
@@ -2065,9 +2092,12 @@ Important:
                             Explanation
                           </strong>
 
-                          <p style={{ marginBottom: 0 }}>
-                            {question.explanation}
-                          </p>
+                          {/* UPDATED: MATH RENDERING IN EXPLANATIONS */}
+                          <div style={{ marginTop: 8 }}>
+                            <PracticeText>
+                              {question.explanation}
+                            </PracticeText>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -2542,6 +2572,36 @@ Important:
 
         .final-answer-box .katex-display {
           margin: 12px 0;
+        }
+
+        /* =========================================
+           PRACTICE TEST MATH AND CHEMISTRY FORMULAS
+        ========================================= */
+
+        .practice-markdown {
+          line-height: 1.8;
+          overflow-wrap: anywhere;
+          min-width: 0;
+        }
+
+        .practice-markdown p {
+          margin: 0;
+        }
+
+        .practice-markdown ul,
+        .practice-markdown ol {
+          padding-left: 22px;
+        }
+
+        .practice-markdown .katex {
+          font-size: 1.08em;
+        }
+
+        .practice-markdown .katex-display {
+          overflow-x: auto;
+          overflow-y: hidden;
+          padding: 6px 0;
+          margin: 8px 0;
         }
 
         button:disabled {
