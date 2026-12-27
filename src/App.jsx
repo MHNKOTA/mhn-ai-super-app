@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -23,74 +22,59 @@ const BUCKET = "mhn-library";
 // ======================================================
 
 function formatTutorMath(input) {
-  let text = String(input || "");
-
-  // Normalize unusual spaces and escaped Markdown symbols.
-  text = text
+  let text = String(input || "")
     .replace(/\u00a0/g, " ")
     .replace(/\u200b/g, "")
     .replace(/\\([*_#`])/g, "$1");
 
-  // Remove inline backticks around common malformed equations.
+  // Convert malformed equations inside backticks.
   text = text.replace(
-    /`(a\s*=\s*(?:F\s*m|F\/m|20\s*4|20\s*÷\s*4|5\s*m\/s2))`/gi,
-    "$1"
-  );
-
-  // Newton's Second Law: a = Fm -> a = F/m.
-  text = text.replace(
-    /\ba\s*=\s*F\s*m\b/gi,
-    () => String.raw`$$a = \frac{F}{m}$$`
-  );
-
-  // Newton's Second Law: a = F/m.
-  text = text.replace(
-    /\ba\s*=\s*F\s*\/\s*m\b/gi,
-    () => String.raw`$$a = \frac{F}{m}$$`
-  );
-
-  // Numerical substitution: a = 204 -> a = 20/4.
-  text = text.replace(
-    /\ba\s*=\s*20\s*4\b/gi,
-    () => String.raw`$$a = \frac{20}{4}$$`
-  );
-
-  // Numerical division: a = 20 ÷ 4.
-  text = text.replace(
-    /\ba\s*=\s*20\s*÷\s*4\b/gi,
-    () => String.raw`$$a = \frac{20}{4}$$`
-  );
-
-  // Numerical division: a = 20/4.
-  text = text.replace(
-    /\ba\s*=\s*20\s*\/\s*4\b/gi,
-    () => String.raw`$$a = \frac{20}{4}$$`
-  );
-
-  // Final acceleration with SI unit.
-  text = text.replace(
-    /\ba\s*=\s*5\s*m\s*\/\s*s\s*(?:2|²)\b/gi,
-    () => String.raw`$$a = 5\text{ m/s}^2$$`
-  );
-
-  // Correct common SI units.
-  text = text.replace(
-    /kg\s*[.·]\s*m\s*\/\s*s\s*(?:2|²)\b/gi,
-    () => String.raw`$kg\cdot m/s^2$`
+    /`a\s*=\s*F\s*m`/gi,
+    () => String.raw`$a = \frac{F}{m}$`
   );
 
   text = text.replace(
-    /m\s*\/\s*s\s*(?:2|²)\b/gi,
+    /`a\s*=\s*F\s*\/\s*m`/gi,
+    () => String.raw`$a = \frac{F}{m}$`
+  );
+
+  text = text.replace(
+    /`a\s*=\s*20\s*4`/gi,
+    () => String.raw`$a = \frac{20}{4}$`
+  );
+
+  text = text.replace(
+    /`a\s*=\s*20\s*÷\s*4`/gi,
+    () => String.raw`$a = \frac{20}{4}$`
+  );
+
+  text = text.replace(
+    /`a\s*=\s*20\s*\/\s*4`/gi,
+    () => String.raw`$a = \frac{20}{4}$`
+  );
+
+  text = text.replace(
+    /`a\s*=\s*5\s*m\s*\/\s*s\s*(?:2|²)`/gi,
+    () => String.raw`$a = 5\text{ m/s}^2$`
+  );
+
+  text = text.replace(
+    /`F\s*=\s*m\s*[×x*]\s*a`/gi,
+    () => String.raw`$F = m \times a$`
+  );
+
+  text = text.replace(
+    /`m\s*\/\s*s\s*(?:2|²)`/gi,
     () => String.raw`$m/s^2$`
   );
 
-  // Correct common force formula.
+  // Convert remaining plain-text acceleration units.
   text = text.replace(
-    /`?F\s*=\s*m\s*[×x*]\s*a`?/gi,
-    () => String.raw`$$F = m \times a$$`
+    /(?<![`$])m\/s2\b/gi,
+    () => String.raw`$m/s^2$`
   );
 
-  // Convert remaining standalone simple equations into display math.
+  // Convert standalone simple equation lines.
   text = text.split("\n").map(line => {
     const trimmed = line.trim();
 
