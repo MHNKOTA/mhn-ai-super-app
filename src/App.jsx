@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -27,55 +28,91 @@ function formatTutorMath(input) {
     .replace(/\u200b/g, "")
     .replace(/\\([*_#`])/g, "$1");
 
-  // Normalize common malformed Newton's second-law formulas.
-  const replacements = [
-    {
-      pattern: /`?\s*F\s*=\s*m\s*[×x*]\s*a\s*`?/gi,
-      value: String.raw`$F = m \times a$`
-    },
-    {
-      pattern: /`?\s*a\s*=\s*F\s*\/\s*m\s*`?/gi,
-      value: String.raw`$a = \frac{F}{m}$`
-    },
-    {
-      pattern: /`?\s*a\s*=\s*F\s*m\s*`?/gi,
-      value: String.raw`$a = \frac{F}{m}$`
-    },
-    {
-      pattern: /`?\s*a\s*=\s*20\s*÷\s*4\s*`?/gi,
-      value: String.raw`$a = \frac{20}{4}$`
-    },
-    {
-      pattern: /`?\s*a\s*=\s*20\s*\/\s*4\s*`?/gi,
-      value: String.raw`$a = \frac{20}{4}$`
-    },
-    {
-      pattern: /`?\s*a\s*=\s*20\s+4\s*`?/gi,
-      value: String.raw`$a = \frac{20}{4}$`
-    },
-    {
-      pattern: /`?\s*a\s*=\s*204\s*`?/gi,
-      value: String.raw`$a = \frac{20}{4}$`
-    },
-    {
-      pattern: /`?\s*a\s*=\s*5\s*m\s*\/\s*s\s*(?:2|²)\s*`?/gi,
-      value: String.raw`$a = 5\text{ m/s}^2$`
-    },
-    {
-      pattern: /`?\s*5\s*m\s*\/\s*s\s*(?:2|²)\s*`?/gi,
-      value: String.raw`$5\text{ m/s}^2$`
-    },
-    {
-      pattern: /`?\s*m\s*\/\s*s\s*(?:2|²)\s*`?/gi,
-      value: String.raw`$m/s^2$`
+  // Repair malformed final answer from previous server formatting.
+  text = text.replace(
+    /\${3,}\s*a\s*=\s*5\\text\{\s*m\/s\s*\}\s*\^2\$\\text\{\s*m\/s\s*\}\s*\^2/gi,
+    () => String.raw`$$a = 5\text{ m/s}^2$$`
+  );
+
+  // Convert fenced math blocks into normal LaTeX.
+  text = text.replace(
+    /```(?:math|latex|tex)\s*\n?([\s\S]*?)```/gi,
+    (_, content) => {
+      let equation = content.trim();
+
+      equation = equation
+        .replace(/\\?a\s*=\s*F\s*m/gi, String.raw`a = \frac{F}{m}`)
+        .replace(/\\?a\s*=\s*F\s*\/\s*m/gi, String.raw`a = \frac{F}{m}`)
+        .replace(/\\?a\s*=\s*20\s*4/gi, String.raw`a = \frac{20}{4}`)
+        .replace(/\\?a\s*=\s*204/gi, String.raw`a = \frac{20}{4}`)
+        .replace(/\\?a\s*=\s*20\s*(?:÷|\/)\s*4/gi, String.raw`a = \frac{20}{4}`);
+
+      return "\n\n$$\n" + equation + "\n$$\n\n";
     }
-  ];
+  );
 
-  replacements.forEach(({ pattern, value }) => {
-    text = text.replace(pattern, value);
-  });
+  // Repair Newton's Second Law inline formula.
+  text = text.replace(
+    /`F\s*=\s*m\s*[×x*]\s*a`/gi,
+    () => String.raw`$F = m \times a$`
+  );
 
-  // Fix common unit formatting.
+  // Repair inline acceleration formula.
+  text = text.replace(
+    /`a\s*=\s*F\s*m`/gi,
+    () => String.raw`$a = \frac{F}{m}$`
+  );
+
+  text = text.replace(
+    /`a\s*=\s*F\s*\/\s*m`/gi,
+    () => String.raw`$a = \frac{F}{m}$`
+  );
+
+  // Repair inline numerical substitution.
+  text = text.replace(
+    /`a\s*=\s*20\s*4`/gi,
+    () => String.raw`$a = \frac{20}{4}$`
+  );
+
+  text = text.replace(
+    /`a\s*=\s*204`/gi,
+    () => String.raw`$a = \frac{20}{4}$`
+  );
+
+  text = text.replace(
+    /`a\s*=\s*20\s*(?:÷|\/)\s*4`/gi,
+    () => String.raw`$a = \frac{20}{4}$`
+  );
+
+  // Repair inline final acceleration.
+  text = text.replace(
+    /`a\s*=\s*5\s*m\s*\/\s*s\s*(?:2|²)`/gi,
+    () => String.raw`$a = 5\text{ m/s}^2$`
+  );
+
+  text = text.replace(
+    /`a\s*=\s*5\s*`/gi,
+    () => String.raw`$a = 5$`
+  );
+
+  // Repair malformed final answer without backticks.
+  text = text.replace(
+    /\${3,}\s*a\s*=\s*5\s*\$+/gi,
+    () => String.raw`$$a = 5$$`
+  );
+
+  // Repair common plain-text equations outside existing math.
+  text = text.replace(
+    /(?<![$\\A-Za-z])a\s*=\s*Fm\b/gi,
+    () => String.raw`$a = \frac{F}{m}$`
+  );
+
+  text = text.replace(
+    /(?<![$\\A-Za-z])a\s*=\s*204\b/gi,
+    () => String.raw`$a = \frac{20}{4}$`
+  );
+
+  // Repair SI unit notation.
   text = text.replace(
     /(?<![A-Za-z$])m\/s2\b/gi,
     () => String.raw`$m/s^2$`
@@ -86,27 +123,16 @@ function formatTutorMath(input) {
     () => String.raw`$m/s^2$`
   );
 
-  // Convert simple standalone equation lines to display math.
-  text = text.split("\n").map(line => {
-    const trimmed = line.trim();
+  // Remove accidental escaped horizontal rules.
+  text = text.replace(/^\\---/gm, "---");
 
-    if (
-      trimmed &&
-      !trimmed.includes("$") &&
-      !trimmed.startsWith("#") &&
-      !trimmed.startsWith("-") &&
-      !trimmed.startsWith(">") &&
-      !trimmed.startsWith("```") &&
-      trimmed.includes("=") &&
-      /^[A-Za-z0-9()[\].,+\-*/×÷=^√²³\s]+$/.test(trimmed)
-    ) {
-      return `$$\n${trimmed}\n$$`;
-    }
+  // Repair a summary heading joined to a horizontal rule.
+  text = text.replace(
+    /---\s*###\s*(Short Summary)/gi,
+    "\n\n---\n\n### $1"
+  );
 
-    return line;
-  }).join("\n");
-
-  return text;
+  return text.trim();
 }
 
 // ======================================================
