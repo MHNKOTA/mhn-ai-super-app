@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -11,7 +10,8 @@ import {
   Calculator, FlaskConical, Brain, School, Users,
   Globe, Menu, X, ArrowRight, FileText, Library,
   Home, ClipboardList, User, Filter, Upload,
-  LogOut, Download, Send, MessageCircle, ExternalLink
+  LogOut, Download, Send, MessageCircle, ExternalLink,
+  CheckCircle, XCircle, RotateCcw, Clock
 } from "lucide-react";
 
 import { supabase } from "./supabase";
@@ -40,8 +40,7 @@ function formatTutorMath(input) {
 
   text = text.replace(
     /```(?:math|latex|tex)\s*\n?([\s\S]*?)```/gi,
-    (_, equation) =>
-      "\n\n$$\n" + repairEquation(equation) + "\n$$\n\n"
+    (_, equation) => "\n\n$$\n" + repairEquation(equation) + "\n$$\n\n"
   );
 
   text = text.replace(
@@ -62,14 +61,11 @@ function formatTutorMath(input) {
   function boxFormulaSection(section) {
     let result = section;
 
-    result = result.replace(
-      /\$\$([\s\S]*?)\$\$/g,
-      (whole, equation) => {
-        const clean = equation.trim();
-        if (!clean || /\\boxed\s*\{/.test(clean)) return whole;
-        return "$$\n\\boxed{" + clean + "}\n$$";
-      }
-    );
+    result = result.replace(/\$\$([\s\S]*?)\$\$/g, (whole, equation) => {
+      const clean = equation.trim();
+      if (!clean || /\\boxed\s*\{/.test(clean)) return whole;
+      return "$$\n\\boxed{" + clean + "}\n$$";
+    });
 
     result = result.replace(
       /(?<!\$)\$([^$\n]+)\$(?!\$)/g,
@@ -124,11 +120,9 @@ function formatTutorMath(input) {
       ? contentStart + nextMatch.index
       : text.length;
 
-    const formulaContent = text.slice(contentStart, sectionEnd);
-
     text =
       text.slice(0, contentStart) +
-      boxFormulaSection(formulaContent) +
+      boxFormulaSection(text.slice(contentStart, sectionEnd)) +
       text.slice(sectionEnd);
   }
 
@@ -145,8 +139,7 @@ function formatTutorMath(input) {
   text = text.replace(
     /(\*\*Final Answer:\*\*|###\s*Final Answer)\s*\n+\s*`?a\s*=\s*5`?\s*$/i,
     (_, heading) =>
-      heading + "\n\n" +
-      String.raw`$$\boxed{a = 5\ \text{m/s}^2}$$`
+      heading + "\n\n" + String.raw`$$\boxed{a = 5\ \text{m/s}^2}$$`
   );
 
   text = text
@@ -382,7 +375,6 @@ const portals = [
 export default function App() {
   const [active, setActive] = useState("Home");
   const [menuOpen, setMenuOpen] = useState(false);
-
   const [query, setQuery] = useState("");
 
   // AI SEARCH
@@ -440,6 +432,24 @@ export default function App() {
   const [solverAnswer, setSolverAnswer] = useState("");
   const [solverLoading, setSolverLoading] = useState(false);
   const [solverError, setSolverError] = useState("");
+
+  // ====================================================
+  // MHN AI PRACTICE TESTS
+  // ====================================================
+
+  const [testBoard, setTestBoard] = useState("CBSE");
+  const [testClass, setTestClass] = useState("Class 10");
+  const [testSubject, setTestSubject] = useState("Mathematics");
+  const [testDifficulty, setTestDifficulty] = useState("Medium");
+  const [testCount, setTestCount] = useState("10");
+  const [testLanguage, setTestLanguage] = useState("English");
+
+  const [testQuestions, setTestQuestions] = useState([]);
+  const [testAnswers, setTestAnswers] = useState({});
+  const [testLoading, setTestLoading] = useState(false);
+  const [testError, setTestError] = useState("");
+  const [testStarted, setTestStarted] = useState(false);
+  const [testSubmitted, setTestSubmitted] = useState(false);
 
   const navigation = [
     { name: "Home", icon: Home },
@@ -857,7 +867,6 @@ Important:
       }
 
       setSolverAnswer(formatTutorMath(answer));
-
     } catch (error) {
       setSolverError(
         error.message ||
@@ -866,6 +875,185 @@ Important:
     } finally {
       setSolverLoading(false);
     }
+  }
+
+  // ====================================================
+  // MHN AI PRACTICE TEST GENERATOR
+  // ====================================================
+
+  async function generatePracticeTest(e) {
+    e.preventDefault();
+
+    setTestLoading(true);
+    setTestError("");
+    setTestQuestions([]);
+    setTestAnswers({});
+    setTestStarted(false);
+    setTestSubmitted(false);
+
+    const prompt = `
+You are the MHN AI Practice Test Generator.
+
+Create exactly ${testCount} multiple-choice questions.
+
+Education Board: ${testBoard}
+Class / Exam: ${testClass}
+Subject: ${testSubject}
+Difficulty: ${testDifficulty}
+Language: ${testLanguage}
+
+Return ONLY valid JSON. Do not use Markdown fences.
+
+Use this exact structure:
+
+{
+  "questions": [
+    {
+      "question": "Question text",
+      "options": [
+        "Option A",
+        "Option B",
+        "Option C",
+        "Option D"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Explain why this answer is correct."
+    }
+  ]
+}
+
+Rules:
+- Generate exactly ${testCount} questions.
+- Each question must have exactly four options.
+- correctAnswer must be a number from 0 to 3.
+- Questions must be educationally accurate.
+- Follow the selected board and syllabus.
+- Do not repeat questions.
+- Use the selected language.
+- Make questions appropriate for the selected class or examination.
+- Include clear explanations.
+- Return JSON only.
+`;
+
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        "mhn-ai-tutor",
+        {
+          body: {
+            question: prompt,
+            board: testBoard,
+            className: testClass,
+            subject: testSubject,
+            language: testLanguage
+          }
+        }
+      );
+
+      if (error) {
+        let errorMessage = error.message;
+
+        try {
+          const responseBody = await error.context?.json?.();
+          errorMessage = responseBody?.error || errorMessage;
+        } catch {
+          // Keep original error.
+        }
+
+        throw new Error(
+          errorMessage || "Unable to generate the test."
+        );
+      }
+
+      const answer =
+        data?.answer || data?.response || data?.message;
+
+      if (!answer) {
+        throw new Error("The AI service returned an empty test.");
+      }
+
+      const cleaned = String(answer)
+        .replace(/```json/gi, "")
+        .replace(/```/g, "")
+        .trim();
+
+      const start = cleaned.indexOf("{");
+      const end = cleaned.lastIndexOf("}");
+
+      if (start === -1 || end === -1) {
+        throw new Error(
+          "The AI returned an invalid question format. Please try again."
+        );
+      }
+
+      const parsed = JSON.parse(cleaned.slice(start, end + 1));
+
+      if (
+        !Array.isArray(parsed.questions) ||
+        parsed.questions.length !== Number(testCount)
+      ) {
+        throw new Error(
+          "The generated test has an incorrect number of questions. Please try again."
+        );
+      }
+
+      const validQuestions = parsed.questions.every(q =>
+        typeof q.question === "string" &&
+        Array.isArray(q.options) &&
+        q.options.length === 4 &&
+        Number.isInteger(q.correctAnswer) &&
+        q.correctAnswer >= 0 &&
+        q.correctAnswer <= 3 &&
+        typeof q.explanation === "string"
+      );
+
+      if (!validQuestions) {
+        throw new Error(
+          "Some questions have invalid data. Please generate another test."
+        );
+      }
+
+      setTestQuestions(parsed.questions);
+      setTestStarted(true);
+    } catch (error) {
+      setTestError(
+        error.message || "Unable to generate the practice test."
+      );
+    } finally {
+      setTestLoading(false);
+    }
+  }
+
+  // SUBMIT PRACTICE TEST
+  function submitPracticeTest() {
+    if (Object.keys(testAnswers).length !== testQuestions.length) {
+      setTestError(
+        "Please answer every question before submitting."
+      );
+      return;
+    }
+
+    setTestError("");
+    setTestSubmitted(true);
+  }
+
+  // PRACTICE TEST SCORE
+  const testScore = testQuestions.reduce((score, question, index) => {
+    return score + (
+      testAnswers[index] === question.correctAnswer ? 1 : 0
+    );
+  }, 0);
+
+  const testPercentage = testQuestions.length
+    ? Math.round((testScore / testQuestions.length) * 100)
+    : 0;
+
+  // RESET PRACTICE TEST
+  function resetPracticeTest() {
+    setTestQuestions([]);
+    setTestAnswers({});
+    setTestError("");
+    setTestStarted(false);
+    setTestSubmitted(false);
   }
 
   // FILTER LIBRARY RESOURCES
@@ -904,6 +1092,7 @@ Important:
     setTutorError("");
     setSearchError("");
     setSolverError("");
+    setTestError("");
   }
 
   // SIDEBAR
@@ -1626,6 +1815,440 @@ Important:
           </section>
         )}
 
+        {/* =================================================
+            AI PRACTICE TESTS
+        ================================================= */}
+
+        {active === "Practice Tests" && (
+          <section>
+            <div style={{
+              ...styles.panel,
+              background: "linear-gradient(120deg,#14264b,#315efb)",
+              color: "white"
+            }}>
+              <ClipboardList size={36} />
+
+              <h1 style={{ ...styles.heading, marginTop: 14 }}>
+                MHN AI Practice Tests
+              </h1>
+
+              <p style={{ lineHeight: 1.7 }}>
+                Generate practice tests for CBSE, Maharashtra State Board
+                and other academic examinations. Answer questions and
+                receive your score with explanations.
+              </p>
+            </div>
+
+            {/* TEST CONFIGURATION */}
+            {!testStarted && (
+              <div style={{ ...styles.panel, marginTop: 20 }}>
+                <h2 style={styles.heading}>Create Your Practice Test</h2>
+
+                <form onSubmit={generatePracticeTest}>
+                  <label>Education Board</label>
+                  <select
+                    style={styles.input}
+                    value={testBoard}
+                    onChange={e => setTestBoard(e.target.value)}
+                  >
+                    {boards.map(v => (
+                      <option key={v} value={v}>{v}</option>
+                    ))}
+                  </select>
+
+                  <label>Class / Examination</label>
+                  <select
+                    style={styles.input}
+                    value={testClass}
+                    onChange={e => setTestClass(e.target.value)}
+                  >
+                    {classes.map(v => (
+                      <option key={v} value={v}>{v}</option>
+                    ))}
+                  </select>
+
+                  <label>Subject</label>
+                  <select
+                    style={styles.input}
+                    value={testSubject}
+                    onChange={e => setTestSubject(e.target.value)}
+                  >
+                    {subjects.map(v => (
+                      <option key={v} value={v}>{v}</option>
+                    ))}
+                  </select>
+
+                  <label>Difficulty Level</label>
+                  <select
+                    style={styles.input}
+                    value={testDifficulty}
+                    onChange={e => setTestDifficulty(e.target.value)}
+                  >
+                    {["Easy", "Medium", "Hard", "Advanced"].map(v => (
+                      <option key={v} value={v}>{v}</option>
+                    ))}
+                  </select>
+
+                  <label>Number of Questions</label>
+                  <select
+                    style={styles.input}
+                    value={testCount}
+                    onChange={e => setTestCount(e.target.value)}
+                  >
+                    {["5", "10", "15", "20"].map(v => (
+                      <option key={v} value={v}>{v} Questions</option>
+                    ))}
+                  </select>
+
+                  <label>Test Language</label>
+                  <select
+                    style={styles.input}
+                    value={testLanguage}
+                    onChange={e => setTestLanguage(e.target.value)}
+                  >
+                    {["English", "Hindi", "Marathi"].map(v => (
+                      <option key={v} value={v}>{v}</option>
+                    ))}
+                  </select>
+
+                  <button
+                    style={styles.button}
+                    type="submit"
+                    disabled={testLoading}
+                  >
+                    <Sparkles size={17} />
+                    {testLoading ? "Generating Test..." : "Generate Practice Test"}
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {/* GENERATION LOADING */}
+            {testLoading && (
+              <div style={{ ...styles.panel, marginTop: 20 }}>
+                <Sparkles size={24} color="#315efb" />
+                <h3>Preparing your MHN Practice Test...</h3>
+                <p style={{ color: "#68748b" }}>
+                  MHN AI is generating questions based on your selected
+                  board, class, subject and difficulty.
+                </p>
+              </div>
+            )}
+
+            {/* TEST ERROR */}
+            {testError && (
+              <div style={{
+                ...styles.panel,
+                marginTop: 20,
+                color: "#b42318"
+              }}>
+                <strong>Practice Test Message</strong>
+                <p>{testError}</p>
+              </div>
+            )}
+
+            {/* ACTIVE TEST */}
+            {testStarted && (
+              <>
+                <div style={{ ...styles.panel, marginTop: 20 }}>
+                  <div style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    flexWrap: "wrap",
+                    gap: 10
+                  }}>
+                    <div>
+                      <h2 style={styles.heading}>Your Practice Test</h2>
+                      <p style={{ color: "#68748b" }}>
+                        {testBoard} · {testClass} · {testSubject}
+                      </p>
+                    </div>
+
+                    <div style={{
+                      background: "#edf2ff",
+                      padding: 12,
+                      borderRadius: 10,
+                      color: "#315efb",
+                      fontWeight: 700
+                    }}>
+                      {testQuestions.length} Questions
+                    </div>
+                  </div>
+
+                  <div style={{
+                    display: "flex",
+                    gap: 12,
+                    flexWrap: "wrap",
+                    color: "#68748b",
+                    fontSize: 13,
+                    marginTop: 12
+                  }}>
+                    <span>Difficulty: {testDifficulty}</span>
+                    <span>Language: {testLanguage}</span>
+                  </div>
+                </div>
+
+                {/* QUESTIONS */}
+                {testQuestions.map((question, index) => {
+                  const selected = testAnswers[index];
+                  const isCorrect =
+                    selected === question.correctAnswer;
+
+                  return (
+                    <div
+                      key={index}
+                      style={{
+                        ...styles.panel,
+                        marginTop: 16,
+                        border: testSubmitted
+                          ? `1px solid ${isCorrect ? "#16a34a" : "#dc2626"}`
+                          : "1px solid #e1e6ef"
+                      }}
+                    >
+                      <div style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: 10,
+                        flexWrap: "wrap"
+                      }}>
+                        <strong>Question {index + 1}</strong>
+
+                        {testSubmitted && (
+                          <span style={{
+                            color: isCorrect ? "#15803d" : "#b42318",
+                            fontWeight: 700,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 5
+                          }}>
+                            {isCorrect ? (
+                              <>
+                                <CheckCircle size={17} />
+                                Correct
+                              </>
+                            ) : (
+                              <>
+                                <XCircle size={17} />
+                                Incorrect
+                              </>
+                            )}
+                          </span>
+                        )}
+                      </div>
+
+                      <div style={{
+                        marginTop: 14,
+                        marginBottom: 16,
+                        fontWeight: 600,
+                        lineHeight: 1.7
+                      }}>
+                        {question.question}
+                      </div>
+
+                      <div style={{
+                        display: "grid",
+                        gap: 10
+                      }}>
+                        {question.options.map((option, optionIndex) => {
+                          const isSelected = selected === optionIndex;
+                          const isRightAnswer =
+                            question.correctAnswer === optionIndex;
+
+                          let background = "#f8faff";
+                          let border = "1px solid #dce2ed";
+
+                          if (testSubmitted && isRightAnswer) {
+                            background = "#ecfdf3";
+                            border = "1px solid #16a34a";
+                          } else if (
+                            testSubmitted &&
+                            isSelected &&
+                            !isRightAnswer
+                          ) {
+                            background = "#fef2f2";
+                            border = "1px solid #dc2626";
+                          } else if (isSelected) {
+                            background = "#edf2ff";
+                            border = "1px solid #315efb";
+                          }
+
+                          return (
+                            <label
+                              key={optionIndex}
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 10,
+                                padding: 13,
+                                borderRadius: 9,
+                                background,
+                                border,
+                                cursor: testSubmitted ? "default" : "pointer"
+                              }}
+                            >
+                              <input
+                                type="radio"
+                                name={`question-${index}`}
+                                checked={isSelected}
+                                disabled={testSubmitted}
+                                onChange={() => {
+                                  setTestAnswers(previous => ({
+                                    ...previous,
+                                    [index]: optionIndex
+                                  }));
+                                  setTestError("");
+                                }}
+                              />
+
+                              <span>{option}</span>
+
+                              {testSubmitted && isRightAnswer && (
+                                <CheckCircle
+                                  size={17}
+                                  color="#15803d"
+                                  style={{ marginLeft: "auto" }}
+                                />
+                              )}
+                            </label>
+                          );
+                        })}
+                      </div>
+
+                      {testSubmitted && (
+                        <div style={{
+                          marginTop: 16,
+                          padding: 15,
+                          borderRadius: 9,
+                          background: "#f3f6ff",
+                          lineHeight: 1.7
+                        }}>
+                          <strong style={{ color: "#2448b9" }}>
+                            Explanation
+                          </strong>
+
+                          <p style={{ marginBottom: 0 }}>
+                            {question.explanation}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {/* SUBMIT BUTTON */}
+                {!testSubmitted && (
+                  <div style={{ ...styles.panel, marginTop: 20 }}>
+                    <p style={{ color: "#68748b" }}>
+                      Answer all questions before submitting.
+                    </p>
+
+                    <p>
+                      Answered: {Object.keys(testAnswers).length} / {testQuestions.length}
+                    </p>
+
+                    <button
+                      style={styles.button}
+                      onClick={submitPracticeTest}
+                    >
+                      <CheckCircle size={17} />
+                      Submit Test
+                    </button>
+                  </div>
+                )}
+
+                {/* RESULTS */}
+                {testSubmitted && (
+                  <div style={{ ...styles.panel, marginTop: 20 }}>
+                    <div style={{ textAlign: "center" }}>
+                      <CheckCircle
+                        size={45}
+                        color="#16a34a"
+                      />
+
+                      <h2 style={{
+                        fontSize: 27,
+                        margin: "12px 0"
+                      }}>
+                        Test Completed!
+                      </h2>
+
+                      <div style={{
+                        fontSize: 42,
+                        fontWeight: 800,
+                        color: "#315efb"
+                      }}>
+                        {testScore}/{testQuestions.length}
+                      </div>
+
+                      <p style={{
+                        fontSize: 18,
+                        fontWeight: 700
+                      }}>
+                        {testPercentage}% Score
+                      </p>
+                    </div>
+
+                    <div style={{
+                      ...styles.grid,
+                      marginTop: 20
+                    }}>
+                      <div style={{
+                        background: "#ecfdf3",
+                        borderRadius: 10,
+                        padding: 18,
+                        textAlign: "center"
+                      }}>
+                        <CheckCircle color="#15803d" size={25} />
+                        <h2 style={{ color: "#15803d" }}>
+                          {testScore}
+                        </h2>
+                        <div>Correct Answers</div>
+                      </div>
+
+                      <div style={{
+                        background: "#fef2f2",
+                        borderRadius: 10,
+                        padding: 18,
+                        textAlign: "center"
+                      }}>
+                        <XCircle color="#dc2626" size={25} />
+                        <h2 style={{ color: "#dc2626" }}>
+                          {testQuestions.length - testScore}
+                        </h2>
+                        <div>Incorrect Answers</div>
+                      </div>
+
+                      <div style={{
+                        background: "#edf2ff",
+                        borderRadius: 10,
+                        padding: 18,
+                        textAlign: "center"
+                      }}>
+                        <ClipboardList color="#315efb" size={25} />
+                        <h2 style={{ color: "#315efb" }}>
+                          {testPercentage}%
+                        </h2>
+                        <div>Percentage</div>
+                      </div>
+                    </div>
+
+                    <button
+                      style={{
+                        ...styles.button,
+                        marginTop: 22
+                      }}
+                      onClick={resetPracticeTest}
+                    >
+                      <RotateCcw size={17} />
+                      Create Another Test
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
         {/* DIGITAL LIBRARY */}
         {active === "Digital Library" && (
           <section>
@@ -1830,7 +2453,8 @@ Important:
           active !== "Digital Library" &&
           active !== "Admin Upload" &&
           active !== "AI Tutor" &&
-          active !== "AI Search" && (
+          active !== "AI Search" &&
+          active !== "Practice Tests" && (
             <section style={styles.panel}>
               <Sparkles size={30} color="#315efb" />
               <h1 style={styles.heading}>{active}</h1>
@@ -1984,6 +2608,11 @@ Important:
 
         .final-answer-box .katex-display {
           margin: 12px 0;
+        }
+
+        button:disabled {
+          opacity: 0.55;
+          cursor: not-allowed;
         }
 
         @media (max-width: 760px) {
