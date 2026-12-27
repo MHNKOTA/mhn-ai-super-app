@@ -27,68 +27,80 @@ function formatTutorMath(input) {
     .replace(/\u200b/g, "")
     .replace(/\\([*_#`])/g, "$1");
 
-  // Convert malformed equations inside backticks.
-  text = text.replace(
-    /`a\s*=\s*F\s*m`/gi,
-    () => String.raw`$a = \frac{F}{m}$`
-  );
+  // Normalize common malformed Newton's second-law formulas.
+  const replacements = [
+    {
+      pattern: /`?\s*F\s*=\s*m\s*[×x*]\s*a\s*`?/gi,
+      value: String.raw`$F = m \times a$`
+    },
+    {
+      pattern: /`?\s*a\s*=\s*F\s*\/\s*m\s*`?/gi,
+      value: String.raw`$a = \frac{F}{m}$`
+    },
+    {
+      pattern: /`?\s*a\s*=\s*F\s*m\s*`?/gi,
+      value: String.raw`$a = \frac{F}{m}$`
+    },
+    {
+      pattern: /`?\s*a\s*=\s*20\s*÷\s*4\s*`?/gi,
+      value: String.raw`$a = \frac{20}{4}$`
+    },
+    {
+      pattern: /`?\s*a\s*=\s*20\s*\/\s*4\s*`?/gi,
+      value: String.raw`$a = \frac{20}{4}$`
+    },
+    {
+      pattern: /`?\s*a\s*=\s*20\s+4\s*`?/gi,
+      value: String.raw`$a = \frac{20}{4}$`
+    },
+    {
+      pattern: /`?\s*a\s*=\s*204\s*`?/gi,
+      value: String.raw`$a = \frac{20}{4}$`
+    },
+    {
+      pattern: /`?\s*a\s*=\s*5\s*m\s*\/\s*s\s*(?:2|²)\s*`?/gi,
+      value: String.raw`$a = 5\text{ m/s}^2$`
+    },
+    {
+      pattern: /`?\s*5\s*m\s*\/\s*s\s*(?:2|²)\s*`?/gi,
+      value: String.raw`$5\text{ m/s}^2$`
+    },
+    {
+      pattern: /`?\s*m\s*\/\s*s\s*(?:2|²)\s*`?/gi,
+      value: String.raw`$m/s^2$`
+    }
+  ];
 
-  text = text.replace(
-    /`a\s*=\s*F\s*\/\s*m`/gi,
-    () => String.raw`$a = \frac{F}{m}$`
-  );
+  replacements.forEach(({ pattern, value }) => {
+    text = text.replace(pattern, value);
+  });
 
+  // Fix common unit formatting.
   text = text.replace(
-    /`a\s*=\s*20\s*4`/gi,
-    () => String.raw`$a = \frac{20}{4}$`
-  );
-
-  text = text.replace(
-    /`a\s*=\s*20\s*÷\s*4`/gi,
-    () => String.raw`$a = \frac{20}{4}$`
-  );
-
-  text = text.replace(
-    /`a\s*=\s*20\s*\/\s*4`/gi,
-    () => String.raw`$a = \frac{20}{4}$`
-  );
-
-  text = text.replace(
-    /`a\s*=\s*5\s*m\s*\/\s*s\s*(?:2|²)`/gi,
-    () => String.raw`$a = 5\text{ m/s}^2$`
-  );
-
-  text = text.replace(
-    /`F\s*=\s*m\s*[×x*]\s*a`/gi,
-    () => String.raw`$F = m \times a$`
-  );
-
-  text = text.replace(
-    /`m\s*\/\s*s\s*(?:2|²)`/gi,
+    /(?<![A-Za-z$])m\/s2\b/gi,
     () => String.raw`$m/s^2$`
   );
 
-  // Convert remaining plain-text acceleration units.
   text = text.replace(
-    /(?<![`$])m\/s2\b/gi,
+    /(?<![A-Za-z$])m\/s²\b/gi,
     () => String.raw`$m/s^2$`
   );
 
-  // Convert standalone simple equation lines.
+  // Convert simple standalone equation lines to display math.
   text = text.split("\n").map(line => {
     const trimmed = line.trim();
 
     if (
       trimmed &&
-      !trimmed.startsWith("$") &&
+      !trimmed.includes("$") &&
       !trimmed.startsWith("#") &&
       !trimmed.startsWith("-") &&
       !trimmed.startsWith(">") &&
       !trimmed.startsWith("```") &&
       trimmed.includes("=") &&
-      /^[A-Za-z0-9()[\].+\-*\/×÷=^√²³\s]+$/.test(trimmed)
+      /^[A-Za-z0-9()[\].,+\-*/×÷=^√²³\s]+$/.test(trimmed)
     ) {
-      return `$$${trimmed}$$`;
+      return `$$\n${trimmed}\n$$`;
     }
 
     return line;
@@ -1241,6 +1253,10 @@ export default function App() {
           padding: 0;
         }
 
+        .tutor-answer .katex {
+          font-size: 1.08em;
+        }
+
         .katex-display {
           overflow-x: auto;
           overflow-y: hidden;
@@ -1260,6 +1276,10 @@ export default function App() {
             left: 0;
             bottom: 0;
             overflow-y: auto;
+          }
+
+          main {
+            padding: 16px !important;
           }
         }
       `}</style>
