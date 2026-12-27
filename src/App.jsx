@@ -1,11 +1,17 @@
+
 import React, { useState, useEffect } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
+
 import {
   Search, Sparkles, BookOpen, GraduationCap, Atom,
   Calculator, FlaskConical, Brain, School, Users,
   Globe, Menu, X, ArrowRight, FileText,
-  ChevronRight, Library, Home, ClipboardList,
-  User, Filter, Upload, LogOut, Download, Send,
-  MessageCircle
+  Library, Home, ClipboardList, User, Filter,
+  Upload, LogOut, Download, Send, MessageCircle
 } from "lucide-react";
 
 import { supabase } from "./supabase";
@@ -28,6 +34,19 @@ const styles = {
   cardTitle: { fontWeight: "700", margin: "12px 0 7px" }
 };
 
+const classes = [
+  "Class 1", "Class 2", "Class 3", "Class 4",
+  "Class 5", "Class 6", "Class 7", "Class 8",
+  "Class 9", "Class 10", "Class 11", "Class 12",
+  "JEE", "NEET", "NDA", "MHT-CET"
+];
+
+const subjects = [
+  "Mathematics", "Physics", "Chemistry", "Biology",
+  "Science", "English", "History", "Geography",
+  "Computer Science", "Other"
+];
+
 const features = [
   { name: "AI Tutor", detail: "Learn concepts with guided explanations.", icon: Brain },
   { name: "Equation Solver", detail: "Explore step-by-step maths solutions.", icon: Calculator },
@@ -42,19 +61,6 @@ const portals = [
   { name: "Teacher Portal", icon: User },
   { name: "School Portal", icon: School },
   { name: "Parent Portal", icon: Users }
-];
-
-const classes = [
-  "Class 1", "Class 2", "Class 3", "Class 4",
-  "Class 5", "Class 6", "Class 7", "Class 8",
-  "Class 9", "Class 10", "Class 11", "Class 12",
-  "JEE", "NEET", "NDA", "MHT-CET"
-];
-
-const subjects = [
-  "Mathematics", "Physics", "Chemistry", "Biology",
-  "Science", "English", "History", "Geography",
-  "Computer Science", "Other"
 ];
 
 export default function App() {
@@ -83,7 +89,6 @@ export default function App() {
   const [message, setMessage] = useState("");
   const [libraryError, setLibraryError] = useState("");
 
-  // AI Tutor state
   const [tutorClass, setTutorClass] = useState("Class 10");
   const [tutorSubject, setTutorSubject] = useState("Mathematics");
   const [tutorLanguage, setTutorLanguage] = useState("English");
@@ -110,9 +115,7 @@ export default function App() {
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, newSession) => {
-        setSession(newSession);
-      }
+      (_event, newSession) => setSession(newSession)
     );
 
     return () => listener.subscription.unsubscribe();
@@ -121,7 +124,6 @@ export default function App() {
   useEffect(() => {
     async function checkAdmin() {
       setIsAdmin(false);
-
       if (!session?.user) return;
 
       const { data, error } = await supabase
@@ -191,13 +193,8 @@ export default function App() {
       return;
     }
 
-    if (!selectedFile) {
+    if (!selectedFile || selectedFile.type !== "application/pdf") {
       setMessage("Please select a PDF file.");
-      return;
-    }
-
-    if (selectedFile.type !== "application/pdf") {
-      setMessage("Only PDF files are allowed.");
       return;
     }
 
@@ -214,8 +211,7 @@ export default function App() {
     setLoading(true);
     setMessage("");
 
-    const filePath =
-      `${session.user.id}/${crypto.randomUUID()}.pdf`;
+    const filePath = `${session.user.id}/${crypto.randomUUID()}.pdf`;
 
     const { error: uploadError } = await supabase.storage
       .from(BUCKET)
@@ -276,7 +272,6 @@ export default function App() {
     setMessage("Your secure download link is valid for 60 seconds.");
   }
 
-  // AI Tutor: calls a secure Supabase Edge Function.
   async function askAITutor(e) {
     e.preventDefault();
 
@@ -304,12 +299,15 @@ export default function App() {
 
       if (error) throw error;
 
-      const responseText =
+      let responseText =
         data?.answer || data?.response || data?.message;
 
       if (!responseText) {
         throw new Error("The AI service returned an empty answer.");
       }
+
+      // Fix escaped Markdown symbols returned by the AI.
+      responseText = responseText.replace(/\\([*_#`])/g, "$1");
 
       setTutorAnswer(responseText);
     } catch (error) {
@@ -339,13 +337,13 @@ export default function App() {
     return matchesSearch && matchesClass && matchesSubject;
   });
 
-  const availableClasses = [...new Set(
-    libraryItems.map(item => item.class_name).filter(Boolean)
-  )];
+  const availableClasses = [
+    ...new Set(libraryItems.map(item => item.class_name).filter(Boolean))
+  ];
 
-  const availableSubjects = [...new Set(
-    libraryItems.map(item => item.subject).filter(Boolean)
-  )];
+  const availableSubjects = [
+    ...new Set(libraryItems.map(item => item.subject).filter(Boolean))
+  ];
 
   const goTo = (name) => {
     setActive(name);
@@ -366,7 +364,6 @@ export default function App() {
 
       {navigation.map((item) => {
         const Icon = item.icon;
-
         if (item.name === "Admin Upload" && !isAdmin) return null;
 
         return (
@@ -540,9 +537,7 @@ export default function App() {
           <section>
             <div style={{ ...styles.panel, background: "linear-gradient(120deg,#14264b,#315efb)", color: "white" }}>
               <Brain size={34} />
-              <h1 style={{ ...styles.heading, marginTop: 14 }}>
-                MHN AI Tutor
-              </h1>
+              <h1 style={{ ...styles.heading, marginTop: 14 }}>MHN AI Tutor</h1>
               <p style={{ lineHeight: 1.7 }}>
                 Your learning assistant for school subjects and entrance examinations.
                 Ask a question and receive a clear explanation.
@@ -577,29 +572,21 @@ export default function App() {
                   value={tutorLanguage}
                   onChange={e => setTutorLanguage(e.target.value)}
                 >
-                  {[
-                    "English", "Hindi", "Marathi"
-                  ].map(v => <option key={v}>{v}</option>)}
+                  {["English", "Hindi", "Marathi"].map(v => (
+                    <option key={v}>{v}</option>
+                  ))}
                 </select>
 
                 <label>Your question</label>
                 <textarea
-                  style={{
-                    ...styles.input,
-                    minHeight: 130,
-                    resize: "vertical"
-                  }}
+                  style={{ ...styles.input, minHeight: 130, resize: "vertical" }}
                   value={tutorQuestion}
                   onChange={e => setTutorQuestion(e.target.value)}
                   placeholder="Example: Explain Newton's laws of motion with examples..."
                   required
                 />
 
-                <button
-                  style={styles.button}
-                  type="submit"
-                  disabled={tutorLoading}
-                >
+                <button style={styles.button} type="submit" disabled={tutorLoading}>
                   <Send size={16} />
                   {tutorLoading ? "Thinking..." : "Ask MHN AI Tutor"}
                 </button>
@@ -625,12 +612,14 @@ export default function App() {
                 <h2 style={styles.heading}>
                   <MessageCircle size={23} color="#315efb" /> Tutor's Answer
                 </h2>
-                <div style={{
-                  whiteSpace: "pre-wrap",
-                  lineHeight: 1.8,
-                  marginTop: 15
-                }}>
-                  {tutorAnswer}
+
+                <div className="tutor-answer">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm, remarkMath]}
+                    rehypePlugins={[rehypeKatex]}
+                  >
+                    {tutorAnswer}
+                  </ReactMarkdown>
                 </div>
               </div>
             )}
@@ -757,7 +746,6 @@ export default function App() {
             {!session && (
               <div style={styles.panel}>
                 <h3>Admin Login</h3>
-
                 <form onSubmit={handleLogin}>
                   <input
                     style={styles.input}
@@ -839,11 +827,7 @@ export default function App() {
                     required
                   />
 
-                  <button
-                    style={styles.button}
-                    disabled={loading}
-                    type="submit"
-                  >
+                  <button style={styles.button} disabled={loading} type="submit">
                     <Upload size={16} />
                     {loading ? "Uploading..." : "Upload PDF"}
                   </button>
@@ -879,6 +863,80 @@ export default function App() {
       <style>{`
         .desktop-sidebar { display: block; }
         .mobile-sidebar { display: none; }
+
+        .tutor-answer {
+          margin-top: 18px;
+          line-height: 1.8;
+          overflow-wrap: anywhere;
+        }
+
+        .tutor-answer h1,
+        .tutor-answer h2,
+        .tutor-answer h3 {
+          color: #172b55;
+          margin-top: 24px;
+          margin-bottom: 12px;
+        }
+
+        .tutor-answer p {
+          margin: 12px 0;
+        }
+
+        .tutor-answer ul,
+        .tutor-answer ol {
+          padding-left: 26px;
+          margin: 12px 0;
+        }
+
+        .tutor-answer li {
+          margin: 7px 0;
+        }
+
+        .tutor-answer blockquote {
+          border-left: 4px solid #315efb;
+          margin: 16px 0;
+          padding: 8px 16px;
+          background: #f5f7fb;
+        }
+
+        .tutor-answer table {
+          border-collapse: collapse;
+          width: 100%;
+          display: block;
+          overflow-x: auto;
+          margin: 16px 0;
+        }
+
+        .tutor-answer th,
+        .tutor-answer td {
+          border: 1px solid #dce2ed;
+          padding: 10px;
+          text-align: left;
+        }
+
+        .tutor-answer th {
+          background: #edf2ff;
+        }
+
+        .tutor-answer pre {
+          white-space: pre-wrap;
+          overflow-x: auto;
+          background: #101b35;
+          color: white;
+          padding: 14px;
+          border-radius: 9px;
+        }
+
+        .tutor-answer code {
+          background: #edf2ff;
+          padding: 2px 5px;
+          border-radius: 4px;
+        }
+
+        .tutor-answer pre code {
+          background: transparent;
+          padding: 0;
+        }
 
         @media (max-width: 760px) {
           .desktop-sidebar { display: none; }
