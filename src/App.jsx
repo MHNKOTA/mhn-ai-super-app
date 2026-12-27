@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -11,7 +12,7 @@ import {
   Globe, Menu, X, ArrowRight, FileText, Library,
   Home, ClipboardList, User, Filter, Upload,
   LogOut, Download, Send, MessageCircle, ExternalLink,
-  CheckCircle, XCircle, RotateCcw, Clock
+  CheckCircle, XCircle, RotateCcw
 } from "lucide-react";
 
 import { supabase } from "./supabase";
@@ -433,10 +434,7 @@ export default function App() {
   const [solverLoading, setSolverLoading] = useState(false);
   const [solverError, setSolverError] = useState("");
 
-  // ====================================================
   // MHN AI PRACTICE TESTS
-  // ====================================================
-
   const [testBoard, setTestBoard] = useState("CBSE");
   const [testClass, setTestClass] = useState("Class 10");
   const [testSubject, setTestSubject] = useState("Mathematics");
@@ -653,10 +651,7 @@ export default function App() {
     setMessage("Your secure download link is valid for 60 seconds.");
   }
 
-  // ====================================================
   // MHN UNIVERSAL AI SEARCH
-  // ====================================================
-
   async function searchEducation(e) {
     if (e) e.preventDefault();
 
@@ -777,10 +772,7 @@ export default function App() {
     }
   }
 
-  // ====================================================
   // MHN AI EQUATION SOLVER
-  // ====================================================
-
   async function solveEquation(e) {
     e.preventDefault();
 
@@ -879,6 +871,7 @@ Important:
 
   // ====================================================
   // MHN AI PRACTICE TEST GENERATOR
+  // Uses the dedicated mhn-practice-test Edge Function
   // ====================================================
 
   async function generatePracticeTest(e) {
@@ -891,59 +884,16 @@ Important:
     setTestStarted(false);
     setTestSubmitted(false);
 
-    const prompt = `
-You are the MHN AI Practice Test Generator.
-
-Create exactly ${testCount} multiple-choice questions.
-
-Education Board: ${testBoard}
-Class / Exam: ${testClass}
-Subject: ${testSubject}
-Difficulty: ${testDifficulty}
-Language: ${testLanguage}
-
-Return ONLY valid JSON. Do not use Markdown fences.
-
-Use this exact structure:
-
-{
-  "questions": [
-    {
-      "question": "Question text",
-      "options": [
-        "Option A",
-        "Option B",
-        "Option C",
-        "Option D"
-      ],
-      "correctAnswer": 0,
-      "explanation": "Explain why this answer is correct."
-    }
-  ]
-}
-
-Rules:
-- Generate exactly ${testCount} questions.
-- Each question must have exactly four options.
-- correctAnswer must be a number from 0 to 3.
-- Questions must be educationally accurate.
-- Follow the selected board and syllabus.
-- Do not repeat questions.
-- Use the selected language.
-- Make questions appropriate for the selected class or examination.
-- Include clear explanations.
-- Return JSON only.
-`;
-
     try {
       const { data, error } = await supabase.functions.invoke(
-        "mhn-ai-tutor",
+        "mhn-practice-test",
         {
           body: {
-            question: prompt,
             board: testBoard,
             className: testClass,
             subject: testSubject,
+            difficulty: testDifficulty,
+            count: Number(testCount),
             language: testLanguage
           }
         }
@@ -960,61 +910,55 @@ Rules:
         }
 
         throw new Error(
-          errorMessage || "Unable to generate the test."
+          errorMessage || "Unable to generate practice test."
         );
       }
 
-      const answer =
-        data?.answer || data?.response || data?.message;
-
-      if (!answer) {
-        throw new Error("The AI service returned an empty test.");
-      }
-
-      const cleaned = String(answer)
-        .replace(/```json/gi, "")
-        .replace(/```/g, "")
-        .trim();
-
-      const start = cleaned.indexOf("{");
-      const end = cleaned.lastIndexOf("}");
-
-      if (start === -1 || end === -1) {
+      if (!data || data.success !== true) {
         throw new Error(
-          "The AI returned an invalid question format. Please try again."
+          data?.error ||
+          "Practice test service returned an invalid response."
         );
       }
-
-      const parsed = JSON.parse(cleaned.slice(start, end + 1));
 
       if (
-        !Array.isArray(parsed.questions) ||
-        parsed.questions.length !== Number(testCount)
+        !Array.isArray(data.questions) ||
+        data.questions.length !== Number(testCount)
       ) {
         throw new Error(
-          "The generated test has an incorrect number of questions. Please try again."
+          "The generated question count does not match your selection."
         );
       }
 
-      const validQuestions = parsed.questions.every(q =>
+      const validQuestions = data.questions.every(q =>
         typeof q.question === "string" &&
+        q.question.trim().length > 0 &&
         Array.isArray(q.options) &&
         q.options.length === 4 &&
+        q.options.every(
+          option =>
+            typeof option === "string" &&
+            option.trim().length > 0
+        ) &&
         Number.isInteger(q.correctAnswer) &&
         q.correctAnswer >= 0 &&
         q.correctAnswer <= 3 &&
-        typeof q.explanation === "string"
+        typeof q.explanation === "string" &&
+        q.explanation.trim().length > 0
       );
 
       if (!validQuestions) {
         throw new Error(
-          "Some questions have invalid data. Please generate another test."
+          "The generated questions contain invalid data. Please try again."
         );
       }
 
-      setTestQuestions(parsed.questions);
+      setTestQuestions(data.questions);
       setTestStarted(true);
+
     } catch (error) {
+      console.error("MHN Practice Test Error:", error);
+
       setTestError(
         error.message || "Unable to generate the practice test."
       );
@@ -1839,7 +1783,6 @@ Rules:
               </p>
             </div>
 
-            {/* TEST CONFIGURATION */}
             {!testStarted && (
               <div style={{ ...styles.panel, marginTop: 20 }}>
                 <h2 style={styles.heading}>Create Your Practice Test</h2>
@@ -1884,7 +1827,7 @@ Rules:
                     value={testDifficulty}
                     onChange={e => setTestDifficulty(e.target.value)}
                   >
-                    {["Easy", "Medium", "Hard", "Advanced"].map(v => (
+                    {["Easy", "Medium", "Hard"].map(v => (
                       <option key={v} value={v}>{v}</option>
                     ))}
                   </select>
@@ -1923,7 +1866,6 @@ Rules:
               </div>
             )}
 
-            {/* GENERATION LOADING */}
             {testLoading && (
               <div style={{ ...styles.panel, marginTop: 20 }}>
                 <Sparkles size={24} color="#315efb" />
@@ -1935,7 +1877,6 @@ Rules:
               </div>
             )}
 
-            {/* TEST ERROR */}
             {testError && (
               <div style={{
                 ...styles.panel,
@@ -1947,7 +1888,6 @@ Rules:
               </div>
             )}
 
-            {/* ACTIVE TEST */}
             {testStarted && (
               <>
                 <div style={{ ...styles.panel, marginTop: 20 }}>
@@ -1988,7 +1928,6 @@ Rules:
                   </div>
                 </div>
 
-                {/* QUESTIONS */}
                 {testQuestions.map((question, index) => {
                   const selected = testAnswers[index];
                   const isCorrect =
@@ -2135,7 +2074,6 @@ Rules:
                   );
                 })}
 
-                {/* SUBMIT BUTTON */}
                 {!testSubmitted && (
                   <div style={{ ...styles.panel, marginTop: 20 }}>
                     <p style={{ color: "#68748b" }}>
@@ -2156,14 +2094,10 @@ Rules:
                   </div>
                 )}
 
-                {/* RESULTS */}
                 {testSubmitted && (
                   <div style={{ ...styles.panel, marginTop: 20 }}>
                     <div style={{ textAlign: "center" }}>
-                      <CheckCircle
-                        size={45}
-                        color="#16a34a"
-                      />
+                      <CheckCircle size={45} color="#16a34a" />
 
                       <h2 style={{
                         fontSize: 27,
