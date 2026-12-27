@@ -7,45 +7,31 @@ import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 
 import {
-  Search,
-  Sparkles,
-  BookOpen,
-  GraduationCap,
-  Atom,
-  Calculator,
-  FlaskConical,
-  Brain,
-  School,
-  Users,
-  Globe,
-  Menu,
-  X,
-  ArrowRight,
-  FileText,
-  Library,
-  Home,
-  ClipboardList,
-  User,
-  Filter,
-  Upload,
-  LogOut,
-  Download,
-  Send,
-  MessageCircle
+  Search, Sparkles, BookOpen, GraduationCap, Atom,
+  Calculator, FlaskConical, Brain, School, Users,
+  Globe, Menu, X, ArrowRight, FileText, Library,
+  Home, ClipboardList, User, Filter, Upload,
+  LogOut, Download, Send, MessageCircle
 } from "lucide-react";
 
 import { supabase } from "./supabase";
+
+// Supabase storage bucket
+const BUCKET = "mhn-library";
+
+// Format mathematical expressions for Markdown + KaTeX.
 function formatTutorMath(input) {
   let text = String(input || "");
 
   // Clean escaped Markdown symbols.
   text = text.replace(/\\([*_#`])/g, "$1");
 
-  // Correct common plain-text fractions.
-  text = text.replace(
-    /\ba\s*=\s*Fm\b/g,
-    "a = \\\\frac{F}{m}"
-  );
+  // Correct a common plain-text fraction.
+  text = text.replace(/\ba\s*=\s*Fm\b/g, () => "a = $\\frac{F}{m}$");
+
+  // Correct common unit notation.
+  text = text.replace(/m\/s2/g, "m/s²");
+  text = text.replace(/kg\.m\/s2/g, "kg·m/s²");
 
   // Convert standalone equation lines into display math.
   text = text.split("\n").map(line => {
@@ -56,7 +42,7 @@ function formatTutorMath(input) {
       !trimmed.startsWith("$") &&
       !trimmed.startsWith("#") &&
       trimmed.includes("=") &&
-      /^[A-Za-z0-9()[\].+\-*\/×÷=^√\s]+$/.test(trimmed)
+      /^[A-Za-z0-9()[\].+\-*\/×÷=^√²³\s]+$/.test(trimmed)
     ) {
       return `$$${trimmed}$$`;
     }
@@ -65,10 +51,6 @@ function formatTutorMath(input) {
   }).join("\n");
 
   return text;
- }
-
-    return line;
-  }).join("\n");
 }
 
 const styles = {
@@ -88,14 +70,8 @@ const styles = {
     boxSizing: "border-box",
     flexShrink: 0
   },
-  logo: {
-    fontSize: "22px",
-    fontWeight: "800"
-  },
-  muted: {
-    color: "#9ba9c4",
-    fontSize: "12px"
-  },
+  logo: { fontSize: "22px", fontWeight: "800" },
+  muted: { color: "#9ba9c4", fontSize: "12px" },
   nav: {
     display: "flex",
     alignItems: "center",
@@ -138,7 +114,10 @@ const styles = {
     background: "#315efb",
     color: "white",
     cursor: "pointer",
-    fontWeight: "600"
+    fontWeight: "600",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "8px"
   },
   input: {
     width: "100%",
@@ -149,14 +128,8 @@ const styles = {
     fontSize: "14px",
     marginBottom: "12px"
   },
-  heading: {
-    fontSize: "26px",
-    margin: "0 0 8px"
-  },
-  cardTitle: {
-    fontWeight: "700",
-    margin: "12px 0 7px"
-  }
+  heading: { fontSize: "26px", margin: "0 0 8px" },
+  cardTitle: { fontWeight: "700", margin: "12px 0 7px" }
 };
 
 const classes = [
@@ -167,16 +140,9 @@ const classes = [
 ];
 
 const subjects = [
-  "Mathematics",
-  "Physics",
-  "Chemistry",
-  "Biology",
-  "Science",
-  "English",
-  "History",
-  "Geography",
-  "Computer Science",
-  "Other"
+  "Mathematics", "Physics", "Chemistry", "Biology",
+  "Science", "English", "History", "Geography",
+  "Computer Science", "Other"
 ];
 
 const features = [
@@ -267,8 +233,8 @@ export default function App() {
 
   // Authentication session.
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!error) setSession(data.session);
     });
 
     const { data: listener } =
@@ -292,9 +258,7 @@ export default function App() {
         .eq("user_id", session.user.id)
         .maybeSingle();
 
-      if (!error && data) {
-        setIsAdmin(true);
-      }
+      if (!error && data) setIsAdmin(true);
     }
 
     checkAdmin();
@@ -306,9 +270,7 @@ export default function App() {
 
     const { data, error } = await supabase
       .from("mhn_library")
-      .select(
-        "id,title,description,subject,class_name,file_path,created_at"
-      )
+      .select("id,title,description,subject,class_name,file_path,created_at")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -326,7 +288,6 @@ export default function App() {
   // Login.
   async function handleLogin(e) {
     e.preventDefault();
-
     setLoading(true);
     setMessage("");
 
@@ -347,7 +308,12 @@ export default function App() {
 
   // Logout.
   async function handleLogout() {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
 
     setIsAdmin(false);
     setMessage("You have signed out.");
@@ -358,7 +324,7 @@ export default function App() {
   async function handleUpload(e) {
     e.preventDefault();
 
-    if (!isAdmin) {
+    if (!isAdmin || !session?.user) {
       setMessage("Admin access required.");
       return;
     }
@@ -408,20 +374,14 @@ export default function App() {
       });
 
     if (insertError) {
-      await supabase.storage
-        .from(BUCKET)
-        .remove([filePath]);
-
+      await supabase.storage.from(BUCKET).remove([filePath]);
       setMessage("Database error: " + insertError.message);
     } else {
       setMessage("PDF uploaded successfully!");
-
       setTitle("");
       setDescription("");
       setSelectedFile(null);
-
       e.target.reset();
-
       await loadLibrary();
     }
 
@@ -446,15 +406,8 @@ export default function App() {
       return;
     }
 
-    window.open(
-      data.signedUrl,
-      "_blank",
-      "noopener,noreferrer"
-    );
-
-    setMessage(
-      "Your secure download link is valid for 60 seconds."
-    );
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    setMessage("Your secure download link is valid for 60 seconds.");
   }
 
   // AI Tutor.
@@ -471,34 +424,28 @@ export default function App() {
     setTutorAnswer("");
 
     try {
-      const { data, error } =
-        await supabase.functions.invoke(
-          "mhn-ai-tutor",
-          {
-            body: {
-              question: tutorQuestion.trim(),
-              className: tutorClass,
-              subject: tutorSubject,
-              language: tutorLanguage
-            }
+      const { data, error } = await supabase.functions.invoke(
+        "mhn-ai-tutor",
+        {
+          body: {
+            question: tutorQuestion.trim(),
+            className: tutorClass,
+            subject: tutorSubject,
+            language: tutorLanguage
           }
-        );
+        }
+      );
 
       if (error) throw error;
 
       const responseText =
-        data?.answer ||
-        data?.response ||
-        data?.message;
+        data?.answer || data?.response || data?.message;
 
       if (!responseText) {
-        throw new Error(
-          "The AI service returned an empty answer."
-        );
+        throw new Error("The AI service returned an empty answer.");
       }
 
       setTutorAnswer(formatTutorMath(responseText));
-
     } catch (error) {
       setTutorError(
         error.message ||
@@ -519,26 +466,20 @@ export default function App() {
       (item.description || "").toLowerCase().includes(searchText);
 
     const matchesClass =
-      classFilter === "All" ||
-      item.class_name === classFilter;
+      classFilter === "All" || item.class_name === classFilter;
 
     const matchesSubject =
-      subjectFilter === "All" ||
-      item.subject === subjectFilter;
+      subjectFilter === "All" || item.subject === subjectFilter;
 
     return matchesSearch && matchesClass && matchesSubject;
   });
 
   const availableClasses = [
-    ...new Set(
-      libraryItems.map(item => item.class_name).filter(Boolean)
-    )
+    ...new Set(libraryItems.map(item => item.class_name).filter(Boolean))
   ];
 
   const availableSubjects = [
-    ...new Set(
-      libraryItems.map(item => item.subject).filter(Boolean)
-    )
+    ...new Set(libraryItems.map(item => item.subject).filter(Boolean))
   ];
 
   function goTo(name) {
@@ -549,33 +490,25 @@ export default function App() {
     setTutorError("");
   }
 
-  // Sidebar.
   function Sidebar() {
     return (
       <aside style={styles.sidebar}>
         <div style={styles.logo}>MHN AI</div>
+        <div style={styles.muted}>SUPER APP · LEARNING PLATFORM</div>
 
-        <div style={styles.muted}>
-          SUPER APP · LEARNING PLATFORM
-        </div>
-
-        <div
-          style={{
-            marginTop: 35,
-            marginBottom: 10,
-            color: "#9ba9c4",
-            fontSize: 11
-          }}
-        >
+        <div style={{
+          marginTop: 35,
+          marginBottom: 10,
+          color: "#9ba9c4",
+          fontSize: 11
+        }}>
           MAIN MENU
         </div>
 
         {navigation.map(item => {
           const Icon = item.icon;
 
-          if (item.name === "Admin Upload" && !isAdmin) {
-            return null;
-          }
+          if (item.name === "Admin Upload" && !isAdmin) return null;
 
           return (
             <div
@@ -583,14 +516,8 @@ export default function App() {
               onClick={() => goTo(item.name)}
               style={{
                 ...styles.nav,
-                background:
-                  active === item.name
-                    ? "#29447d"
-                    : "transparent",
-                color:
-                  active === item.name
-                    ? "white"
-                    : "#c3cce0"
+                background: active === item.name ? "#29447d" : "transparent",
+                color: active === item.name ? "white" : "#c3cce0"
               }}
             >
               <Icon size={18} />
@@ -599,17 +526,12 @@ export default function App() {
           );
         })}
 
-        <div
-          style={{
-            marginTop: 45,
-            padding: 12,
-            borderTop: "1px solid #34415d"
-          }}
-        >
-          <div style={{ fontWeight: 700 }}>
-            MHN Institute of Science
-          </div>
-
+        <div style={{
+          marginTop: 45,
+          padding: 12,
+          borderTop: "1px solid #34415d"
+        }}>
+          <div style={{ fontWeight: 700 }}>MHN Institute of Science</div>
           <div style={{ ...styles.muted, marginTop: 7 }}>
             Learning without limits.
           </div>
@@ -618,7 +540,6 @@ export default function App() {
     );
   }
 
-  // Feature card.
   function FeatureCard({ item }) {
     const Icon = item.icon;
 
@@ -628,22 +549,15 @@ export default function App() {
         onClick={() => goTo(item.name)}
       >
         <Icon size={27} color="#315efb" />
-
-        <div style={styles.cardTitle}>
-          {item.name}
-        </div>
-
+        <div style={styles.cardTitle}>{item.name}</div>
         <div style={{ color: "#68748b", fontSize: 13 }}>
           {item.detail}
         </div>
-
-        <div
-          style={{
-            color: "#315efb",
-            marginTop: 15,
-            fontWeight: 700
-          }}
-        >
+        <div style={{
+          color: "#315efb",
+          marginTop: 15,
+          fontWeight: 700
+        }}>
           Explore <ArrowRight size={14} />
         </div>
       </div>
@@ -665,13 +579,11 @@ export default function App() {
       <main style={styles.main}>
         {/* Top navigation */}
         <div style={styles.top}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12
-            }}
-          >
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12
+          }}>
             <button
               onClick={() => setMenuOpen(!menuOpen)}
               style={{
@@ -681,39 +593,29 @@ export default function App() {
                 color: "#315efb"
               }}
             >
-              {menuOpen
-                ? <X size={20} />
-                : <Menu size={20} />}
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
 
             <div>
               <strong>MHN AI SUPER APP</strong>
-
               <div style={styles.muted}>
                 Your digital learning destination
               </div>
             </div>
           </div>
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              flexWrap: "wrap"
-            }}
-          >
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            flexWrap: "wrap"
+          }}>
             <span style={{ fontSize: 13, color: "#65718a" }}>
-              {session
-                ? session.user.email
-                : "Welcome to MHN EdTech"}
+              {session ? session.user.email : "Welcome to MHN EdTech"}
             </span>
 
             {session && (
-              <button
-                style={styles.button}
-                onClick={handleLogout}
-              >
+              <button style={styles.button} onClick={handleLogout}>
                 <LogOut size={15} /> Sign out
               </button>
             )}
@@ -722,13 +624,11 @@ export default function App() {
 
         {/* Notifications */}
         {message && (
-          <div
-            style={{
-              ...styles.panel,
-              marginBottom: 18,
-              color: "#3154bb"
-            }}
-          >
+          <div style={{
+            ...styles.panel,
+            marginBottom: 18,
+            color: "#3154bb"
+          }}>
             {message}
           </div>
         )}
@@ -736,25 +636,20 @@ export default function App() {
         {/* HOME */}
         {active === "Home" && (
           <>
-            <section
-              style={{
-                ...styles.panel,
-                padding: 36,
-                background:
-                  "linear-gradient(120deg,#14264b,#315efb)",
-                color: "white"
-              }}
-            >
+            <section style={{
+              ...styles.panel,
+              padding: 36,
+              background: "linear-gradient(120deg,#14264b,#315efb)",
+              color: "white"
+            }}>
               <div style={{ fontSize: 13, letterSpacing: 2 }}>
                 WELCOME TO THE FUTURE OF LEARNING
               </div>
 
-              <h1
-                style={{
-                  fontSize: "clamp(28px,4vw,42px)",
-                  margin: "15px 0"
-                }}
-              >
+              <h1 style={{
+                fontSize: "clamp(28px,4vw,42px)",
+                margin: "15px 0"
+              }}>
                 Learn smarter with MHN AI
               </h1>
 
@@ -771,15 +666,12 @@ export default function App() {
                 }}
                 onClick={() => goTo("Digital Library")}
               >
-                Explore Digital Library
-                <ArrowRight size={16} />
+                Explore Digital Library <ArrowRight size={16} />
               </button>
             </section>
 
             <section style={{ marginTop: 30 }}>
-              <h2 style={styles.heading}>
-                AI Learning Search
-              </h2>
+              <h2 style={styles.heading}>AI Learning Search</h2>
 
               <div style={styles.panel}>
                 <input
@@ -791,13 +683,11 @@ export default function App() {
 
                 <button
                   style={styles.button}
-                  onClick={() =>
-                    setAnswer(
-                      query.trim()
-                        ? `Your search for "${query}" has been received.`
-                        : "Please enter a search."
-                    )
-                  }
+                  onClick={() => setAnswer(
+                    query.trim()
+                      ? `Your search for "${query}" has been received.`
+                      : "Please enter a search."
+                  )}
                 >
                   <Search size={16} /> Search
                 </button>
@@ -807,56 +697,25 @@ export default function App() {
             </section>
 
             <section style={{ marginTop: 32 }}>
-              <h2 style={styles.heading}>
-                Explore AI Tools
-              </h2>
-
-              <div
-                style={{
-                  ...styles.grid,
-                  marginTop: 18
-                }}
-              >
+              <h2 style={styles.heading}>Explore AI Tools</h2>
+              <div style={{ ...styles.grid, marginTop: 18 }}>
                 {features.map(item => (
-                  <FeatureCard
-                    key={item.name}
-                    item={item}
-                  />
+                  <FeatureCard key={item.name} item={item} />
                 ))}
               </div>
             </section>
 
             <section style={{ marginTop: 32 }}>
-              <h2 style={styles.heading}>
-                Learning Portals
-              </h2>
-
-              <div
-                style={{
-                  ...styles.grid,
-                  marginTop: 18
-                }}
-              >
+              <h2 style={styles.heading}>Learning Portals</h2>
+              <div style={{ ...styles.grid, marginTop: 18 }}>
                 {portals.map(portal => {
                   const Icon = portal.icon;
 
                   return (
-                    <div
-                      key={portal.name}
-                      style={styles.panel}
-                    >
+                    <div key={portal.name} style={styles.panel}>
                       <Icon size={26} color="#315efb" />
-
-                      <div style={styles.cardTitle}>
-                        {portal.name}
-                      </div>
-
-                      <div
-                        style={{
-                          color: "#68748b",
-                          fontSize: 13
-                        }}
-                      >
+                      <div style={styles.cardTitle}>{portal.name}</div>
+                      <div style={{ color: "#68748b", fontSize: 13 }}>
                         Learning and education portal
                       </div>
                     </div>
@@ -870,25 +729,15 @@ export default function App() {
         {/* AI TUTOR */}
         {active === "AI Tutor" && (
           <section>
-            <div
-              style={{
-                ...styles.panel,
-                background:
-                  "linear-gradient(120deg,#14264b,#315efb)",
-                color: "white"
-              }}
-            >
+            <div style={{
+              ...styles.panel,
+              background: "linear-gradient(120deg,#14264b,#315efb)",
+              color: "white"
+            }}>
               <Brain size={34} />
-
-              <h1
-                style={{
-                  ...styles.heading,
-                  marginTop: 14
-                }}
-              >
+              <h1 style={{ ...styles.heading, marginTop: 14 }}>
                 MHN AI Tutor
               </h1>
-
               <p style={{ lineHeight: 1.7 }}>
                 Your learning assistant for school subjects and
                 entrance examinations. Ask a question and receive
@@ -896,45 +745,29 @@ export default function App() {
               </p>
             </div>
 
-            <div
-              style={{
-                ...styles.panel,
-                marginTop: 20
-              }}
-            >
-              <h2 style={styles.heading}>
-                Ask your question
-              </h2>
+            <div style={{ ...styles.panel, marginTop: 20 }}>
+              <h2 style={styles.heading}>Ask your question</h2>
 
               <form onSubmit={askAITutor}>
-                <label>
-                  Choose class or examination
-                </label>
-
+                <label>Choose class or examination</label>
                 <select
                   style={styles.input}
                   value={tutorClass}
                   onChange={e => setTutorClass(e.target.value)}
                 >
-                  {classes.map(v => (
-                    <option key={v}>{v}</option>
-                  ))}
+                  {classes.map(v => <option key={v}>{v}</option>)}
                 </select>
 
                 <label>Choose subject</label>
-
                 <select
                   style={styles.input}
                   value={tutorSubject}
                   onChange={e => setTutorSubject(e.target.value)}
                 >
-                  {subjects.map(v => (
-                    <option key={v}>{v}</option>
-                  ))}
+                  {subjects.map(v => <option key={v}>{v}</option>)}
                 </select>
 
                 <label>Answer language</label>
-
                 <select
                   style={styles.input}
                   value={tutorLanguage}
@@ -946,7 +779,6 @@ export default function App() {
                 </select>
 
                 <label>Your question</label>
-
                 <textarea
                   style={{
                     ...styles.input,
@@ -954,9 +786,7 @@ export default function App() {
                     resize: "vertical"
                   }}
                   value={tutorQuestion}
-                  onChange={e =>
-                    setTutorQuestion(e.target.value)
-                  }
+                  onChange={e => setTutorQuestion(e.target.value)}
                   placeholder="Example: Explain Newton's laws of motion with examples..."
                   required
                 />
@@ -967,65 +797,40 @@ export default function App() {
                   disabled={tutorLoading}
                 >
                   <Send size={16} />
-
-                  {tutorLoading
-                    ? "Thinking..."
-                    : "Ask MHN AI Tutor"}
+                  {tutorLoading ? "Thinking..." : "Ask MHN AI Tutor"}
                 </button>
               </form>
             </div>
 
             {tutorLoading && (
-              <div
-                style={{
-                  ...styles.panel,
-                  marginTop: 20
-                }}
-              >
+              <div style={{ ...styles.panel, marginTop: 20 }}>
                 <Sparkles size={22} color="#315efb" />
-                <p>
-                  MHN AI Tutor is preparing your explanation...
-                </p>
+                <p>MHN AI Tutor is preparing your explanation...</p>
               </div>
             )}
 
             {tutorError && (
-              <div
-                style={{
-                  ...styles.panel,
-                  marginTop: 20,
-                  color: "#b42318"
-                }}
-              >
+              <div style={{
+                ...styles.panel,
+                marginTop: 20,
+                color: "#b42318"
+              }}>
                 <strong>AI Tutor connection message</strong>
                 <p>{tutorError}</p>
               </div>
             )}
 
             {tutorAnswer && (
-              <div
-                style={{
-                  ...styles.panel,
-                  marginTop: 20
-                }}
-              >
+              <div style={{ ...styles.panel, marginTop: 20 }}>
                 <h2 style={styles.heading}>
-                  <MessageCircle
-                    size={23}
-                    color="#315efb"
-                  />
+                  <MessageCircle size={23} color="#315efb" />
                   Tutor's Answer
                 </h2>
 
                 <div className="tutor-answer">
                   <ReactMarkdown
-                    remarkPlugins={[
-                      remarkGfm,
-                      remarkMath
-                    ]}
-                    rehypePlugins={[
-                      rehypeKatex
-                    ]}
+                    remarkPlugins={[remarkGfm, remarkMath]}
+                    rehypePlugins={[rehypeKatex]}
                   >
                     {tutorAnswer}
                   </ReactMarkdown>
@@ -1038,21 +843,13 @@ export default function App() {
         {/* DIGITAL LIBRARY */}
         {active === "Digital Library" && (
           <section>
-            <h1 style={styles.heading}>
-              Digital Library
-            </h1>
-
+            <h1 style={styles.heading}>Digital Library</h1>
             <p style={{ color: "#68748b" }}>
               Explore MHN study resources and PDF materials.
             </p>
 
             {!session && (
-              <div
-                style={{
-                  ...styles.panel,
-                  marginTop: 20
-                }}
-              >
+              <div style={{ ...styles.panel, marginTop: 20 }}>
                 <h3>Student / User Login</h3>
 
                 <form onSubmit={handleLogin}>
@@ -1074,71 +871,43 @@ export default function App() {
                     required
                   />
 
-                  <button
-                    style={styles.button}
-                    disabled={loading}
-                  >
+                  <button style={styles.button} disabled={loading}>
                     {loading ? "Signing in..." : "Sign in"}
                   </button>
                 </form>
               </div>
             )}
 
-            <div
-              style={{
-                ...styles.panel,
-                marginTop: 20
-              }}
-            >
+            <div style={{ ...styles.panel, marginTop: 20 }}>
               <input
                 style={styles.input}
                 placeholder="Search resources..."
                 value={librarySearch}
-                onChange={e =>
-                  setLibrarySearch(e.target.value)
-                }
+                onChange={e => setLibrarySearch(e.target.value)}
               />
 
-              <div
-                style={{
-                  display: "flex",
-                  gap: 10,
-                  flexWrap: "wrap"
-                }}
-              >
+              <div style={{
+                display: "flex",
+                gap: 10,
+                flexWrap: "wrap"
+              }}>
                 <select
-                  style={{
-                    ...styles.input,
-                    flex: 1
-                  }}
+                  style={{ ...styles.input, flex: 1 }}
                   value={classFilter}
-                  onChange={e =>
-                    setClassFilter(e.target.value)
-                  }
+                  onChange={e => setClassFilter(e.target.value)}
                 >
-                  <option value="All">
-                    All Classes / Exams
-                  </option>
-
+                  <option value="All">All Classes / Exams</option>
                   {availableClasses.map(v => (
                     <option key={v}>{v}</option>
                   ))}
                 </select>
 
                 <select
-                  style={{
-                    ...styles.input,
-                    flex: 1
-                  }}
+                  style={{ ...styles.input, flex: 1 }}
                   value={subjectFilter}
-                  onChange={e =>
-                    setSubjectFilter(e.target.value)
-                  }
+                  onChange={e => setSubjectFilter(e.target.value)}
                 >
-                  <option value="All">
-                    All Subjects
-                  </option>
-
+                  <option value="All">All Subjects</option>
                   {availableSubjects.map(v => (
                     <option key={v}>{v}</option>
                   ))}
@@ -1147,84 +916,48 @@ export default function App() {
             </div>
 
             {libraryError && (
-              <div
-                style={{
-                  ...styles.panel,
-                  marginTop: 15,
-                  color: "#b42318"
-                }}
-              >
+              <div style={{
+                ...styles.panel,
+                marginTop: 15,
+                color: "#b42318"
+              }}>
                 {libraryError}
               </div>
             )}
 
-            <p
-              style={{
-                color: "#68748b",
-                marginTop: 20
-              }}
-            >
-              <Filter size={15} />
-              {" "}{filteredItems.length} resources found
+            <p style={{ color: "#68748b", marginTop: 20 }}>
+              <Filter size={15} /> {filteredItems.length} resources found
             </p>
 
             <div style={styles.grid}>
               {filteredItems.map(item => (
-                <div
-                  key={item.id}
-                  style={styles.panel}
-                >
-                  <FileText
-                    size={27}
-                    color="#315efb"
-                  />
+                <div key={item.id} style={styles.panel}>
+                  <FileText size={27} color="#315efb" />
+                  <div style={styles.cardTitle}>{item.title}</div>
 
-                  <div style={styles.cardTitle}>
-                    {item.title}
-                  </div>
-
-                  <div
-                    style={{
-                      fontSize: 13,
-                      color: "#68748b"
-                    }}
-                  >
+                  <div style={{ fontSize: 13, color: "#68748b" }}>
                     {item.class_name} · {item.subject}
                   </div>
 
                   {item.description && (
-                    <p
-                      style={{
-                        fontSize: 13,
-                        color: "#68748b"
-                      }}
-                    >
+                    <p style={{ fontSize: 13, color: "#68748b" }}>
                       {item.description}
                     </p>
                   )}
 
                   <button
-                    style={{
-                      ...styles.button,
-                      marginTop: 12
-                    }}
+                    style={{ ...styles.button, marginTop: 12 }}
                     onClick={() => downloadPDF(item)}
                     disabled={!session}
                   >
-                    <Download size={15} />
-                    Download PDF
+                    <Download size={15} /> Download PDF
                   </button>
                 </div>
               ))}
             </div>
 
             {filteredItems.length === 0 && (
-              <div
-                style={{
-                  ...styles.panel,
-                  marginTop: 15
-                }}
-              >
+              <div style={{ ...styles.panel, marginTop: 15 }}>
                 No resources found yet.
               </div>
             )}
@@ -1234,10 +967,7 @@ export default function App() {
         {/* ADMIN UPLOAD */}
         {active === "Admin Upload" && (
           <section>
-            <h1 style={styles.heading}>
-              MHN Admin Panel
-            </h1>
-
+            <h1 style={styles.heading}>MHN Admin Panel</h1>
             <p style={{ color: "#68748b" }}>
               Upload and manage learning resources.
             </p>
@@ -1265,13 +995,8 @@ export default function App() {
                     required
                   />
 
-                  <button
-                    style={styles.button}
-                    disabled={loading}
-                  >
-                    {loading
-                      ? "Signing in..."
-                      : "Admin sign in"}
+                  <button style={styles.button} disabled={loading}>
+                    {loading ? "Signing in..." : "Admin sign in"}
                   </button>
                 </form>
               </div>
@@ -1279,23 +1004,16 @@ export default function App() {
 
             {session && !isAdmin && (
               <div style={styles.panel}>
-                This account does not have MHN administrator
-                permission.
+                This account does not have MHN administrator permission.
               </div>
             )}
 
             {session && isAdmin && (
-              <div
-                style={{
-                  ...styles.panel,
-                  marginTop: 20
-                }}
-              >
+              <div style={{ ...styles.panel, marginTop: 20 }}>
                 <h2>Upload PDF Resource</h2>
 
                 <form onSubmit={handleUpload}>
                   <label>Resource title</label>
-
                   <input
                     style={styles.input}
                     placeholder="Enter PDF title"
@@ -1305,57 +1023,37 @@ export default function App() {
                   />
 
                   <label>Description</label>
-
                   <input
                     style={styles.input}
                     placeholder="Enter description"
                     value={description}
-                    onChange={e =>
-                      setDescription(e.target.value)
-                    }
+                    onChange={e => setDescription(e.target.value)}
                   />
 
                   <label>Class / Exam</label>
-
                   <select
                     style={styles.input}
                     value={uploadClass}
-                    onChange={e =>
-                      setUploadClass(e.target.value)
-                    }
+                    onChange={e => setUploadClass(e.target.value)}
                   >
-                    {classes.map(v => (
-                      <option key={v}>{v}</option>
-                    ))}
+                    {classes.map(v => <option key={v}>{v}</option>)}
                   </select>
 
                   <label>Subject</label>
-
                   <select
                     style={styles.input}
                     value={uploadSubject}
-                    onChange={e =>
-                      setUploadSubject(e.target.value)
-                    }
+                    onChange={e => setUploadSubject(e.target.value)}
                   >
-                    {subjects.map(v => (
-                      <option key={v}>{v}</option>
-                    ))}
+                    {subjects.map(v => <option key={v}>{v}</option>)}
                   </select>
 
-                  <label>
-                    Select PDF (maximum 20 MB)
-                  </label>
-
+                  <label>Select PDF (maximum 20 MB)</label>
                   <input
                     style={styles.input}
                     type="file"
                     accept="application/pdf,.pdf"
-                    onChange={e =>
-                      setSelectedFile(
-                        e.target.files?.[0] || null
-                      )
-                    }
+                    onChange={e => setSelectedFile(e.target.files?.[0] || null)}
                     required
                   />
 
@@ -1365,10 +1063,7 @@ export default function App() {
                     type="submit"
                   >
                     <Upload size={16} />
-
-                    {loading
-                      ? "Uploading..."
-                      : "Upload PDF"}
+                    {loading ? "Uploading..." : "Upload PDF"}
                   </button>
                 </form>
               </div>
@@ -1382,21 +1077,10 @@ export default function App() {
           active !== "Admin Upload" &&
           active !== "AI Tutor" && (
             <section style={styles.panel}>
-              <Sparkles
-                size={30}
-                color="#315efb"
-              />
+              <Sparkles size={30} color="#315efb" />
+              <h1 style={styles.heading}>{active}</h1>
 
-              <h1 style={styles.heading}>
-                {active}
-              </h1>
-
-              <p
-                style={{
-                  color: "#68748b",
-                  lineHeight: 1.7
-                }}
-              >
+              <p style={{ color: "#68748b", lineHeight: 1.7 }}>
                 Welcome to {active} in MHN AI Super App.
                 This section is under development.
               </p>
@@ -1411,21 +1095,15 @@ export default function App() {
           )}
 
         {/* FOOTER */}
-        <footer
-          style={{
-            marginTop: 45,
-            padding: 20,
-            borderTop: "1px solid #e1e6ef",
-            color: "#68748b",
-            fontSize: 12
-          }}
-        >
+        <footer style={{
+          marginTop: 45,
+          padding: 20,
+          borderTop: "1px solid #e1e6ef",
+          color: "#68748b",
+          fontSize: 12
+        }}>
           <strong>MHN AI SUPER APP</strong>
-
-          <p>
-            Building smarter learning experiences with AI.
-          </p>
-
+          <p>Building smarter learning experiences with AI.</p>
           © 2026 MHN EdTech · All rights reserved.
         </footer>
       </main>
