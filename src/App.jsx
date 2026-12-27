@@ -1,18 +1,50 @@
 
+import React, { useState, useEffect } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
+
+import {
+  Search,
+  Sparkles,
+  BookOpen,
+  GraduationCap,
+  Atom,
+  Calculator,
+  FlaskConical,
+  Brain,
+  School,
+  Users,
+  Globe,
+  Menu,
+  X,
+  ArrowRight,
+  FileText,
+  Library,
+  Home,
+  ClipboardList,
+  User,
+  Filter,
+  Upload,
+  LogOut,
+  Download,
+  Send,
+  MessageCircle
+} from "lucide-react";
+
+import { supabase } from "./supabase";
+
+const BUCKET = "mhn-library";
+
+// Format AI answers for Markdown and mathematical equations.
 function formatTutorMath(input) {
   let text = String(input || "");
 
-  // Remove escaped Markdown symbols.
   text = text.replace(/\\([*_#`])/g, "$1");
 
-  // Join equations broken across separate lines.
-  text = text.replace(
-    /([A-Za-z])\s*\n\s*=\s*\n\s*([A-Za-z0-9×*+\-]+)/g,
-    "$1 = $2"
-  );
-
-  // Format standalone equation lines for KaTeX.
-  text = text.split("\n").map(line => {
+  return text.split("\n").map(line => {
     const trimmed = line.trim();
 
     if (
@@ -20,59 +52,1480 @@ function formatTutorMath(input) {
       !trimmed.startsWith("$") &&
       !trimmed.startsWith("#") &&
       /^[A-Za-z0-9()[\].+\-*/×÷=^√\s]+$/.test(trimmed) &&
-      /[=]/.test(trimmed)
+      trimmed.includes("=")
     ) {
       return `$$${trimmed}$$`;
     }
 
     return line;
   }).join("\n");
-
-  return text;
 }
 
-async function askAITutor(e) {
-  e.preventDefault();
-
-  if (!tutorQuestion.trim()) {
-    setTutorError("Please enter your question.");
-    return;
+const styles = {
+  app: {
+    display: "flex",
+    minHeight: "100vh",
+    background: "#f5f7fb",
+    color: "#172033",
+    fontFamily: "Arial,sans-serif"
+  },
+  sidebar: {
+    width: "245px",
+    minHeight: "100vh",
+    background: "#101b35",
+    color: "white",
+    padding: "24px 16px",
+    boxSizing: "border-box",
+    flexShrink: 0
+  },
+  logo: {
+    fontSize: "22px",
+    fontWeight: "800"
+  },
+  muted: {
+    color: "#9ba9c4",
+    fontSize: "12px"
+  },
+  nav: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    padding: "12px",
+    borderRadius: "9px",
+    cursor: "pointer",
+    marginTop: "7px",
+    fontSize: "14px"
+  },
+  main: {
+    flex: 1,
+    minWidth: 0,
+    padding: "28px",
+    boxSizing: "border-box"
+  },
+  top: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "12px",
+    flexWrap: "wrap",
+    marginBottom: "28px"
+  },
+  panel: {
+    background: "white",
+    borderRadius: "16px",
+    padding: "22px",
+    boxShadow: "0 3px 15px rgba(20,35,70,.05)"
+  },
+  grid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))",
+    gap: "16px"
+  },
+  button: {
+    border: 0,
+    borderRadius: "9px",
+    padding: "12px 16px",
+    background: "#315efb",
+    color: "white",
+    cursor: "pointer",
+    fontWeight: "600"
+  },
+  input: {
+    width: "100%",
+    boxSizing: "border-box",
+    padding: "13px",
+    border: "1px solid #dce2ed",
+    borderRadius: "9px",
+    fontSize: "14px",
+    marginBottom: "12px"
+  },
+  heading: {
+    fontSize: "26px",
+    margin: "0 0 8px"
+  },
+  cardTitle: {
+    fontWeight: "700",
+    margin: "12px 0 7px"
   }
+};
 
-  setTutorLoading(true);
-  setTutorError("");
-  setTutorAnswer("");
+const classes = [
+  "Class 1", "Class 2", "Class 3", "Class 4",
+  "Class 5", "Class 6", "Class 7", "Class 8",
+  "Class 9", "Class 10", "Class 11", "Class 12",
+  "JEE", "NEET", "NDA", "MHT-CET"
+];
 
-  try {
-    const { data, error } = await supabase.functions.invoke(
-      "mhn-ai-tutor",
-      {
-        body: {
-          question: tutorQuestion.trim(),
-          className: tutorClass,
-          subject: tutorSubject,
-          language: tutorLanguage
-        }
+const subjects = [
+  "Mathematics",
+  "Physics",
+  "Chemistry",
+  "Biology",
+  "Science",
+  "English",
+  "History",
+  "Geography",
+  "Computer Science",
+  "Other"
+];
+
+const features = [
+  {
+    name: "AI Tutor",
+    detail: "Learn concepts with guided explanations.",
+    icon: Brain
+  },
+  {
+    name: "Equation Solver",
+    detail: "Explore step-by-step maths solutions.",
+    icon: Calculator
+  },
+  {
+    name: "Physics Lab",
+    detail: "Explore physics concepts and formulas.",
+    icon: Atom
+  },
+  {
+    name: "Chemistry Lab",
+    detail: "Study chemistry concepts.",
+    icon: FlaskConical
+  },
+  {
+    name: "Practice Tests",
+    detail: "Prepare with practice questions.",
+    icon: ClipboardList
+  },
+  {
+    name: "Study Resources",
+    detail: "Explore notes and learning materials.",
+    icon: BookOpen
+  }
+];
+
+const portals = [
+  { name: "Student Portal", icon: GraduationCap },
+  { name: "Teacher Portal", icon: User },
+  { name: "School Portal", icon: School },
+  { name: "Parent Portal", icon: Users }
+];
+
+export default function App() {
+  const [active, setActive] = useState("Home");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [answer, setAnswer] = useState("");
+
+  const [session, setSession] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [libraryItems, setLibraryItems] = useState([]);
+  const [librarySearch, setLibrarySearch] = useState("");
+  const [classFilter, setClassFilter] = useState("All");
+  const [subjectFilter, setSubjectFilter] = useState("All");
+
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [uploadClass, setUploadClass] = useState("Class 10");
+  const [uploadSubject, setUploadSubject] = useState("Mathematics");
+  const [selectedFile, setSelectedFile] = useState(null);
+
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [libraryError, setLibraryError] = useState("");
+
+  const [tutorClass, setTutorClass] = useState("Class 10");
+  const [tutorSubject, setTutorSubject] = useState("Mathematics");
+  const [tutorLanguage, setTutorLanguage] = useState("English");
+  const [tutorQuestion, setTutorQuestion] = useState("");
+  const [tutorAnswer, setTutorAnswer] = useState("");
+  const [tutorLoading, setTutorLoading] = useState(false);
+  const [tutorError, setTutorError] = useState("");
+
+  const navigation = [
+    { name: "Home", icon: Home },
+    { name: "AI Search", icon: Search },
+    { name: "AI Tutor", icon: Brain },
+    { name: "Equation Solver", icon: Calculator },
+    { name: "Study Resources", icon: BookOpen },
+    { name: "Practice Tests", icon: ClipboardList },
+    { name: "Digital Library", icon: Library },
+    { name: "Admin Upload", icon: Upload },
+    { name: "MHN Ecosystem", icon: Globe }
+  ];
+
+  // Authentication session.
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+    });
+
+    const { data: listener } =
+      supabase.auth.onAuthStateChange((_event, newSession) => {
+        setSession(newSession);
+      });
+
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  // Check administrator permission.
+  useEffect(() => {
+    async function checkAdmin() {
+      setIsAdmin(false);
+
+      if (!session?.user) return;
+
+      const { data, error } = await supabase
+        .from("mhn_admins")
+        .select("user_id")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+
+      if (!error && data) {
+        setIsAdmin(true);
       }
-    );
-
-    if (error) throw error;
-
-    const responseText =
-      data?.answer || data?.response || data?.message;
-
-    if (!responseText) {
-      throw new Error("The AI service returned an empty answer.");
     }
 
-    setTutorAnswer(formatTutorMath(responseText));
+    checkAdmin();
+  }, [session]);
 
-  } catch (error) {
-    setTutorError(
-      error.message ||
-      "Unable to connect to the AI Tutor. Please try again."
-    );
-  } finally {
-    setTutorLoading(false);
+  // Load digital library.
+  async function loadLibrary() {
+    setLibraryError("");
+
+    const { data, error } = await supabase
+      .from("mhn_library")
+      .select(
+        "id,title,description,subject,class_name,file_path,created_at"
+      )
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      setLibraryError(error.message);
+      return;
+    }
+
+    setLibraryItems(data || []);
   }
+
+  useEffect(() => {
+    loadLibrary();
+  }, []);
+
+  // Login.
+  async function handleLogin(e) {
+    e.preventDefault();
+
+    setLoading(true);
+    setMessage("");
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setPassword("");
+      setMessage("Login successful.");
+    }
+
+    setLoading(false);
+  }
+
+  // Logout.
+  async function handleLogout() {
+    await supabase.auth.signOut();
+
+    setIsAdmin(false);
+    setMessage("You have signed out.");
+    setActive("Home");
+  }
+
+  // Upload PDF.
+  async function handleUpload(e) {
+    e.preventDefault();
+
+    if (!isAdmin) {
+      setMessage("Admin access required.");
+      return;
+    }
+
+    if (!selectedFile || selectedFile.type !== "application/pdf") {
+      setMessage("Please select a PDF file.");
+      return;
+    }
+
+    if (selectedFile.size > 20 * 1024 * 1024) {
+      setMessage("PDF must be smaller than 20 MB.");
+      return;
+    }
+
+    if (!title.trim()) {
+      setMessage("Please enter a resource title.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+
+    const filePath =
+      `${session.user.id}/${crypto.randomUUID()}.pdf`;
+
+    const { error: uploadError } = await supabase.storage
+      .from(BUCKET)
+      .upload(filePath, selectedFile, {
+        contentType: "application/pdf",
+        upsert: false
+      });
+
+    if (uploadError) {
+      setMessage("Upload failed: " + uploadError.message);
+      setLoading(false);
+      return;
+    }
+
+    const { error: insertError } = await supabase
+      .from("mhn_library")
+      .insert({
+        title: title.trim(),
+        description: description.trim(),
+        subject: uploadSubject,
+        class_name: uploadClass,
+        file_path: filePath
+      });
+
+    if (insertError) {
+      await supabase.storage
+        .from(BUCKET)
+        .remove([filePath]);
+
+      setMessage("Database error: " + insertError.message);
+    } else {
+      setMessage("PDF uploaded successfully!");
+
+      setTitle("");
+      setDescription("");
+      setSelectedFile(null);
+
+      e.target.reset();
+
+      await loadLibrary();
+    }
+
+    setLoading(false);
+  }
+
+  // Download PDF using a temporary signed URL.
+  async function downloadPDF(item) {
+    if (!session) {
+      setMessage("Please sign in before downloading resources.");
+      return;
+    }
+
+    setMessage("Preparing secure download...");
+
+    const { data, error } = await supabase.storage
+      .from(BUCKET)
+      .createSignedUrl(item.file_path, 60);
+
+    if (error) {
+      setMessage("Download error: " + error.message);
+      return;
+    }
+
+    window.open(
+      data.signedUrl,
+      "_blank",
+      "noopener,noreferrer"
+    );
+
+    setMessage(
+      "Your secure download link is valid for 60 seconds."
+    );
+  }
+
+  // AI Tutor.
+  async function askAITutor(e) {
+    e.preventDefault();
+
+    if (!tutorQuestion.trim()) {
+      setTutorError("Please enter your question.");
+      return;
+    }
+
+    setTutorLoading(true);
+    setTutorError("");
+    setTutorAnswer("");
+
+    try {
+      const { data, error } =
+        await supabase.functions.invoke(
+          "mhn-ai-tutor",
+          {
+            body: {
+              question: tutorQuestion.trim(),
+              className: tutorClass,
+              subject: tutorSubject,
+              language: tutorLanguage
+            }
+          }
+        );
+
+      if (error) throw error;
+
+      const responseText =
+        data?.answer ||
+        data?.response ||
+        data?.message;
+
+      if (!responseText) {
+        throw new Error(
+          "The AI service returned an empty answer."
+        );
+      }
+
+      setTutorAnswer(formatTutorMath(responseText));
+
+    } catch (error) {
+      setTutorError(
+        error.message ||
+        "Unable to connect to the AI Tutor. Please try again."
+      );
+    } finally {
+      setTutorLoading(false);
+    }
+  }
+
+  // Filter library resources.
+  const filteredItems = libraryItems.filter(item => {
+    const searchText = librarySearch.toLowerCase();
+
+    const matchesSearch =
+      (item.title || "").toLowerCase().includes(searchText) ||
+      (item.subject || "").toLowerCase().includes(searchText) ||
+      (item.description || "").toLowerCase().includes(searchText);
+
+    const matchesClass =
+      classFilter === "All" ||
+      item.class_name === classFilter;
+
+    const matchesSubject =
+      subjectFilter === "All" ||
+      item.subject === subjectFilter;
+
+    return matchesSearch && matchesClass && matchesSubject;
+  });
+
+  const availableClasses = [
+    ...new Set(
+      libraryItems.map(item => item.class_name).filter(Boolean)
+    )
+  ];
+
+  const availableSubjects = [
+    ...new Set(
+      libraryItems.map(item => item.subject).filter(Boolean)
+    )
+  ];
+
+  function goTo(name) {
+    setActive(name);
+    setMenuOpen(false);
+    setAnswer("");
+    setMessage("");
+    setTutorError("");
+  }
+
+  // Sidebar.
+  function Sidebar() {
+    return (
+      <aside style={styles.sidebar}>
+        <div style={styles.logo}>MHN AI</div>
+
+        <div style={styles.muted}>
+          SUPER APP · LEARNING PLATFORM
+        </div>
+
+        <div
+          style={{
+            marginTop: 35,
+            marginBottom: 10,
+            color: "#9ba9c4",
+            fontSize: 11
+          }}
+        >
+          MAIN MENU
+        </div>
+
+        {navigation.map(item => {
+          const Icon = item.icon;
+
+          if (item.name === "Admin Upload" && !isAdmin) {
+            return null;
+          }
+
+          return (
+            <div
+              key={item.name}
+              onClick={() => goTo(item.name)}
+              style={{
+                ...styles.nav,
+                background:
+                  active === item.name
+                    ? "#29447d"
+                    : "transparent",
+                color:
+                  active === item.name
+                    ? "white"
+                    : "#c3cce0"
+              }}
+            >
+              <Icon size={18} />
+              {item.name}
+            </div>
+          );
+        })}
+
+        <div
+          style={{
+            marginTop: 45,
+            padding: 12,
+            borderTop: "1px solid #34415d"
+          }}
+        >
+          <div style={{ fontWeight: 700 }}>
+            MHN Institute of Science
+          </div>
+
+          <div style={{ ...styles.muted, marginTop: 7 }}>
+            Learning without limits.
+          </div>
+        </div>
+      </aside>
+    );
+  }
+
+  // Feature card.
+  function FeatureCard({ item }) {
+    const Icon = item.icon;
+
+    return (
+      <div
+        style={{ ...styles.panel, cursor: "pointer" }}
+        onClick={() => goTo(item.name)}
+      >
+        <Icon size={27} color="#315efb" />
+
+        <div style={styles.cardTitle}>
+          {item.name}
+        </div>
+
+        <div style={{ color: "#68748b", fontSize: 13 }}>
+          {item.detail}
+        </div>
+
+        <div
+          style={{
+            color: "#315efb",
+            marginTop: 15,
+            fontWeight: 700
+          }}
+        >
+          Explore <ArrowRight size={14} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={styles.app}>
+      <div className="desktop-sidebar">
+        <Sidebar />
+      </div>
+
+      {menuOpen && (
+        <div className="mobile-sidebar">
+          <Sidebar />
+        </div>
+      )}
+
+      <main style={styles.main}>
+        {/* Top navigation */}
+        <div style={styles.top}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12
+            }}
+          >
+            <button
+              onClick={() => setMenuOpen(!menuOpen)}
+              style={{
+                ...styles.button,
+                padding: 9,
+                background: "#e8edff",
+                color: "#315efb"
+              }}
+            >
+              {menuOpen
+                ? <X size={20} />
+                : <Menu size={20} />}
+            </button>
+
+            <div>
+              <strong>MHN AI SUPER APP</strong>
+
+              <div style={styles.muted}>
+                Your digital learning destination
+              </div>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              flexWrap: "wrap"
+            }}
+          >
+            <span style={{ fontSize: 13, color: "#65718a" }}>
+              {session
+                ? session.user.email
+                : "Welcome to MHN EdTech"}
+            </span>
+
+            {session && (
+              <button
+                style={styles.button}
+                onClick={handleLogout}
+              >
+                <LogOut size={15} /> Sign out
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Notifications */}
+        {message && (
+          <div
+            style={{
+              ...styles.panel,
+              marginBottom: 18,
+              color: "#3154bb"
+            }}
+          >
+            {message}
+          </div>
+        )}
+
+        {/* HOME */}
+        {active === "Home" && (
+          <>
+            <section
+              style={{
+                ...styles.panel,
+                padding: 36,
+                background:
+                  "linear-gradient(120deg,#14264b,#315efb)",
+                color: "white"
+              }}
+            >
+              <div style={{ fontSize: 13, letterSpacing: 2 }}>
+                WELCOME TO THE FUTURE OF LEARNING
+              </div>
+
+              <h1
+                style={{
+                  fontSize: "clamp(28px,4vw,42px)",
+                  margin: "15px 0"
+                }}
+              >
+                Learn smarter with MHN AI
+              </h1>
+
+              <p style={{ maxWidth: 620, lineHeight: 1.7 }}>
+                Explore learning resources, discover new concepts
+                and prepare for your academic goals in one place.
+              </p>
+
+              <button
+                style={{
+                  ...styles.button,
+                  background: "white",
+                  color: "#2448b9"
+                }}
+                onClick={() => goTo("Digital Library")}
+              >
+                Explore Digital Library
+                <ArrowRight size={16} />
+              </button>
+            </section>
+
+            <section style={{ marginTop: 30 }}>
+              <h2 style={styles.heading}>
+                AI Learning Search
+              </h2>
+
+              <div style={styles.panel}>
+                <input
+                  style={styles.input}
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder="Search a topic or concept..."
+                />
+
+                <button
+                  style={styles.button}
+                  onClick={() =>
+                    setAnswer(
+                      query.trim()
+                        ? `Your search for "${query}" has been received.`
+                        : "Please enter a search."
+                    )
+                  }
+                >
+                  <Search size={16} /> Search
+                </button>
+
+                {answer && <p>{answer}</p>}
+              </div>
+            </section>
+
+            <section style={{ marginTop: 32 }}>
+              <h2 style={styles.heading}>
+                Explore AI Tools
+              </h2>
+
+              <div
+                style={{
+                  ...styles.grid,
+                  marginTop: 18
+                }}
+              >
+                {features.map(item => (
+                  <FeatureCard
+                    key={item.name}
+                    item={item}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <section style={{ marginTop: 32 }}>
+              <h2 style={styles.heading}>
+                Learning Portals
+              </h2>
+
+              <div
+                style={{
+                  ...styles.grid,
+                  marginTop: 18
+                }}
+              >
+                {portals.map(portal => {
+                  const Icon = portal.icon;
+
+                  return (
+                    <div
+                      key={portal.name}
+                      style={styles.panel}
+                    >
+                      <Icon size={26} color="#315efb" />
+
+                      <div style={styles.cardTitle}>
+                        {portal.name}
+                      </div>
+
+                      <div
+                        style={{
+                          color: "#68748b",
+                          fontSize: 13
+                        }}
+                      >
+                        Learning and education portal
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </>
+        )}
+
+        {/* AI TUTOR */}
+        {active === "AI Tutor" && (
+          <section>
+            <div
+              style={{
+                ...styles.panel,
+                background:
+                  "linear-gradient(120deg,#14264b,#315efb)",
+                color: "white"
+              }}
+            >
+              <Brain size={34} />
+
+              <h1
+                style={{
+                  ...styles.heading,
+                  marginTop: 14
+                }}
+              >
+                MHN AI Tutor
+              </h1>
+
+              <p style={{ lineHeight: 1.7 }}>
+                Your learning assistant for school subjects and
+                entrance examinations. Ask a question and receive
+                a clear explanation.
+              </p>
+            </div>
+
+            <div
+              style={{
+                ...styles.panel,
+                marginTop: 20
+              }}
+            >
+              <h2 style={styles.heading}>
+                Ask your question
+              </h2>
+
+              <form onSubmit={askAITutor}>
+                <label>
+                  Choose class or examination
+                </label>
+
+                <select
+                  style={styles.input}
+                  value={tutorClass}
+                  onChange={e => setTutorClass(e.target.value)}
+                >
+                  {classes.map(v => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+
+                <label>Choose subject</label>
+
+                <select
+                  style={styles.input}
+                  value={tutorSubject}
+                  onChange={e => setTutorSubject(e.target.value)}
+                >
+                  {subjects.map(v => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+
+                <label>Answer language</label>
+
+                <select
+                  style={styles.input}
+                  value={tutorLanguage}
+                  onChange={e => setTutorLanguage(e.target.value)}
+                >
+                  {["English", "Hindi", "Marathi"].map(v => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+
+                <label>Your question</label>
+
+                <textarea
+                  style={{
+                    ...styles.input,
+                    minHeight: 130,
+                    resize: "vertical"
+                  }}
+                  value={tutorQuestion}
+                  onChange={e =>
+                    setTutorQuestion(e.target.value)
+                  }
+                  placeholder="Example: Explain Newton's laws of motion with examples..."
+                  required
+                />
+
+                <button
+                  style={styles.button}
+                  type="submit"
+                  disabled={tutorLoading}
+                >
+                  <Send size={16} />
+
+                  {tutorLoading
+                    ? "Thinking..."
+                    : "Ask MHN AI Tutor"}
+                </button>
+              </form>
+            </div>
+
+            {tutorLoading && (
+              <div
+                style={{
+                  ...styles.panel,
+                  marginTop: 20
+                }}
+              >
+                <Sparkles size={22} color="#315efb" />
+                <p>
+                  MHN AI Tutor is preparing your explanation...
+                </p>
+              </div>
+            )}
+
+            {tutorError && (
+              <div
+                style={{
+                  ...styles.panel,
+                  marginTop: 20,
+                  color: "#b42318"
+                }}
+              >
+                <strong>AI Tutor connection message</strong>
+                <p>{tutorError}</p>
+              </div>
+            )}
+
+            {tutorAnswer && (
+              <div
+                style={{
+                  ...styles.panel,
+                  marginTop: 20
+                }}
+              >
+                <h2 style={styles.heading}>
+                  <MessageCircle
+                    size={23}
+                    color="#315efb"
+                  />
+                  Tutor's Answer
+                </h2>
+
+                <div className="tutor-answer">
+                  <ReactMarkdown
+                    remarkPlugins={[
+                      remarkGfm,
+                      remarkMath
+                    ]}
+                    rehypePlugins={[
+                      rehypeKatex
+                    ]}
+                  >
+                    {tutorAnswer}
+                  </ReactMarkdown>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* DIGITAL LIBRARY */}
+        {active === "Digital Library" && (
+          <section>
+            <h1 style={styles.heading}>
+              Digital Library
+            </h1>
+
+            <p style={{ color: "#68748b" }}>
+              Explore MHN study resources and PDF materials.
+            </p>
+
+            {!session && (
+              <div
+                style={{
+                  ...styles.panel,
+                  marginTop: 20
+                }}
+              >
+                <h3>Student / User Login</h3>
+
+                <form onSubmit={handleLogin}>
+                  <input
+                    style={styles.input}
+                    type="email"
+                    placeholder="Email address"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    required
+                  />
+
+                  <input
+                    style={styles.input}
+                    type="password"
+                    placeholder="Password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    required
+                  />
+
+                  <button
+                    style={styles.button}
+                    disabled={loading}
+                  >
+                    {loading ? "Signing in..." : "Sign in"}
+                  </button>
+                </form>
+              </div>
+            )}
+
+            <div
+              style={{
+                ...styles.panel,
+                marginTop: 20
+              }}
+            >
+              <input
+                style={styles.input}
+                placeholder="Search resources..."
+                value={librarySearch}
+                onChange={e =>
+                  setLibrarySearch(e.target.value)
+                }
+              />
+
+              <div
+                style={{
+                  display: "flex",
+                  gap: 10,
+                  flexWrap: "wrap"
+                }}
+              >
+                <select
+                  style={{
+                    ...styles.input,
+                    flex: 1
+                  }}
+                  value={classFilter}
+                  onChange={e =>
+                    setClassFilter(e.target.value)
+                  }
+                >
+                  <option value="All">
+                    All Classes / Exams
+                  </option>
+
+                  {availableClasses.map(v => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+
+                <select
+                  style={{
+                    ...styles.input,
+                    flex: 1
+                  }}
+                  value={subjectFilter}
+                  onChange={e =>
+                    setSubjectFilter(e.target.value)
+                  }
+                >
+                  <option value="All">
+                    All Subjects
+                  </option>
+
+                  {availableSubjects.map(v => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {libraryError && (
+              <div
+                style={{
+                  ...styles.panel,
+                  marginTop: 15,
+                  color: "#b42318"
+                }}
+              >
+                {libraryError}
+              </div>
+            )}
+
+            <p
+              style={{
+                color: "#68748b",
+                marginTop: 20
+              }}
+            >
+              <Filter size={15} />
+              {" "}{filteredItems.length} resources found
+            </p>
+
+            <div style={styles.grid}>
+              {filteredItems.map(item => (
+                <div
+                  key={item.id}
+                  style={styles.panel}
+                >
+                  <FileText
+                    size={27}
+                    color="#315efb"
+                  />
+
+                  <div style={styles.cardTitle}>
+                    {item.title}
+                  </div>
+
+                  <div
+                    style={{
+                      fontSize: 13,
+                      color: "#68748b"
+                    }}
+                  >
+                    {item.class_name} · {item.subject}
+                  </div>
+
+                  {item.description && (
+                    <p
+                      style={{
+                        fontSize: 13,
+                        color: "#68748b"
+                      }}
+                    >
+                      {item.description}
+                    </p>
+                  )}
+
+                  <button
+                    style={{
+                      ...styles.button,
+                      marginTop: 12
+                    }}
+                    onClick={() => downloadPDF(item)}
+                    disabled={!session}
+                  >
+                    <Download size={15} />
+                    Download PDF
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {filteredItems.length === 0 && (
+              <div
+                style={{
+                  ...styles.panel,
+                  marginTop: 15
+                }}
+              >
+                No resources found yet.
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ADMIN UPLOAD */}
+        {active === "Admin Upload" && (
+          <section>
+            <h1 style={styles.heading}>
+              MHN Admin Panel
+            </h1>
+
+            <p style={{ color: "#68748b" }}>
+              Upload and manage learning resources.
+            </p>
+
+            {!session && (
+              <div style={styles.panel}>
+                <h3>Admin Login</h3>
+
+                <form onSubmit={handleLogin}>
+                  <input
+                    style={styles.input}
+                    type="email"
+                    placeholder="Admin email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    required
+                  />
+
+                  <input
+                    style={styles.input}
+                    type="password"
+                    placeholder="Admin password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    required
+                  />
+
+                  <button
+                    style={styles.button}
+                    disabled={loading}
+                  >
+                    {loading
+                      ? "Signing in..."
+                      : "Admin sign in"}
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {session && !isAdmin && (
+              <div style={styles.panel}>
+                This account does not have MHN administrator
+                permission.
+              </div>
+            )}
+
+            {session && isAdmin && (
+              <div
+                style={{
+                  ...styles.panel,
+                  marginTop: 20
+                }}
+              >
+                <h2>Upload PDF Resource</h2>
+
+                <form onSubmit={handleUpload}>
+                  <label>Resource title</label>
+
+                  <input
+                    style={styles.input}
+                    placeholder="Enter PDF title"
+                    value={title}
+                    onChange={e => setTitle(e.target.value)}
+                    required
+                  />
+
+                  <label>Description</label>
+
+                  <input
+                    style={styles.input}
+                    placeholder="Enter description"
+                    value={description}
+                    onChange={e =>
+                      setDescription(e.target.value)
+                    }
+                  />
+
+                  <label>Class / Exam</label>
+
+                  <select
+                    style={styles.input}
+                    value={uploadClass}
+                    onChange={e =>
+                      setUploadClass(e.target.value)
+                    }
+                  >
+                    {classes.map(v => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+
+                  <label>Subject</label>
+
+                  <select
+                    style={styles.input}
+                    value={uploadSubject}
+                    onChange={e =>
+                      setUploadSubject(e.target.value)
+                    }
+                  >
+                    {subjects.map(v => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+
+                  <label>
+                    Select PDF (maximum 20 MB)
+                  </label>
+
+                  <input
+                    style={styles.input}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={e =>
+                      setSelectedFile(
+                        e.target.files?.[0] || null
+                      )
+                    }
+                    required
+                  />
+
+                  <button
+                    style={styles.button}
+                    disabled={loading}
+                    type="submit"
+                  >
+                    <Upload size={16} />
+
+                    {loading
+                      ? "Uploading..."
+                      : "Upload PDF"}
+                  </button>
+                </form>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* OTHER SECTIONS */}
+        {active !== "Home" &&
+          active !== "Digital Library" &&
+          active !== "Admin Upload" &&
+          active !== "AI Tutor" && (
+            <section style={styles.panel}>
+              <Sparkles
+                size={30}
+                color="#315efb"
+              />
+
+              <h1 style={styles.heading}>
+                {active}
+              </h1>
+
+              <p
+                style={{
+                  color: "#68748b",
+                  lineHeight: 1.7
+                }}
+              >
+                Welcome to {active} in MHN AI Super App.
+                This section is under development.
+              </p>
+
+              <button
+                style={styles.button}
+                onClick={() => goTo("Home")}
+              >
+                Back to Home
+              </button>
+            </section>
+          )}
+
+        {/* FOOTER */}
+        <footer
+          style={{
+            marginTop: 45,
+            padding: 20,
+            borderTop: "1px solid #e1e6ef",
+            color: "#68748b",
+            fontSize: 12
+          }}
+        >
+          <strong>MHN AI SUPER APP</strong>
+
+          <p>
+            Building smarter learning experiences with AI.
+          </p>
+
+          © 2026 MHN EdTech · All rights reserved.
+        </footer>
+      </main>
+
+      {/* Styling */}
+      <style>{`
+        .desktop-sidebar {
+          display: block;
+        }
+
+        .mobile-sidebar {
+          display: none;
+        }
+
+        .tutor-answer {
+          margin-top: 18px;
+          line-height: 1.8;
+          overflow-wrap: anywhere;
+        }
+
+        .tutor-answer h1,
+        .tutor-answer h2,
+        .tutor-answer h3 {
+          color: #172b55;
+          margin-top: 24px;
+          margin-bottom: 12px;
+        }
+
+        .tutor-answer p {
+          margin: 12px 0;
+        }
+
+        .tutor-answer ul,
+        .tutor-answer ol {
+          padding-left: 26px;
+          margin: 12px 0;
+        }
+
+        .tutor-answer li {
+          margin: 7px 0;
+        }
+
+        .tutor-answer blockquote {
+          border-left: 4px solid #315efb;
+          margin: 16px 0;
+          padding: 8px 16px;
+          background: #f5f7fb;
+        }
+
+        .tutor-answer table {
+          border-collapse: collapse;
+          width: 100%;
+          display: block;
+          overflow-x: auto;
+          margin: 16px 0;
+        }
+
+        .tutor-answer th,
+        .tutor-answer td {
+          border: 1px solid #dce2ed;
+          padding: 10px;
+          text-align: left;
+        }
+
+        .tutor-answer th {
+          background: #edf2ff;
+        }
+
+        .tutor-answer pre {
+          white-space: pre-wrap;
+          overflow-x: auto;
+          background: #101b35;
+          color: white;
+          padding: 14px;
+          border-radius: 9px;
+        }
+
+        .tutor-answer code {
+          background: #edf2ff;
+          padding: 2px 5px;
+          border-radius: 4px;
+        }
+
+        .tutor-answer pre code {
+          background: transparent;
+          padding: 0;
+        }
+
+        .katex-display {
+          overflow-x: auto;
+          overflow-y: hidden;
+          padding: 8px 0;
+        }
+
+        @media (max-width: 760px) {
+          .desktop-sidebar {
+            display: none;
+          }
+
+          .mobile-sidebar {
+            display: block;
+            position: fixed;
+            z-index: 10;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            overflow-y: auto;
+          }
+        }
+      `}</style>
+    </div>
+  );
 }
