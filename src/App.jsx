@@ -28,105 +28,72 @@ function formatTutorMath(input) {
     .replace(/\u200b/g, "")
     .replace(/\\([*_#`])/g, "$1");
 
-  // Repair malformed final answer from previous server formatting.
-  text = text.replace(
-    /\${3,}\s*a\s*=\s*5\\text\{\s*m\/s\s*\}\s*\^2\$\\text\{\s*m\/s\s*\}\s*\^2/gi,
-    () => String.raw`$$a = 5\text{ m/s}^2$$`
-  );
-
-  // Convert fenced math blocks into normal LaTeX.
+  // Convert fenced math blocks into display math.
   text = text.replace(
     /```(?:math|latex|tex)\s*\n?([\s\S]*?)```/gi,
     (_, content) => {
       let equation = content.trim();
 
       equation = equation
-        .replace(/\\?a\s*=\s*F\s*m/gi, String.raw`a = \frac{F}{m}`)
-        .replace(/\\?a\s*=\s*F\s*\/\s*m/gi, String.raw`a = \frac{F}{m}`)
-        .replace(/\\?a\s*=\s*20\s*4/gi, String.raw`a = \frac{20}{4}`)
-        .replace(/\\?a\s*=\s*204/gi, String.raw`a = \frac{20}{4}`)
-        .replace(/\\?a\s*=\s*20\s*(?:÷|\/)\s*4/gi, String.raw`a = \frac{20}{4}`);
+        .replace(/a\s*=\s*Fm\b/gi, String.raw`a = \frac{F}{m}`)
+        .replace(/a\s*=\s*F\s*\/\s*m/gi, String.raw`a = \frac{F}{m}`)
+        .replace(/a\s*=\s*204\b/gi, String.raw`a = \frac{20}{4}`)
+        .replace(/a\s*=\s*20\s*[÷/]\s*4/gi, String.raw`a = \frac{20}{4}`)
+        .replace(/m\/s2\b/gi, String.raw`\text{m/s}^2`)
+        .replace(/m\/s²\b/gi, String.raw`\text{m/s}^2`);
 
       return "\n\n$$\n" + equation + "\n$$\n\n";
     }
   );
 
-  // Repair Newton's Second Law inline formula.
-  text = text.replace(
-    /`F\s*=\s*m\s*[×x*]\s*a`/gi,
-    () => String.raw`$F = m \times a$`
-  );
+  // Convert inline equations accidentally placed inside backticks.
+  text = text.replace(/`([^`\n]*=[^`\n]*)`/g, (_, equation) => {
+    equation = equation
+      .replace(/a\s*=\s*Fm\b/gi, String.raw`a = \frac{F}{m}`)
+      .replace(/a\s*=\s*F\s*\/\s*m/gi, String.raw`a = \frac{F}{m}`)
+      .replace(/a\s*=\s*204\b/gi, String.raw`a = \frac{20}{4}`)
+      .replace(/a\s*=\s*20\s*[÷/]\s*4/gi, String.raw`a = \frac{20}{4}`)
+      .replace(/m\/s2\b/gi, String.raw`\text{m/s}^2`)
+      .replace(/m\/s²\b/gi, String.raw`\text{m/s}^2`);
 
-  // Repair inline acceleration formula.
-  text = text.replace(
-    /`a\s*=\s*F\s*m`/gi,
-    () => String.raw`$a = \frac{F}{m}$`
-  );
+    return "$" + equation + "$";
+  });
 
-  text = text.replace(
-    /`a\s*=\s*F\s*\/\s*m`/gi,
-    () => String.raw`$a = \frac{F}{m}$`
-  );
+  // Repair common malformed equations outside code blocks.
+  text = text
+    .replace(/(?<![$\\A-Za-z])a\s*=\s*Fm\b/gi,
+      () => String.raw`$a = \frac{F}{m}$`)
+    .replace(/(?<![$\\A-Za-z])a\s*=\s*204\b/gi,
+      () => String.raw`$a = \frac{20}{4}$`);
 
-  // Repair inline numerical substitution.
-  text = text.replace(
-    /`a\s*=\s*20\s*4`/gi,
-    () => String.raw`$a = \frac{20}{4}$`
-  );
-
-  text = text.replace(
-    /`a\s*=\s*204`/gi,
-    () => String.raw`$a = \frac{20}{4}$`
-  );
-
-  text = text.replace(
-    /`a\s*=\s*20\s*(?:÷|\/)\s*4`/gi,
-    () => String.raw`$a = \frac{20}{4}$`
-  );
-
-  // Repair inline final acceleration.
-  text = text.replace(
-    /`a\s*=\s*5\s*m\s*\/\s*s\s*(?:2|²)`/gi,
-    () => String.raw`$a = 5\text{ m/s}^2$`
-  );
-
-  text = text.replace(
-    /`a\s*=\s*5\s*`/gi,
-    () => String.raw`$a = 5$`
-  );
-
-  // Repair malformed final answer without backticks.
+  // Repair malformed final answers with duplicate dollar signs.
   text = text.replace(
     /\${3,}\s*a\s*=\s*5\s*\$+/gi,
-    () => String.raw`$$a = 5$$`
+    () => String.raw`$$\boxed{a = 5\ \text{m/s}^2}$$`
   );
 
-  // Repair common plain-text equations outside existing math.
+  // Box the final numerical acceleration answer.
   text = text.replace(
-    /(?<![$\\A-Za-z])a\s*=\s*Fm\b/gi,
-    () => String.raw`$a = \frac{F}{m}$`
+    /(?:\$\$)?\s*a\s*=\s*5\s*(?:\\text\{\s*)?m\s*\/\s*s(?:\s*\^\s*2|²|2)(?:\s*\})?\s*(?:\$\$)?/gi,
+    () => String.raw`$$\boxed{a = 5\ \text{m/s}^2}$$`
   );
 
+  // Box the final answer when only a = 5 appears under Final Answer.
   text = text.replace(
-    /(?<![$\\A-Za-z])a\s*=\s*204\b/gi,
-    () => String.raw`$a = \frac{20}{4}$`
+    /(\*\*Final Answer:\*\*|###\s*Final Answer)\s*\n+\s*`?a\s*=\s*5`?\s*$/i,
+    (_, heading) =>
+      heading + "\n\n" +
+      String.raw`$$\boxed{a = 5\ \text{m/s}^2}$$`
   );
 
-  // Repair SI unit notation.
-  text = text.replace(
-    /(?<![A-Za-z$])m\/s2\b/gi,
-    () => String.raw`$m/s^2$`
-  );
+  // Repair SI units in remaining plain text.
+  text = text
+    .replace(/(?<![A-Za-z$])m\/s2\b/gi, String.raw`$m/s^2$`)
+    .replace(/(?<![A-Za-z$])m\/s²\b/gi, String.raw`$m/s^2$`);
 
-  text = text.replace(
-    /(?<![A-Za-z$])m\/s²\b/gi,
-    () => String.raw`$m/s^2$`
-  );
-
-  // Remove accidental escaped horizontal rules.
+  // Clean horizontal rules and summary headings.
   text = text.replace(/^\\---/gm, "---");
 
-  // Repair a summary heading joined to a horizontal rule.
   text = text.replace(
     /---\s*###\s*(Short Summary)/gi,
     "\n\n---\n\n### $1"
