@@ -189,6 +189,12 @@ const subjects = [
   "Computer Science", "Other"
 ];
 
+const boards = [
+  "CBSE",
+  "Maharashtra State Board",
+  "General"
+];
+
 const features = [
   {
     name: "AI Tutor",
@@ -242,6 +248,7 @@ export default function App() {
 
   // AI SEARCH STATE
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchBoard, setSearchBoard] = useState("CBSE");
   const [searchClass, setSearchClass] = useState("Class 10");
   const [searchSubject, setSearchSubject] = useState("Mathematics");
   const [searchAnswer, setSearchAnswer] = useState("");
@@ -251,26 +258,33 @@ export default function App() {
   const [searchError, setSearchError] = useState("");
   const [searchDone, setSearchDone] = useState(false);
 
+  // AUTHENTICATION
   const [session, setSession] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
+  // DIGITAL LIBRARY
   const [libraryItems, setLibraryItems] = useState([]);
   const [librarySearch, setLibrarySearch] = useState("");
   const [classFilter, setClassFilter] = useState("All");
   const [subjectFilter, setSubjectFilter] = useState("All");
+  const [boardFilter, setBoardFilter] = useState("All");
 
+  // ADMIN UPLOAD
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [uploadClass, setUploadClass] = useState("Class 10");
   const [uploadSubject, setUploadSubject] = useState("Mathematics");
+  const [uploadBoard, setUploadBoard] = useState("CBSE");
   const [selectedFile, setSelectedFile] = useState(null);
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [libraryError, setLibraryError] = useState("");
 
+  // AI TUTOR
+  const [tutorBoard, setTutorBoard] = useState("CBSE");
   const [tutorClass, setTutorClass] = useState("Class 10");
   const [tutorSubject, setTutorSubject] = useState("Mathematics");
   const [tutorLanguage, setTutorLanguage] = useState("English");
@@ -307,6 +321,8 @@ export default function App() {
 
   // CHECK ADMINISTRATOR PERMISSION
   useEffect(() => {
+    let cancelled = false;
+
     async function checkAdmin() {
       setIsAdmin(false);
 
@@ -318,10 +334,16 @@ export default function App() {
         .eq("user_id", session.user.id)
         .maybeSingle();
 
-      if (!error && data) setIsAdmin(true);
+      if (!cancelled && !error && data) {
+        setIsAdmin(true);
+      }
     }
 
     checkAdmin();
+
+    return () => {
+      cancelled = true;
+    };
   }, [session]);
 
   // LOAD DIGITAL LIBRARY
@@ -330,7 +352,9 @@ export default function App() {
 
     const { data, error } = await supabase
       .from("mhn_library")
-      .select("id,title,description,subject,class_name,file_path,created_at")
+      .select(
+        "id,title,description,subject,class_name,board,file_path,created_at"
+      )
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -430,6 +454,7 @@ export default function App() {
         description: description.trim(),
         subject: uploadSubject,
         class_name: uploadClass,
+        board: uploadBoard,
         file_path: filePath
       });
 
@@ -482,6 +507,11 @@ export default function App() {
       return;
     }
 
+    if (!session) {
+      setSearchError("Please sign in before using MHN AI Search.");
+      return;
+    }
+
     setSearchLoading(true);
     setSearchError("");
     setSearchAnswer("");
@@ -495,6 +525,7 @@ export default function App() {
         {
           body: {
             query: searchQuery.trim(),
+            board: searchBoard,
             className: searchClass,
             subject: searchSubject
           }
@@ -546,6 +577,7 @@ export default function App() {
         {
           body: {
             question: tutorQuestion.trim(),
+            board: tutorBoard,
             className: tutorClass,
             subject: tutorSubject,
             language: tutorLanguage
@@ -553,13 +585,27 @@ export default function App() {
         }
       );
 
-      if (error) throw error;
+      if (error) {
+        let errorMessage = error.message;
+
+        try {
+          const responseBody = await error.context?.json?.();
+          errorMessage =
+            responseBody?.error || errorMessage;
+        } catch {
+          // Keep the original error message.
+        }
+
+        throw new Error(errorMessage || "Unable to connect to MHN AI Tutor.");
+      }
 
       const responseText =
         data?.answer || data?.response || data?.message;
 
       if (!responseText) {
-        throw new Error("The AI service returned an empty answer.");
+        throw new Error(
+          data?.error || "The AI service returned an empty answer."
+        );
       }
 
       setTutorAnswer(formatTutorMath(responseText));
@@ -589,7 +635,10 @@ export default function App() {
     const matchesSubject =
       subjectFilter === "All" || item.subject === subjectFilter;
 
-    return matchesSearch && matchesClass && matchesSubject;
+    const matchesBoard =
+      boardFilter === "All" || item.board === boardFilter;
+
+    return matchesSearch && matchesClass && matchesSubject && matchesBoard;
   });
 
   const availableClasses = [
@@ -681,6 +730,38 @@ export default function App() {
         }}>
           Explore <ArrowRight size={14} />
         </div>
+      </div>
+    );
+  }
+
+  // LOGIN FORM
+  function LoginForm({ heading = "Sign in to MHN" }) {
+    return (
+      <div style={{ ...styles.panel, marginTop: 20 }}>
+        <h3>{heading}</h3>
+        <form onSubmit={handleLogin}>
+          <input
+            style={styles.input}
+            type="email"
+            placeholder="Email address"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            required
+          />
+
+          <input
+            style={styles.input}
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            required
+          />
+
+          <button style={styles.button} disabled={loading}>
+            {loading ? "Signing in..." : "Sign in"}
+          </button>
+        </form>
       </div>
     );
   }
@@ -846,10 +927,7 @@ export default function App() {
           </>
         )}
 
-        {/* ============================================== */}
         {/* AI SEARCH */}
-        {/* ============================================== */}
-
         {active === "AI Search" && (
           <section>
             <div style={{
@@ -867,10 +945,23 @@ export default function App() {
               </p>
             </div>
 
+            {!session && (
+              <LoginForm heading="Sign in to use AI Search" />
+            )}
+
             <div style={{ ...styles.panel, marginTop: 20 }}>
               <h2 style={styles.heading}>Search Education Resources</h2>
 
               <form onSubmit={searchEducation}>
+                <label>Education Board</label>
+                <select
+                  style={styles.input}
+                  value={searchBoard}
+                  onChange={e => setSearchBoard(e.target.value)}
+                >
+                  {boards.map(v => <option key={v}>{v}</option>)}
+                </select>
+
                 <label>Class or examination</label>
                 <select
                   style={styles.input}
@@ -907,7 +998,7 @@ export default function App() {
                 <button
                   style={styles.button}
                   type="submit"
-                  disabled={searchLoading}
+                  disabled={searchLoading || !session}
                 >
                   <Search size={16} />
                   {searchLoading ? "Searching..." : "Search MHN AI"}
@@ -976,7 +1067,7 @@ export default function App() {
                             fontSize: 13,
                             color: "#68748b"
                           }}>
-                            {item.class_name} · {item.subject}
+                            {item.board || "General"} · {item.class_name} · {item.subject}
                           </div>
 
                           {item.description && (
@@ -1067,6 +1158,15 @@ export default function App() {
               <h2 style={styles.heading}>Ask your question</h2>
 
               <form onSubmit={askAITutor}>
+                <label>Education Board</label>
+                <select
+                  style={styles.input}
+                  value={tutorBoard}
+                  onChange={e => setTutorBoard(e.target.value)}
+                >
+                  {boards.map(v => <option key={v}>{v}</option>)}
+                </select>
+
                 <label>Choose class or examination</label>
                 <select
                   style={styles.input}
@@ -1167,33 +1267,7 @@ export default function App() {
             </p>
 
             {!session && (
-              <div style={{ ...styles.panel, marginTop: 20 }}>
-                <h3>Student / User Login</h3>
-
-                <form onSubmit={handleLogin}>
-                  <input
-                    style={styles.input}
-                    type="email"
-                    placeholder="Email address"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    required
-                  />
-
-                  <input
-                    style={styles.input}
-                    type="password"
-                    placeholder="Password"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    required
-                  />
-
-                  <button style={styles.button} disabled={loading}>
-                    {loading ? "Signing in..." : "Sign in"}
-                  </button>
-                </form>
-              </div>
+              <LoginForm heading="Student / User Login" />
             )}
 
             <div style={{ ...styles.panel, marginTop: 20 }}>
@@ -1203,6 +1277,16 @@ export default function App() {
                 value={librarySearch}
                 onChange={e => setLibrarySearch(e.target.value)}
               />
+
+              <label>Education Board</label>
+              <select
+                style={styles.input}
+                value={boardFilter}
+                onChange={e => setBoardFilter(e.target.value)}
+              >
+                <option value="All">All Boards</option>
+                {boards.map(v => <option key={v}>{v}</option>)}
+              </select>
 
               <div style={{
                 display: "flex",
@@ -1254,7 +1338,7 @@ export default function App() {
                   <div style={styles.cardTitle}>{item.title}</div>
 
                   <div style={{ fontSize: 13, color: "#68748b" }}>
-                    {item.class_name} · {item.subject}
+                    {item.board || "General"} · {item.class_name} · {item.subject}
                   </div>
 
                   {item.description && (
@@ -1291,33 +1375,7 @@ export default function App() {
             </p>
 
             {!session && (
-              <div style={styles.panel}>
-                <h3>Admin Login</h3>
-
-                <form onSubmit={handleLogin}>
-                  <input
-                    style={styles.input}
-                    type="email"
-                    placeholder="Admin email"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    required
-                  />
-
-                  <input
-                    style={styles.input}
-                    type="password"
-                    placeholder="Admin password"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    required
-                  />
-
-                  <button style={styles.button} disabled={loading}>
-                    {loading ? "Signing in..." : "Admin sign in"}
-                  </button>
-                </form>
-              </div>
+              <LoginForm heading="Admin Login" />
             )}
 
             {session && !isAdmin && (
@@ -1347,6 +1405,15 @@ export default function App() {
                     value={description}
                     onChange={e => setDescription(e.target.value)}
                   />
+
+                  <label>Education Board</label>
+                  <select
+                    style={styles.input}
+                    value={uploadBoard}
+                    onChange={e => setUploadBoard(e.target.value)}
+                  >
+                    {boards.map(v => <option key={v}>{v}</option>)}
+                  </select>
 
                   <label>Class / Exam</label>
                   <select
