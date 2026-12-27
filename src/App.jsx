@@ -1,11 +1,11 @@
-
 import React, { useState, useEffect } from "react";
 import {
   Search, Sparkles, BookOpen, GraduationCap, Atom,
   Calculator, FlaskConical, Brain, School, Users,
   Globe, Menu, X, ArrowRight, FileText,
   ChevronRight, Library, Home, ClipboardList,
-  User, Filter, Upload, LogOut, Download
+  User, Filter, Upload, LogOut, Download, Send,
+  MessageCircle
 } from "lucide-react";
 
 import { supabase } from "./supabase";
@@ -44,6 +44,19 @@ const portals = [
   { name: "Parent Portal", icon: Users }
 ];
 
+const classes = [
+  "Class 1", "Class 2", "Class 3", "Class 4",
+  "Class 5", "Class 6", "Class 7", "Class 8",
+  "Class 9", "Class 10", "Class 11", "Class 12",
+  "JEE", "NEET", "NDA", "MHT-CET"
+];
+
+const subjects = [
+  "Mathematics", "Physics", "Chemistry", "Biology",
+  "Science", "English", "History", "Geography",
+  "Computer Science", "Other"
+];
+
 export default function App() {
   const [active, setActive] = useState("Home");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -69,6 +82,15 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [libraryError, setLibraryError] = useState("");
+
+  // AI Tutor state
+  const [tutorClass, setTutorClass] = useState("Class 10");
+  const [tutorSubject, setTutorSubject] = useState("Mathematics");
+  const [tutorLanguage, setTutorLanguage] = useState("English");
+  const [tutorQuestion, setTutorQuestion] = useState("");
+  const [tutorAnswer, setTutorAnswer] = useState("");
+  const [tutorLoading, setTutorLoading] = useState(false);
+  const [tutorError, setTutorError] = useState("");
 
   const navigation = [
     { name: "Home", icon: Home },
@@ -254,6 +276,52 @@ export default function App() {
     setMessage("Your secure download link is valid for 60 seconds.");
   }
 
+  // AI Tutor: calls a secure Supabase Edge Function.
+  async function askAITutor(e) {
+    e.preventDefault();
+
+    if (!tutorQuestion.trim()) {
+      setTutorError("Please enter your question.");
+      return;
+    }
+
+    setTutorLoading(true);
+    setTutorError("");
+    setTutorAnswer("");
+
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        "mhn-ai-tutor",
+        {
+          body: {
+            question: tutorQuestion.trim(),
+            className: tutorClass,
+            subject: tutorSubject,
+            language: tutorLanguage
+          }
+        }
+      );
+
+      if (error) throw error;
+
+      const responseText =
+        data?.answer || data?.response || data?.message;
+
+      if (!responseText) {
+        throw new Error("The AI service returned an empty answer.");
+      }
+
+      setTutorAnswer(responseText);
+    } catch (error) {
+      setTutorError(
+        error.message ||
+        "Unable to connect to the AI Tutor. Please try again."
+      );
+    } finally {
+      setTutorLoading(false);
+    }
+  }
+
   const filteredItems = libraryItems.filter((item) => {
     const text = librarySearch.toLowerCase();
 
@@ -271,11 +339,11 @@ export default function App() {
     return matchesSearch && matchesClass && matchesSubject;
   });
 
-  const classes = [...new Set(
+  const availableClasses = [...new Set(
     libraryItems.map(item => item.class_name).filter(Boolean)
   )];
 
-  const subjects = [...new Set(
+  const availableSubjects = [...new Set(
     libraryItems.map(item => item.subject).filter(Boolean)
   )];
 
@@ -284,6 +352,7 @@ export default function App() {
     setMenuOpen(false);
     setAnswer("");
     setMessage("");
+    setTutorError("");
   };
 
   const Sidebar = () => (
@@ -426,7 +495,7 @@ export default function App() {
                   style={styles.button}
                   onClick={() => setAnswer(
                     query.trim()
-                      ? `Your search for "${query}" has been received. AI search will be connected in a future development phase.`
+                      ? `Your search for "${query}" has been received.`
                       : "Please enter a search."
                   )}
                 >
@@ -465,6 +534,107 @@ export default function App() {
               </div>
             </section>
           </>
+        )}
+
+        {active === "AI Tutor" && (
+          <section>
+            <div style={{ ...styles.panel, background: "linear-gradient(120deg,#14264b,#315efb)", color: "white" }}>
+              <Brain size={34} />
+              <h1 style={{ ...styles.heading, marginTop: 14 }}>
+                MHN AI Tutor
+              </h1>
+              <p style={{ lineHeight: 1.7 }}>
+                Your learning assistant for school subjects and entrance examinations.
+                Ask a question and receive a clear explanation.
+              </p>
+            </div>
+
+            <div style={{ ...styles.panel, marginTop: 20 }}>
+              <h2 style={styles.heading}>Ask your question</h2>
+
+              <form onSubmit={askAITutor}>
+                <label>Choose class or examination</label>
+                <select
+                  style={styles.input}
+                  value={tutorClass}
+                  onChange={e => setTutorClass(e.target.value)}
+                >
+                  {classes.map(v => <option key={v}>{v}</option>)}
+                </select>
+
+                <label>Choose subject</label>
+                <select
+                  style={styles.input}
+                  value={tutorSubject}
+                  onChange={e => setTutorSubject(e.target.value)}
+                >
+                  {subjects.map(v => <option key={v}>{v}</option>)}
+                </select>
+
+                <label>Answer language</label>
+                <select
+                  style={styles.input}
+                  value={tutorLanguage}
+                  onChange={e => setTutorLanguage(e.target.value)}
+                >
+                  {[
+                    "English", "Hindi", "Marathi"
+                  ].map(v => <option key={v}>{v}</option>)}
+                </select>
+
+                <label>Your question</label>
+                <textarea
+                  style={{
+                    ...styles.input,
+                    minHeight: 130,
+                    resize: "vertical"
+                  }}
+                  value={tutorQuestion}
+                  onChange={e => setTutorQuestion(e.target.value)}
+                  placeholder="Example: Explain Newton's laws of motion with examples..."
+                  required
+                />
+
+                <button
+                  style={styles.button}
+                  type="submit"
+                  disabled={tutorLoading}
+                >
+                  <Send size={16} />
+                  {tutorLoading ? "Thinking..." : "Ask MHN AI Tutor"}
+                </button>
+              </form>
+            </div>
+
+            {tutorLoading && (
+              <div style={{ ...styles.panel, marginTop: 20 }}>
+                <Sparkles size={22} color="#315efb" />
+                <p>MHN AI Tutor is preparing your explanation...</p>
+              </div>
+            )}
+
+            {tutorError && (
+              <div style={{ ...styles.panel, marginTop: 20, color: "#b42318" }}>
+                <strong>AI Tutor connection message</strong>
+                <p>{tutorError}</p>
+              </div>
+            )}
+
+            {tutorAnswer && (
+              <div style={{ ...styles.panel, marginTop: 20 }}>
+                <h2 style={styles.heading}>
+                  <MessageCircle size={23} color="#315efb" /> Tutor's Answer
+                </h2>
+                <div style={{
+                  whiteSpace: "pre-wrap",
+                  lineHeight: 1.8,
+                  marginTop: 15
+                }}>
+                  {tutorAnswer}
+                </div>
+              </div>
+            )}
+          </section>
         )}
 
         {active === "Digital Library" && (
@@ -518,7 +688,7 @@ export default function App() {
                   onChange={e => setClassFilter(e.target.value)}
                 >
                   <option value="All">All Classes / Exams</option>
-                  {classes.map(v => <option key={v}>{v}</option>)}
+                  {availableClasses.map(v => <option key={v}>{v}</option>)}
                 </select>
 
                 <select
@@ -527,7 +697,7 @@ export default function App() {
                   onChange={e => setSubjectFilter(e.target.value)}
                 >
                   <option value="All">All Subjects</option>
-                  {subjects.map(v => <option key={v}>{v}</option>)}
+                  {availableSubjects.map(v => <option key={v}>{v}</option>)}
                 </select>
               </div>
             </div>
@@ -648,12 +818,7 @@ export default function App() {
                     value={uploadClass}
                     onChange={e => setUploadClass(e.target.value)}
                   >
-                    {[
-                      "Class 1", "Class 2", "Class 3", "Class 4",
-                      "Class 5", "Class 6", "Class 7", "Class 8",
-                      "Class 9", "Class 10", "Class 11", "Class 12",
-                      "JEE", "NEET", "NDA", "MHT-CET"
-                    ].map(v => <option key={v}>{v}</option>)}
+                    {classes.map(v => <option key={v}>{v}</option>)}
                   </select>
 
                   <label>Subject</label>
@@ -662,11 +827,7 @@ export default function App() {
                     value={uploadSubject}
                     onChange={e => setUploadSubject(e.target.value)}
                   >
-                    {[
-                      "Mathematics", "Science", "Physics",
-                      "Chemistry", "Biology", "English",
-                      "History", "Geography", "All Subjects"
-                    ].map(v => <option key={v}>{v}</option>)}
+                    {subjects.map(v => <option key={v}>{v}</option>)}
                   </select>
 
                   <label>Select PDF (maximum 20 MB)</label>
@@ -694,7 +855,8 @@ export default function App() {
 
         {active !== "Home" &&
           active !== "Digital Library" &&
-          active !== "Admin Upload" && (
+          active !== "Admin Upload" &&
+          active !== "AI Tutor" && (
             <section style={styles.panel}>
               <Sparkles size={30} color="#315efb" />
               <h1 style={styles.heading}>{active}</h1>
