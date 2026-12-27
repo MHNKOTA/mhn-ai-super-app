@@ -25,51 +25,72 @@ const BUCKET = "mhn-library";
 function formatTutorMath(input) {
   let text = String(input || "");
 
-  // Clean escaped Markdown symbols.
-  text = text.replace(/\\([*_#`])/g, "$1");
+  // Normalize unusual spaces and escaped Markdown symbols.
+  text = text
+    .replace(/\u00a0/g, " ")
+    .replace(/\u200b/g, "")
+    .replace(/\\([*_#`])/g, "$1");
 
-  // Correct Newton's Second Law formula.
+  // Remove inline backticks around common malformed equations.
   text = text.replace(
-    /`?\ba\s*=\s*F\s*m\b`?/gi,
+    /`(a\s*=\s*(?:F\s*m|F\/m|20\s*4|20\s*÷\s*4|5\s*m\/s2))`/gi,
+    "$1"
+  );
+
+  // Newton's Second Law: a = Fm -> a = F/m.
+  text = text.replace(
+    /\ba\s*=\s*F\s*m\b/gi,
     () => String.raw`$$a = \frac{F}{m}$$`
   );
 
-  // Correct numerical fraction a=204.
+  // Newton's Second Law: a = F/m.
   text = text.replace(
-    /`?\ba\s*=\s*20\s*4\b`?/gi,
+    /\ba\s*=\s*F\s*\/\s*m\b/gi,
+    () => String.raw`$$a = \frac{F}{m}$$`
+  );
+
+  // Numerical substitution: a = 204 -> a = 20/4.
+  text = text.replace(
+    /\ba\s*=\s*20\s*4\b/gi,
     () => String.raw`$$a = \frac{20}{4}$$`
   );
 
-  // Correct a=20÷4.
+  // Numerical division: a = 20 ÷ 4.
   text = text.replace(
-    /`?\ba\s*=\s*20\s*÷\s*4\b`?/gi,
+    /\ba\s*=\s*20\s*÷\s*4\b/gi,
     () => String.raw`$$a = \frac{20}{4}$$`
   );
 
-  // Correct a=5 m/s2.
+  // Numerical division: a = 20/4.
   text = text.replace(
-    /`?\ba\s*=\s*5\s*m\s*\/\s*s2\b`?/gi,
+    /\ba\s*=\s*20\s*\/\s*4\b/gi,
+    () => String.raw`$$a = \frac{20}{4}$$`
+  );
+
+  // Final acceleration with SI unit.
+  text = text.replace(
+    /\ba\s*=\s*5\s*m\s*\/\s*s\s*(?:2|²)\b/gi,
     () => String.raw`$$a = 5\text{ m/s}^2$$`
   );
 
-  // Correct common SI unit notation.
+  // Correct common SI units.
   text = text.replace(
-    /`?kg\.m\/s2`?/gi,
+    /kg\s*[.·]\s*m\s*\/\s*s\s*(?:2|²)\b/gi,
     () => String.raw`$kg\cdot m/s^2$`
   );
 
   text = text.replace(
-    /`?m\/s2`?/gi,
+    /m\s*\/\s*s\s*(?:2|²)\b/gi,
     () => String.raw`$m/s^2$`
   );
 
-  // Convert plain-text acceleration formula when found.
+  // Correct common force formula.
   text = text.replace(
-    /`?\ba\s*=\s*F\s*\/\s*m\b`?/gi,
-    () => String.raw`$$a = \frac{F}{m}$$`
+    /`?F\s*=\s*m\s*[×x*]\s*a`?/gi,
+    () => String.raw`$$F = m \times a$$`
   );
 
-  // Convert standalone simple equation lines.
+  // Convert remaining standalone simple equations into display math.
   text = text.split("\n").map(line => {
     const trimmed = line.trim();
 
@@ -79,6 +100,7 @@ function formatTutorMath(input) {
       !trimmed.startsWith("#") &&
       !trimmed.startsWith("-") &&
       !trimmed.startsWith(">") &&
+      !trimmed.startsWith("```") &&
       trimmed.includes("=") &&
       /^[A-Za-z0-9()[\].+\-*\/×÷=^√²³\s]+$/.test(trimmed)
     ) {
