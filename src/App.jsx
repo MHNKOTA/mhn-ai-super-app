@@ -11,7 +11,7 @@ import {
   Calculator, FlaskConical, Brain, School, Users,
   Globe, Menu, X, ArrowRight, FileText, Library,
   Home, ClipboardList, User, Filter, Upload,
-  LogOut, Download, Send, MessageCircle
+  LogOut, Download, Send, MessageCircle, ExternalLink
 } from "lucide-react";
 
 import { supabase } from "./supabase";
@@ -28,7 +28,6 @@ function formatTutorMath(input) {
     .replace(/\u200b/g, "")
     .replace(/\\([*_#`])/g, "$1");
 
-  // Convert fenced math blocks into display math.
   text = text.replace(
     /```(?:math|latex|tex)\s*\n?([\s\S]*?)```/gi,
     (_, content) => {
@@ -46,7 +45,6 @@ function formatTutorMath(input) {
     }
   );
 
-  // Convert inline equations accidentally placed inside backticks.
   text = text.replace(/`([^`\n]*=[^`\n]*)`/g, (_, equation) => {
     equation = equation
       .replace(/a\s*=\s*Fm\b/gi, String.raw`a = \frac{F}{m}`)
@@ -59,26 +57,22 @@ function formatTutorMath(input) {
     return "$" + equation + "$";
   });
 
-  // Repair common malformed equations outside code blocks.
   text = text
     .replace(/(?<![$\\A-Za-z])a\s*=\s*Fm\b/gi,
       () => String.raw`$a = \frac{F}{m}$`)
     .replace(/(?<![$\\A-Za-z])a\s*=\s*204\b/gi,
       () => String.raw`$a = \frac{20}{4}$`);
 
-  // Repair malformed final answers with duplicate dollar signs.
   text = text.replace(
     /\${3,}\s*a\s*=\s*5\s*\$+/gi,
     () => String.raw`$$\boxed{a = 5\ \text{m/s}^2}$$`
   );
 
-  // Box the final numerical acceleration answer.
   text = text.replace(
     /(?:\$\$)?\s*a\s*=\s*5\s*(?:\\text\{\s*)?m\s*\/\s*s(?:\s*\^\s*2|²|2)(?:\s*\})?\s*(?:\$\$)?/gi,
     () => String.raw`$$\boxed{a = 5\ \text{m/s}^2}$$`
   );
 
-  // Box the final answer when only a = 5 appears under Final Answer.
   text = text.replace(
     /(\*\*Final Answer:\*\*|###\s*Final Answer)\s*\n+\s*`?a\s*=\s*5`?\s*$/i,
     (_, heading) =>
@@ -86,13 +80,10 @@ function formatTutorMath(input) {
       String.raw`$$\boxed{a = 5\ \text{m/s}^2}$$`
   );
 
-  // Repair SI units in remaining plain text.
   text = text
     .replace(/(?<![A-Za-z$])m\/s2\b/gi, String.raw`$m/s^2$`)
-    .replace(/(?<![A-Za-z$])m\/s²\b/gi, String.raw`$m/s^2$`);
-
-  // Clean horizontal rules and summary headings.
-  text = text.replace(/^\\---/gm, "---");
+    .replace(/(?<![A-Za-z$])m\/s²\b/gi, String.raw`$m/s^2$`)
+    .replace(/^\\---/gm, "---");
 
   text = text.replace(
     /---\s*###\s*(Short Summary)/gi,
@@ -245,8 +236,20 @@ const portals = [
 export default function App() {
   const [active, setActive] = useState("Home");
   const [menuOpen, setMenuOpen] = useState(false);
+
   const [query, setQuery] = useState("");
   const [answer, setAnswer] = useState("");
+
+  // AI SEARCH STATE
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchClass, setSearchClass] = useState("Class 10");
+  const [searchSubject, setSearchSubject] = useState("Mathematics");
+  const [searchAnswer, setSearchAnswer] = useState("");
+  const [searchLibraryResults, setSearchLibraryResults] = useState([]);
+  const [searchSources, setSearchSources] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const [searchDone, setSearchDone] = useState(false);
 
   const [session, setSession] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -288,7 +291,7 @@ export default function App() {
     { name: "MHN Ecosystem", icon: Globe }
   ];
 
-  // Authentication session.
+  // AUTHENTICATION SESSION
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
       if (!error) setSession(data.session);
@@ -302,7 +305,7 @@ export default function App() {
     return () => listener.subscription.unsubscribe();
   }, []);
 
-  // Check administrator permission.
+  // CHECK ADMINISTRATOR PERMISSION
   useEffect(() => {
     async function checkAdmin() {
       setIsAdmin(false);
@@ -321,7 +324,7 @@ export default function App() {
     checkAdmin();
   }, [session]);
 
-  // Load digital library.
+  // LOAD DIGITAL LIBRARY
   async function loadLibrary() {
     setLibraryError("");
 
@@ -342,7 +345,7 @@ export default function App() {
     loadLibrary();
   }, []);
 
-  // Login.
+  // LOGIN
   async function handleLogin(e) {
     e.preventDefault();
     setLoading(true);
@@ -363,7 +366,7 @@ export default function App() {
     setLoading(false);
   }
 
-  // Logout.
+  // LOGOUT
   async function handleLogout() {
     const { error } = await supabase.auth.signOut();
 
@@ -377,7 +380,7 @@ export default function App() {
     setActive("Home");
   }
 
-  // Upload PDF.
+  // UPLOAD PDF
   async function handleUpload(e) {
     e.preventDefault();
 
@@ -445,7 +448,7 @@ export default function App() {
     setLoading(false);
   }
 
-  // Download PDF using a temporary signed URL.
+  // DOWNLOAD PDF
   async function downloadPDF(item) {
     if (!session) {
       setMessage("Please sign in before downloading resources.");
@@ -467,7 +470,64 @@ export default function App() {
     setMessage("Your secure download link is valid for 60 seconds.");
   }
 
-  // AI Tutor.
+  // ====================================================
+  // MHN UNIVERSAL AI SEARCH
+  // ====================================================
+
+  async function searchEducation(e) {
+    if (e) e.preventDefault();
+
+    if (!searchQuery.trim()) {
+      setSearchError("Please enter a topic to search.");
+      return;
+    }
+
+    setSearchLoading(true);
+    setSearchError("");
+    setSearchAnswer("");
+    setSearchLibraryResults([]);
+    setSearchSources([]);
+    setSearchDone(false);
+
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        "mhn-ai-search",
+        {
+          body: {
+            query: searchQuery.trim(),
+            className: searchClass,
+            subject: searchSubject
+          }
+        }
+      );
+
+      if (error) {
+        throw new Error(
+          error.message || "Unable to connect to MHN AI Search."
+        );
+      }
+
+      if (!data || data.success === false) {
+        throw new Error(
+          data?.error || "The search service returned an error."
+        );
+      }
+
+      setSearchAnswer(data.answer || "");
+      setSearchLibraryResults(data.libraryResults || []);
+      setSearchSources(data.sources || []);
+      setSearchDone(true);
+
+    } catch (error) {
+      setSearchError(
+        error.message || "Unable to complete your search."
+      );
+    } finally {
+      setSearchLoading(false);
+    }
+  }
+
+  // AI TUTOR
   async function askAITutor(e) {
     e.preventDefault();
 
@@ -514,7 +574,7 @@ export default function App() {
     }
   }
 
-  // Filter library resources.
+  // FILTER LIBRARY RESOURCES
   const filteredItems = libraryItems.filter(item => {
     const searchText = librarySearch.toLowerCase();
 
@@ -546,8 +606,10 @@ export default function App() {
     setAnswer("");
     setMessage("");
     setTutorError("");
+    setSearchError("");
   }
 
+  // SIDEBAR
   function Sidebar() {
     return (
       <aside style={styles.sidebar}>
@@ -598,6 +660,7 @@ export default function App() {
     );
   }
 
+  // FEATURE CARD
   function FeatureCard({ item }) {
     const Icon = item.icon;
 
@@ -621,6 +684,10 @@ export default function App() {
       </div>
     );
   }
+
+  // ====================================================
+  // APPLICATION DISPLAY
+  // ====================================================
 
   return (
     <div style={styles.app}>
@@ -730,25 +797,22 @@ export default function App() {
               <h2 style={styles.heading}>AI Learning Search</h2>
 
               <div style={styles.panel}>
-                <input
-                  style={styles.input}
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  placeholder="Search a topic or concept..."
-                />
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  goTo("AI Search");
+                  if (query.trim()) setSearchQuery(query.trim());
+                }}>
+                  <input
+                    style={styles.input}
+                    value={query}
+                    onChange={e => setQuery(e.target.value)}
+                    placeholder="Search a topic or concept..."
+                  />
 
-                <button
-                  style={styles.button}
-                  onClick={() => setAnswer(
-                    query.trim()
-                      ? `Your search for "${query}" has been received.`
-                      : "Please enter a search."
-                  )}
-                >
-                  <Search size={16} /> Search
-                </button>
-
-                {answer && <p>{answer}</p>}
+                  <button style={styles.button} type="submit">
+                    <Search size={16} /> Open AI Search
+                  </button>
+                </form>
               </div>
             </section>
 
@@ -780,6 +844,204 @@ export default function App() {
               </div>
             </section>
           </>
+        )}
+
+        {/* ============================================== */}
+        {/* AI SEARCH */}
+        {/* ============================================== */}
+
+        {active === "AI Search" && (
+          <section>
+            <div style={{
+              ...styles.panel,
+              background: "linear-gradient(120deg,#14264b,#315efb)",
+              color: "white"
+            }}>
+              <Search size={34} />
+              <h1 style={{ ...styles.heading, marginTop: 14 }}>
+                MHN Universal Education Search
+              </h1>
+              <p style={{ lineHeight: 1.7 }}>
+                Search MHN study materials and discover educational
+                information from the web, with AI-powered explanations.
+              </p>
+            </div>
+
+            <div style={{ ...styles.panel, marginTop: 20 }}>
+              <h2 style={styles.heading}>Search Education Resources</h2>
+
+              <form onSubmit={searchEducation}>
+                <label>Class or examination</label>
+                <select
+                  style={styles.input}
+                  value={searchClass}
+                  onChange={e => setSearchClass(e.target.value)}
+                >
+                  <option value="All">All Classes / Exams</option>
+                  {classes.map(v => <option key={v}>{v}</option>)}
+                </select>
+
+                <label>Subject</label>
+                <select
+                  style={styles.input}
+                  value={searchSubject}
+                  onChange={e => setSearchSubject(e.target.value)}
+                >
+                  <option value="All">All Subjects</option>
+                  {subjects.map(v => <option key={v}>{v}</option>)}
+                </select>
+
+                <label>What do you want to learn?</label>
+                <textarea
+                  style={{
+                    ...styles.input,
+                    minHeight: 110,
+                    resize: "vertical"
+                  }}
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  placeholder="Example: Explain Newton's Second Law of Motion..."
+                  required
+                />
+
+                <button
+                  style={styles.button}
+                  type="submit"
+                  disabled={searchLoading}
+                >
+                  <Search size={16} />
+                  {searchLoading ? "Searching..." : "Search MHN AI"}
+                </button>
+              </form>
+            </div>
+
+            {searchLoading && (
+              <div style={{ ...styles.panel, marginTop: 20 }}>
+                <Sparkles size={23} color="#315efb" />
+                <p>Searching MHN Library and educational web sources...</p>
+              </div>
+            )}
+
+            {searchError && (
+              <div style={{
+                ...styles.panel,
+                marginTop: 20,
+                color: "#b42318"
+              }}>
+                <strong>Search error</strong>
+                <p>{searchError}</p>
+              </div>
+            )}
+
+            {searchDone && (
+              <>
+                <div style={{ ...styles.panel, marginTop: 20 }}>
+                  <h2 style={styles.heading}>
+                    <Brain size={23} color="#315efb" />
+                    AI Explanation
+                  </h2>
+
+                  <div className="tutor-answer">
+                    <ReactMarkdown
+                      remarkPlugins={[remarkGfm, remarkMath]}
+                      rehypePlugins={[rehypeKatex]}
+                    >
+                      {searchAnswer || "No explanation was returned."}
+                    </ReactMarkdown>
+                  </div>
+                </div>
+
+                <div style={{ ...styles.panel, marginTop: 20 }}>
+                  <h2 style={styles.heading}>
+                    <Library size={23} color="#315efb" />
+                    MHN Digital Library Results
+                  </h2>
+
+                  <p style={{ color: "#68748b" }}>
+                    {searchLibraryResults.length} matching resources found.
+                  </p>
+
+                  {searchLibraryResults.length > 0 ? (
+                    <div style={styles.grid}>
+                      {searchLibraryResults.map(item => (
+                        <div key={item.id} style={{
+                          ...styles.panel,
+                          border: "1px solid #e1e6ef",
+                          boxShadow: "none"
+                        }}>
+                          <FileText size={25} color="#315efb" />
+                          <div style={styles.cardTitle}>{item.title}</div>
+
+                          <div style={{
+                            fontSize: 13,
+                            color: "#68748b"
+                          }}>
+                            {item.class_name} · {item.subject}
+                          </div>
+
+                          {item.description && (
+                            <p style={{
+                              fontSize: 13,
+                              color: "#68748b"
+                            }}>
+                              {item.description}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style={{ color: "#68748b" }}>
+                      No matching MHN resources were found for this search.
+                    </p>
+                  )}
+                </div>
+
+                <div style={{ ...styles.panel, marginTop: 20 }}>
+                  <h2 style={styles.heading}>
+                    <Globe size={23} color="#315efb" />
+                    Educational Web Sources
+                  </h2>
+
+                  {searchSources.length > 0 ? (
+                    <div>
+                      {searchSources.map((source, index) => (
+                        <div
+                          key={source.url || index}
+                          style={{
+                            padding: "14px 0",
+                            borderBottom: "1px solid #e1e6ef"
+                          }}
+                        >
+                          <a
+                            href={source.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              color: "#315efb",
+                              fontWeight: 700,
+                              textDecoration: "none",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 7
+                            }}
+                          >
+                            {source.title || "Educational source"}
+                            <ExternalLink size={14} />
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style={{ color: "#68748b" }}>
+                      The search service did not return source links.
+                      Verify important information with official sources.
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+          </section>
         )}
 
         {/* AI TUTOR */}
@@ -1131,7 +1393,8 @@ export default function App() {
         {active !== "Home" &&
           active !== "Digital Library" &&
           active !== "Admin Upload" &&
-          active !== "AI Tutor" && (
+          active !== "AI Tutor" &&
+          active !== "AI Search" && (
             <section style={styles.panel}>
               <Sparkles size={30} color="#315efb" />
               <h1 style={styles.heading}>{active}</h1>
