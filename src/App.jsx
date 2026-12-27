@@ -35,27 +35,37 @@ import {
 } from "lucide-react";
 
 import { supabase } from "./supabase";
-
-const BUCKET = "mhn-library";
-
-// Format AI answers for Markdown and mathematical equations.
 function formatTutorMath(input) {
   let text = String(input || "");
 
+  // Clean escaped Markdown symbols.
   text = text.replace(/\\([*_#`])/g, "$1");
 
-  return text.split("\n").map(line => {
+  // Correct common plain-text fractions.
+  text = text.replace(
+    /\ba\s*=\s*Fm\b/g,
+    "a = \\\\frac{F}{m}"
+  );
+
+  // Convert standalone equation lines into display math.
+  text = text.split("\n").map(line => {
     const trimmed = line.trim();
 
     if (
       trimmed &&
       !trimmed.startsWith("$") &&
       !trimmed.startsWith("#") &&
-      /^[A-Za-z0-9()[\].+\-*/×÷=^√\s]+$/.test(trimmed) &&
-      trimmed.includes("=")
+      trimmed.includes("=") &&
+      /^[A-Za-z0-9()[\].+\-*\/×÷=^√\s]+$/.test(trimmed)
     ) {
       return `$$${trimmed}$$`;
     }
+
+    return line;
+  }).join("\n");
+
+  return text;
+ }
 
     return line;
   }).join("\n");
