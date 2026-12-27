@@ -28,6 +28,7 @@ function formatTutorMath(input) {
     .replace(/\u200b/g, "")
     .replace(/\\([*_#`])/g, "$1");
 
+  // Convert fenced math blocks into display math.
   text = text.replace(
     /```(?:math|latex|tex)\s*\n?([\s\S]*?)```/gi,
     (_, content) => {
@@ -45,6 +46,7 @@ function formatTutorMath(input) {
     }
   );
 
+  // Convert inline code equations.
   text = text.replace(/`([^`\n]*=[^`\n]*)`/g, (_, equation) => {
     equation = equation
       .replace(/a\s*=\s*Fm\b/gi, String.raw`a = \frac{F}{m}`)
@@ -57,12 +59,18 @@ function formatTutorMath(input) {
     return "$" + equation + "$";
   });
 
+  // Repair common acceleration formula errors.
   text = text
-    .replace(/(?<![$\\A-Za-z])a\s*=\s*Fm\b/gi,
-      () => String.raw`$a = \frac{F}{m}$`)
-    .replace(/(?<![$\\A-Za-z])a\s*=\s*204\b/gi,
-      () => String.raw`$a = \frac{20}{4}$`);
+    .replace(
+      /(?<![$\\A-Za-z])a\s*=\s*Fm\b/gi,
+      () => String.raw`$a = \frac{F}{m}$`
+    )
+    .replace(
+      /(?<![$\\A-Za-z])a\s*=\s*204\b/gi,
+      () => String.raw`$a = \frac{20}{4}$`
+    );
 
+  // Preserve the existing numerical final answer correction.
   text = text.replace(
     /\${3,}\s*a\s*=\s*5\s*\$+/gi,
     () => String.raw`$$\boxed{a = 5\ \text{m/s}^2}$$`
@@ -80,6 +88,28 @@ function formatTutorMath(input) {
       String.raw`$$\boxed{a = 5\ \text{m/s}^2}$$`
   );
 
+  // Box equations inside a Formula section only.
+  text = text.replace(
+    /(^|\n)(#{1,6}\s*(?:\d+[\.\)]\s*)?Formula\s*:?\s*\n)([\s\S]*?)(?=\n#{1,6}\s|\n\*\*[^*]+\*\*|$)/i,
+    (whole, before, heading, section) => {
+      const boxedSection = section.replace(
+        /\$\$([\s\S]*?)\$\$/g,
+        (mathBlock, equation) => {
+          const cleanEquation = equation.trim();
+
+          if (/\\boxed\s*\{/.test(cleanEquation)) {
+            return mathBlock;
+          }
+
+          return "$$\n\\boxed{" + cleanEquation + "}\n$$";
+        }
+      );
+
+      return before + heading + boxedSection;
+    }
+  );
+
+  // Repair SI unit formatting.
   text = text
     .replace(/(?<![A-Za-z$])m\/s2\b/gi, String.raw`$m/s^2$`)
     .replace(/(?<![A-Za-z$])m\/s²\b/gi, String.raw`$m/s^2$`)
@@ -100,11 +130,6 @@ function formatTutorMath(input) {
 function splitTutorAnswer(input) {
   const text = String(input || "").trim();
 
-  // Detect Summary or Final Answer heading.
-  // Supports headings such as:
-  // ## 6. Summary
-  // ### Final Answer
-  // **Summary**
   const headingPattern =
     /(?:^|\n)\s*(#{1,6}\s*(?:\d+[\.\)]\s*)?(?:summary|final\s+answer)\s*:?\s*\n|\*\*(?:summary|final\s+answer)\s*:?\*\*\s*\n)/i;
 
@@ -147,7 +172,6 @@ function TutorAnswerView({ content }) {
 
   return (
     <div className="tutor-answer">
-
       {parts.main && (
         <ReactMarkdown {...markdownProps}>
           {parts.main}
@@ -156,7 +180,6 @@ function TutorAnswerView({ content }) {
 
       {parts.finalAnswer && (
         <div className="final-answer-box">
-
           <div className="final-answer-title">
             <strong>
               {parts.heading === "Summary"
@@ -168,10 +191,8 @@ function TutorAnswerView({ content }) {
           <ReactMarkdown {...markdownProps}>
             {parts.finalAnswer}
           </ReactMarkdown>
-
         </div>
       )}
-
     </div>
   );
 }
