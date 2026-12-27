@@ -28,36 +28,28 @@ function formatTutorMath(input) {
     .replace(/\u200b/g, "")
     .replace(/\\([*_#`])/g, "$1");
 
-  // Convert fenced math blocks into display math.
-  text = text.replace(
-    /```(?:math|latex|tex)\s*\n?([\s\S]*?)```/gi,
-    (_, content) => {
-      let equation = content.trim();
-
-      equation = equation
-        .replace(/a\s*=\s*Fm\b/gi, String.raw`a = \frac{F}{m}`)
-        .replace(/a\s*=\s*F\s*\/\s*m/gi, String.raw`a = \frac{F}{m}`)
-        .replace(/a\s*=\s*204\b/gi, String.raw`a = \frac{20}{4}`)
-        .replace(/a\s*=\s*20\s*[÷/]\s*4/gi, String.raw`a = \frac{20}{4}`)
-        .replace(/m\/s2\b/gi, String.raw`\text{m/s}^2`)
-        .replace(/m\/s²\b/gi, String.raw`\text{m/s}^2`);
-
-      return "\n\n$$\n" + equation + "\n$$\n\n";
-    }
-  );
-
-  // Convert inline code equations.
-  text = text.replace(/`([^`\n]*=[^`\n]*)`/g, (_, equation) => {
-    equation = equation
+  function repairEquation(equation) {
+    return equation.trim()
       .replace(/a\s*=\s*Fm\b/gi, String.raw`a = \frac{F}{m}`)
       .replace(/a\s*=\s*F\s*\/\s*m/gi, String.raw`a = \frac{F}{m}`)
       .replace(/a\s*=\s*204\b/gi, String.raw`a = \frac{20}{4}`)
       .replace(/a\s*=\s*20\s*[÷/]\s*4/gi, String.raw`a = \frac{20}{4}`)
       .replace(/m\/s2\b/gi, String.raw`\text{m/s}^2`)
       .replace(/m\/s²\b/gi, String.raw`\text{m/s}^2`);
+  }
 
-    return "$" + equation + "$";
-  });
+  // Convert fenced math blocks.
+  text = text.replace(
+    /```(?:math|latex|tex)\s*\n?([\s\S]*?)```/gi,
+    (_, equation) =>
+      "\n\n$$\n" + repairEquation(equation) + "\n$$\n\n"
+  );
+
+  // Convert inline code equations.
+  text = text.replace(
+    /`([^`\n]*=[^`\n]*)`/g,
+    (_, equation) => "$" + repairEquation(equation) + "$"
+  );
 
   // Repair common acceleration formula errors.
   text = text
@@ -70,7 +62,84 @@ function formatTutorMath(input) {
       () => String.raw`$a = \frac{20}{4}$`
     );
 
-  // Preserve the existing numerical final answer correction.
+  // Box equations only inside the Formula section.
+  function boxFormulaSection(section) {
+    let result = section;
+
+    // Display equations.
+    result = result.replace(
+      /\$\$([\s\S]*?)\$\$/g,
+      (whole, equation) => {
+        const clean = equation.trim();
+        if (!clean || /\\boxed\s*\{/.test(clean)) return whole;
+        return "$$\n\\boxed{" + clean + "}\n$$";
+      }
+    );
+
+    // Inline equations.
+    result = result.replace(
+      /(?<!\$)\$([^$\n]+)\$(?!\$)/g,
+      (whole, equation) => {
+        const clean = equation.trim();
+
+        if (
+          !clean ||
+          /\\boxed\s*\{/.test(clean) ||
+          !(/[=]/.test(clean) || /\\frac|\\times|\\div/.test(clean))
+        ) return whole;
+
+        return "$\\boxed{" + clean + "}$";
+      }
+    );
+
+    // Standalone equations without math delimiters.
+    result = result.replace(
+      /^([ \t]*)([A-Za-z][A-Za-z0-9_]*\s*=\s*[^$\n]+)([ \t]*)$/gm,
+      (whole, leading, equation, trailing) => {
+        const clean = equation.trim();
+
+        if (
+          /\\boxed\s*\{/.test(clean) ||
+          /[.!?]/.test(clean) ||
+          /\b(?:is|are|where|because|therefore)\b/i.test(clean)
+        ) return whole;
+
+        return leading + "$$\\boxed{" + clean + "}$$" + trailing;
+      }
+    );
+
+    return result;
+  }
+
+  const formulaHeading =
+    /(^|\n)(#{1,6}\s*(?:\d+[\.\)]\s*)?Formula\s*:?\s*\n|[ \t]*\*\*(?:\d+[\.\)]\s*)?Formula\s*:?\*\*[ \t]*\n)/im;
+
+  const formulaMatch = formulaHeading.exec(text);
+
+  if (formulaMatch) {
+    const contentStart =
+      formulaMatch.index + formulaMatch[1].length + formulaMatch[2].length;
+
+    const remaining = text.slice(contentStart);
+
+    const nextSection =
+      /(?:^|\n)(?=#{1,6}\s|[ \t]*\*\*[^*\n]+\*\*[ \t]*$|---[ \t]*$)/m;
+
+    const nextMatch = nextSection.exec(remaining);
+
+    const sectionEnd = nextMatch
+      ? contentStart + nextMatch.index
+      : text.length;
+
+    const formulaContent = text.slice(contentStart, sectionEnd);
+
+    text =
+      text.slice(0, contentStart) +
+      boxFormulaSection(formulaContent) +
+      text.slice(sectionEnd);
+  }
+
+  // Preserve numerical final-answer correction.
   text = text.replace(
     /\${3,}\s*a\s*=\s*5\s*\$+/gi,
     () => String.raw`$$\boxed{a = 5\ \text{m/s}^2}$$`
@@ -88,28 +157,6 @@ function formatTutorMath(input) {
       String.raw`$$\boxed{a = 5\ \text{m/s}^2}$$`
   );
 
-  // Box equations inside a Formula section only.
-  text = text.replace(
-    /(^|\n)(#{1,6}\s*(?:\d+[\.\)]\s*)?Formula\s*:?\s*\n)([\s\S]*?)(?=\n#{1,6}\s|\n\*\*[^*]+\*\*|$)/i,
-    (whole, before, heading, section) => {
-      const boxedSection = section.replace(
-        /\$\$([\s\S]*?)\$\$/g,
-        (mathBlock, equation) => {
-          const cleanEquation = equation.trim();
-
-          if (/\\boxed\s*\{/.test(cleanEquation)) {
-            return mathBlock;
-          }
-
-          return "$$\n\\boxed{" + cleanEquation + "}\n$$";
-        }
-      );
-
-      return before + heading + boxedSection;
-    }
-  );
-
-  // Repair SI unit formatting.
   text = text
     .replace(/(?<![A-Za-z$])m\/s2\b/gi, String.raw`$m/s^2$`)
     .replace(/(?<![A-Za-z$])m\/s²\b/gi, String.raw`$m/s^2$`)
@@ -144,22 +191,19 @@ function splitTutorAnswer(input) {
   }
 
   const headingText = match[0].trim();
-
   const headingName = /summary/i.test(headingText)
     ? "Summary"
     : "Final Answer";
 
-  const headingStart = match.index;
-
   return {
-    main: text.slice(0, headingStart).trim(),
-    finalAnswer: text.slice(headingStart + match[0].length).trim(),
+    main: text.slice(0, match.index).trim(),
+    finalAnswer: text.slice(match.index + match[0].length).trim(),
     heading: headingName
   };
 }
 
 // ======================================================
-// TUTOR ANSWER DISPLAY COMPONENT
+// TUTOR ANSWER DISPLAY
 // ======================================================
 
 function TutorAnswerView({ content }) {
@@ -348,9 +392,8 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const [query, setQuery] = useState("");
-  const [answer, setAnswer] = useState("");
 
-  // AI SEARCH STATE
+  // AI SEARCH
   const [searchQuery, setSearchQuery] = useState("");
   const [searchBoard, setSearchBoard] = useState("CBSE");
   const [searchClass, setSearchClass] = useState("Class 10");
@@ -652,7 +695,6 @@ export default function App() {
       setSearchLibraryResults(data.libraryResults || []);
       setSearchSources(data.sources || []);
       setSearchDone(true);
-
     } catch (error) {
       setSearchError(
         error.message || "Unable to complete your search."
@@ -694,13 +736,14 @@ export default function App() {
 
         try {
           const responseBody = await error.context?.json?.();
-          errorMessage =
-            responseBody?.error || errorMessage;
+          errorMessage = responseBody?.error || errorMessage;
         } catch {
-          // Keep the original error message.
+          // Keep original error.
         }
 
-        throw new Error(errorMessage || "Unable to connect to MHN AI Tutor.");
+        throw new Error(
+          errorMessage || "Unable to connect to MHN AI Tutor."
+        );
       }
 
       const responseText =
@@ -713,7 +756,6 @@ export default function App() {
       }
 
       setTutorAnswer(formatTutorMath(responseText));
-
     } catch (error) {
       setTutorError(
         error.message ||
@@ -756,7 +798,6 @@ export default function App() {
   function goTo(name) {
     setActive(name);
     setMenuOpen(false);
-    setAnswer("");
     setMessage("");
     setTutorError("");
     setSearchError("");
@@ -982,7 +1023,7 @@ export default function App() {
               <h2 style={styles.heading}>AI Learning Search</h2>
 
               <div style={styles.panel}>
-                <form onSubmit={(e) => {
+                <form onSubmit={e => {
                   e.preventDefault();
                   goTo("AI Search");
                   if (query.trim()) setSearchQuery(query.trim());
