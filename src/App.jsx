@@ -16,24 +16,60 @@ import {
 
 import { supabase } from "./supabase";
 
-// Supabase storage bucket
 const BUCKET = "mhn-library";
 
-// Format mathematical expressions for Markdown + KaTeX.
+// ======================================================
+// MHN AI TUTOR MATHEMATICAL FORMATTER
+// ======================================================
+
 function formatTutorMath(input) {
   let text = String(input || "");
 
   // Clean escaped Markdown symbols.
   text = text.replace(/\\([*_#`])/g, "$1");
 
-  // Correct a common plain-text fraction.
-  text = text.replace(/\ba\s*=\s*Fm\b/g, () => "a = $\\frac{F}{m}$");
+  // Correct Newton's Second Law formula.
+  text = text.replace(
+    /`?\ba\s*=\s*F\s*m\b`?/gi,
+    () => String.raw`$$a = \frac{F}{m}$$`
+  );
 
-  // Correct common unit notation.
-  text = text.replace(/m\/s2/g, "m/s²");
-  text = text.replace(/kg\.m\/s2/g, "kg·m/s²");
+  // Correct numerical fraction a=204.
+  text = text.replace(
+    /`?\ba\s*=\s*20\s*4\b`?/gi,
+    () => String.raw`$$a = \frac{20}{4}$$`
+  );
 
-  // Convert standalone equation lines into display math.
+  // Correct a=20÷4.
+  text = text.replace(
+    /`?\ba\s*=\s*20\s*÷\s*4\b`?/gi,
+    () => String.raw`$$a = \frac{20}{4}$$`
+  );
+
+  // Correct a=5 m/s2.
+  text = text.replace(
+    /`?\ba\s*=\s*5\s*m\s*\/\s*s2\b`?/gi,
+    () => String.raw`$$a = 5\text{ m/s}^2$$`
+  );
+
+  // Correct common SI unit notation.
+  text = text.replace(
+    /`?kg\.m\/s2`?/gi,
+    () => String.raw`$kg\cdot m/s^2$`
+  );
+
+  text = text.replace(
+    /`?m\/s2`?/gi,
+    () => String.raw`$m/s^2$`
+  );
+
+  // Convert plain-text acceleration formula when found.
+  text = text.replace(
+    /`?\ba\s*=\s*F\s*\/\s*m\b`?/gi,
+    () => String.raw`$$a = \frac{F}{m}$$`
+  );
+
+  // Convert standalone simple equation lines.
   text = text.split("\n").map(line => {
     const trimmed = line.trim();
 
@@ -41,6 +77,8 @@ function formatTutorMath(input) {
       trimmed &&
       !trimmed.startsWith("$") &&
       !trimmed.startsWith("#") &&
+      !trimmed.startsWith("-") &&
+      !trimmed.startsWith(">") &&
       trimmed.includes("=") &&
       /^[A-Za-z0-9()[\].+\-*\/×÷=^√²³\s]+$/.test(trimmed)
     ) {
@@ -52,6 +90,10 @@ function formatTutorMath(input) {
 
   return text;
 }
+
+// ======================================================
+// APPLICATION STYLES
+// ======================================================
 
 const styles = {
   app: {
@@ -184,6 +226,10 @@ const portals = [
   { name: "School Portal", icon: School },
   { name: "Parent Portal", icon: Users }
 ];
+
+// ======================================================
+// MAIN APPLICATION
+// ======================================================
 
 export default function App() {
   const [active, setActive] = useState("Home");
@@ -446,6 +492,7 @@ export default function App() {
       }
 
       setTutorAnswer(formatTutorMath(responseText));
+
     } catch (error) {
       setTutorError(
         error.message ||
@@ -577,7 +624,6 @@ export default function App() {
       )}
 
       <main style={styles.main}>
-        {/* Top navigation */}
         <div style={styles.top}>
           <div style={{
             display: "flex",
@@ -622,7 +668,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Notifications */}
         {message && (
           <div style={{
             ...styles.panel,
@@ -1094,7 +1139,6 @@ export default function App() {
             </section>
           )}
 
-        {/* FOOTER */}
         <footer style={{
           marginTop: 45,
           padding: 20,
@@ -1108,7 +1152,6 @@ export default function App() {
         </footer>
       </main>
 
-      {/* Styling */}
       <style>{`
         .desktop-sidebar {
           display: block;
