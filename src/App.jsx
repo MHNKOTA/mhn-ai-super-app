@@ -415,6 +415,8 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [authMode, setAuthMode] = useState("signin");
 
   // DIGITAL LIBRARY
   const [libraryItems, setLibraryItems] = useState([]);
@@ -572,6 +574,58 @@ export default function App() {
     }
 
     setLoading(false);
+  }
+
+  // STUDENT / USER REGISTRATION
+  async function handleSignUp(e) {
+    e.preventDefault();
+    setMessage("");
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail) {
+      setMessage("Please enter your email address.");
+      return;
+    }
+
+    if (password.length < 8) {
+      setMessage("Please use a password with at least 8 characters.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setMessage("The passwords do not match.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          emailRedirectTo: window.location.origin
+        }
+      });
+
+      if (error) throw error;
+
+      setPassword("");
+      setConfirmPassword("");
+
+      if (data?.session) {
+        setAuthMode("signin");
+        setMessage("Your account has been created and you are signed in.");
+      } else {
+        setAuthMode("signin");
+        setMessage("Account request received. Please check your email and confirm your address before signing in.");
+      }
+    } catch (error) {
+      setMessage(error.message || "Unable to create your account. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   // LOGOUT
@@ -1238,34 +1292,91 @@ Important:
     );
   }
 
-  // LOGIN FORM
-  function LoginForm({ heading = "Sign in to MHN" }) {
+  // SHARED STUDENT / USER LOGIN AND REGISTRATION FORM
+  function LoginForm({ heading = "Sign in to MHN", allowSignUp = true }) {
+    const isSigningUp = allowSignUp && authMode === "signup";
+
     return (
       <div style={{ ...styles.panel, marginTop: 20 }}>
-        <h3>{heading}</h3>
-        <form onSubmit={handleLogin}>
+        <h3>{isSigningUp ? "Create your student account" : heading}</h3>
+        <p style={{ color: "#68748b", fontSize: 13, lineHeight: 1.6 }}>
+          {isSigningUp
+            ? "Create one MHN account to use the Digital Library and save Practice Test results."
+            : "Sign in with your MHN student or user account."}
+        </p>
+
+        <form onSubmit={isSigningUp ? handleSignUp : handleLogin}>
+          <label>Email address</label>
           <input
             style={styles.input}
             type="email"
-            placeholder="Email address"
+            placeholder="Enter your email address"
             value={email}
             onChange={e => setEmail(e.target.value)}
+            autoComplete="email"
             required
           />
 
+          <label>Password</label>
           <input
             style={styles.input}
             type="password"
-            placeholder="Password"
+            placeholder={isSigningUp ? "Create a password (at least 8 characters)" : "Enter your password"}
             value={password}
             onChange={e => setPassword(e.target.value)}
+            autoComplete={isSigningUp ? "new-password" : "current-password"}
+            minLength={isSigningUp ? 8 : undefined}
             required
           />
 
-          <button style={styles.button} disabled={loading}>
-            {loading ? "Signing in..." : "Sign in"}
+          {isSigningUp && (
+            <>
+              <label>Confirm password</label>
+              <input
+                style={styles.input}
+                type="password"
+                placeholder="Enter your password again"
+                value={confirmPassword}
+                onChange={e => setConfirmPassword(e.target.value)}
+                autoComplete="new-password"
+                minLength={8}
+                required
+              />
+            </>
+          )}
+
+          <button style={styles.button} disabled={loading} type="submit">
+            {loading
+              ? (isSigningUp ? "Creating account..." : "Signing in...")
+              : (isSigningUp ? "Create New Account" : "Sign in")}
           </button>
         </form>
+
+        {allowSignUp && (
+          <div style={{ marginTop: 16, fontSize: 14 }}>
+            {isSigningUp ? "Already have an account? " : "New to MHN? "}
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setAuthMode(isSigningUp ? "signin" : "signup");
+                setPassword("");
+                setConfirmPassword("");
+                setMessage("");
+              }}
+              style={{
+                border: 0,
+                padding: 0,
+                background: "transparent",
+                color: "#315efb",
+                fontWeight: 700,
+                cursor: "pointer"
+              }}
+            >
+              {isSigningUp ? "Sign in" : "Create New Account"}
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -2541,7 +2652,7 @@ Important:
             </p>
 
             {!session && (
-              <LoginForm heading="Admin Login" />
+              <LoginForm heading="Admin Login" allowSignUp={false} />
             )}
 
             {session && !isAdmin && (
