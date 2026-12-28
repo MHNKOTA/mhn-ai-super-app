@@ -1293,7 +1293,7 @@ Important:
   }
 
   // SHARED STUDENT / USER LOGIN AND REGISTRATION FORM
-  function LoginForm({ heading = "Sign in to MHN", allowSignUp = true }) {
+  function renderLoginForm({ heading = "Sign in to MHN", allowSignUp = true } = {}) {
     const isSigningUp = allowSignUp && authMode === "signup";
 
     return (
@@ -1560,9 +1560,7 @@ Important:
               </p>
             </div>
 
-            {!session && (
-              <LoginForm heading="Sign in to use AI Search" />
-            )}
+            {!session && renderLoginForm({ heading: "Sign in to use AI Search" })}
 
             <div style={{ ...styles.panel, marginTop: 20 }}>
               <h2 style={styles.heading}>Search Education Resources</h2>
@@ -2499,7 +2497,7 @@ Important:
 
                     {!session && (
                       <div style={{ marginTop: 18 }}>
-                        <LoginForm heading="Sign in to save this test result" />
+                        {renderLoginForm({ heading: "Sign in to save this test result" })}
                       </div>
                     )}
 
@@ -2543,9 +2541,7 @@ Important:
               Explore MHN study resources and PDF materials.
             </p>
 
-            {!session && (
-              <LoginForm heading="Student / User Login" />
-            )}
+            {!session && renderLoginForm({ heading: "Student / User Login" })}
 
             <div style={{ ...styles.panel, marginTop: 20 }}>
               <input
@@ -2651,9 +2647,7 @@ Important:
               Upload and manage learning resources.
             </p>
 
-            {!session && (
-              <LoginForm heading="Admin Login" allowSignUp={false} />
-            )}
+            {!session && renderLoginForm({ heading: "Admin Login", allowSignUp: false })}
 
             {session && !isAdmin && (
               <div style={styles.panel}>
