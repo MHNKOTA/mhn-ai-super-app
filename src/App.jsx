@@ -468,6 +468,14 @@ export default function App() {
   const [testError, setTestError] = useState("");
   const [testStarted, setTestStarted] = useState(false);
   const [testSubmitted, setTestSubmitted] = useState(false);
+  const [testStartedAt, setTestStartedAt] = useState(null);
+  const [testDurationSeconds, setTestDurationSeconds] = useState(0);
+  const [testSaving, setTestSaving] = useState(false);
+  const [testSaved, setTestSaved] = useState(false);
+  const [testSaveMessage, setTestSaveMessage] = useState("");
+  const [testHistory, setTestHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [showTestHistory, setShowTestHistory] = useState(false);
 
   const navigation = [
     { name: "Home", icon: Home },
@@ -973,6 +981,11 @@ Important:
       }
 
       setTestQuestions(data.questions);
+      setTestAnswers({});
+      setTestStartedAt(Date.now());
+      setTestDurationSeconds(0);
+      setTestSaved(false);
+      setTestSaveMessage("");
       setTestStarted(true);
 
     } catch (error) {
@@ -986,8 +999,83 @@ Important:
     }
   }
 
+  // SAVE A COMPLETED TEST FOR THE SIGNED-IN STUDENT
+  async function savePracticeTestResult(durationSeconds = testDurationSeconds) {
+    if (!session?.user?.id) {
+      setTestSaveMessage("Sign in to save this result to your student account.");
+      return;
+    }
+
+    if (testSaved) {
+      setTestSaveMessage("This test result is already saved to your account.");
+      return;
+    }
+
+    setTestSaving(true);
+    setTestSaveMessage("");
+
+    const answerDetails = testQuestions.map((question, index) => ({
+      question: question.question,
+      options: question.options,
+      correctAnswer: question.correctAnswer,
+      selectedAnswer: testAnswers[index],
+      explanation: question.explanation,
+      isCorrect: testAnswers[index] === question.correctAnswer
+    }));
+
+    const { error } = await supabase
+      .from("mhn_practice_test_results")
+      .insert({
+        user_id: session.user.id,
+        board: testBoard,
+        class_name: testClass,
+        subject: testSubject,
+        difficulty: testDifficulty,
+        language: testLanguage,
+        total_questions: testQuestions.length,
+        correct_answers: testScore,
+        percentage: testPercentage,
+        duration_seconds: durationSeconds,
+        answers: answerDetails
+      });
+
+    if (error) {
+      console.error("MHN test result save error:", error);
+      setTestSaveMessage("Could not save your result: " + error.message);
+    } else {
+      setTestSaved(true);
+      setTestSaveMessage("Your test result has been saved to your account.");
+    }
+
+    setTestSaving(false);
+  }
+
+  // LOAD THE SIGNED-IN STUDENT'S PREVIOUS TEST RESULTS
+  async function loadPracticeTestHistory() {
+    if (!session?.user?.id) {
+      setTestSaveMessage("Please sign in to view your test history.");
+      return;
+    }
+
+    setHistoryLoading(true);
+    const { data, error } = await supabase
+      .from("mhn_practice_test_results")
+      .select("id,board,class_name,subject,difficulty,language,total_questions,correct_answers,percentage,duration_seconds,created_at")
+      .eq("user_id", session.user.id)
+      .order("created_at", { ascending: false })
+      .limit(25);
+
+    if (error) {
+      setTestSaveMessage("Could not load test history: " + error.message);
+    } else {
+      setTestHistory(data || []);
+      setTestSaveMessage("");
+    }
+    setHistoryLoading(false);
+  }
+
   // SUBMIT PRACTICE TEST
-  function submitPracticeTest() {
+  async function submitPracticeTest() {
     if (Object.keys(testAnswers).length !== testQuestions.length) {
       setTestError(
         "Please answer every question before submitting."
@@ -995,8 +1083,20 @@ Important:
       return;
     }
 
+    if (testSubmitted) return;
+
     setTestError("");
+    const duration = testStartedAt
+      ? Math.max(0, Math.floor((Date.now() - testStartedAt) / 1000))
+      : 0;
+    setTestDurationSeconds(duration);
     setTestSubmitted(true);
+
+    if (session?.user?.id) {
+      await savePracticeTestResult(duration);
+    } else {
+      setTestSaveMessage("Test completed. Sign in below to save this result and access your test history.");
+    }
   }
 
   // PRACTICE TEST SCORE
@@ -1017,6 +1117,10 @@ Important:
     setTestError("");
     setTestStarted(false);
     setTestSubmitted(false);
+    setTestStartedAt(null);
+    setTestDurationSeconds(0);
+    setTestSaved(false);
+    setTestSaveMessage("");
   }
 
   // FILTER LIBRARY RESOURCES
@@ -1907,6 +2011,78 @@ Important:
               </div>
             )}
 
+            <div style={{ ...styles.panel, marginTop: 20 }}>
+              <div style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 12,
+                flexWrap: "wrap"
+              }}>
+                <div>
+                  <strong>Student Test History</strong>
+                  <p style={{ color: "#68748b", margin: "6px 0 0", fontSize: 13 }}>
+                    {session ? "View your 25 most recent saved results." : "Sign in to save results and view your previous tests."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  style={styles.button}
+                  disabled={!session || historyLoading}
+                  onClick={async () => {
+                    const next = !showTestHistory;
+                    setShowTestHistory(next);
+                    if (next) await loadPracticeTestHistory();
+                  }}
+                >
+                  {historyLoading ? "Loading..." : showTestHistory ? "Hide History" : "View My Test History"}
+                </button>
+              </div>
+
+              {showTestHistory && (
+                <div style={{ marginTop: 16 }}>
+                  {historyLoading ? (
+                    <p>Loading your saved results...</p>
+                  ) : testHistory.length ? (
+                    <div style={{ display: "grid", gap: 10 }}>
+                      {testHistory.map(item => (
+                        <div key={item.id} style={{
+                          padding: 14,
+                          border: "1px solid #e1e6ef",
+                          borderRadius: 10,
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 12,
+                          flexWrap: "wrap"
+                        }}>
+                          <div>
+                            <strong>{item.subject} · {item.class_name}</strong>
+                            <div style={{ color: "#68748b", fontSize: 12, marginTop: 5 }}>
+                              {item.board} · {item.difficulty} · {item.language}
+                            </div>
+                            <div style={{ color: "#68748b", fontSize: 12, marginTop: 4 }}>
+                              {new Date(item.created_at).toLocaleString()}
+                            </div>
+                          </div>
+                          <div style={{ textAlign: "right" }}>
+                            <strong style={{ color: "#315efb", fontSize: 19 }}>
+                              {item.correct_answers}/{item.total_questions}
+                            </strong>
+                            <div style={{ fontSize: 12, color: "#68748b" }}>
+                              {item.percentage}% · {Math.floor((item.duration_seconds || 0) / 60)}m {(item.duration_seconds || 0) % 60}s
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style={{ color: "#68748b" }}>No saved test results yet. Complete and save a practice test to see it here.</p>
+                  )}
+                </div>
+              )}
+            </div>
+
             {testStarted && (
               <>
                 <div style={{ ...styles.panel, marginTop: 20 }}>
@@ -2196,16 +2372,51 @@ Important:
                       </div>
                     </div>
 
-                    <button
-                      style={{
-                        ...styles.button,
-                        marginTop: 22
-                      }}
-                      onClick={resetPracticeTest}
-                    >
-                      <RotateCcw size={17} />
-                      Create Another Test
-                    </button>
+                    <p style={{ textAlign: "center", color: "#68748b", marginTop: 12 }}>
+                      Time taken: {Math.floor(testDurationSeconds / 60)} minutes {testDurationSeconds % 60} seconds
+                    </p>
+
+                    {testSaveMessage && (
+                      <p style={{
+                        marginTop: 14,
+                        textAlign: "center",
+                        color: testSaved ? "#15803d" : "#3154bb"
+                      }}>
+                        {testSaveMessage}
+                      </p>
+                    )}
+
+                    {!session && (
+                      <div style={{ marginTop: 18 }}>
+                        <LoginForm heading="Sign in to save this test result" />
+                      </div>
+                    )}
+
+                    {session && !testSaved && (
+                      <div style={{ textAlign: "center", marginTop: 18 }}>
+                        <button
+                          type="button"
+                          style={styles.button}
+                          disabled={testSaving}
+                          onClick={() => savePracticeTestResult()}
+                        >
+                          {testSaving ? "Saving Result..." : "Save Result to My Account"}
+                        </button>
+                      </div>
+                    )}
+
+                    <div style={{ textAlign: "center" }}>
+                      <button
+                        style={{
+                          ...styles.button,
+                          marginTop: 22
+                        }}
+                        onClick={resetPracticeTest}
+                      >
+                        <RotateCcw size={17} />
+                        Create Another Test
+                      </button>
+                    </div>
                   </div>
                 )}
               </>
