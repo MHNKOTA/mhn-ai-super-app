@@ -534,6 +534,7 @@ export default function App() {
   // MHN AI PRACTICE TESTS
   const [testBoard, setTestBoard] = useState("CBSE");
   const [testClass, setTestClass] = useState("Class 10");
+  const [testStream, setTestStream] = useState("Science");
   const [testSubject, setTestSubject] = useState("Mathematics");
   const [testDifficulty, setTestDifficulty] = useState("Medium");
   const [testCount, setTestCount] = useState("10");
@@ -554,16 +555,27 @@ export default function App() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [showTestHistory, setShowTestHistory] = useState(false);
 
-  // Maharashtra State Board Class 9 and 10 use separate Algebra and Geometry books.
-  const practiceTestSubjects =
-    testBoard === "Maharashtra State Board" &&
-    (testClass === "Class 9" || testClass === "Class 10")
-      ? [
-          "Mathematics 1 (Algebra)",
-          "Mathematics 2 (Geometry)",
-          ...subjects.filter(subject => subject !== "Mathematics")
-        ]
-      : subjects;
+  // Maharashtra State Board subject choices follow the selected class and stream.
+  const maharashtraJuniorCollegeSubjects = {
+    Science: ["Physics", "Chemistry", "Mathematics", "Biology", "English", "Information Technology"],
+    Commerce: ["Book-Keeping and Accountancy", "Economics", "Organisation of Commerce and Management", "Secretarial Practice", "Mathematics and Statistics", "English", "Information Technology"],
+    Arts: ["History", "Geography", "Political Science", "Sociology", "Psychology", "Economics", "Philosophy", "English", "Information Technology"]
+  };
+
+  const maharashtraSecondarySubjects = [
+    "Mathematics 1 (Algebra)", "Mathematics 2 (Geometry)",
+    "Science and Technology", "History and Political Science",
+    "Geography", "English", "Marathi", "Hindi", "Sanskrit",
+    "Information Technology"
+  ];
+
+  const practiceTestSubjects = testBoard === "Maharashtra State Board"
+    ? (testClass === "Class 9" || testClass === "Class 10")
+      ? maharashtraSecondarySubjects
+      : (testClass === "Class 11" || testClass === "Class 12")
+        ? maharashtraJuniorCollegeSubjects[testStream]
+        : subjects
+    : subjects;
 
   const navigation = [
     { name: "Home", icon: Home },
@@ -1123,6 +1135,7 @@ Important:
           body: {
             board: testBoard,
             className: testClass,
+            stream: testStream,
             subject: testSubject,
             difficulty: testDifficulty,
             count: Number(testCount),
@@ -2269,14 +2282,21 @@ Important:
                     onChange={e => {
                       const nextBoard = e.target.value;
                       setTestBoard(nextBoard);
-                      if (nextBoard !== "Maharashtra State Board" &&
-                          (testSubject === "Mathematics 1 (Algebra)" ||
-                           testSubject === "Mathematics 2 (Geometry)")) {
-                        setTestSubject("Mathematics");
-                      } else if (nextBoard === "Maharashtra State Board" &&
-                                 (testClass === "Class 9" || testClass === "Class 10") &&
-                                 testSubject === "Mathematics") {
+                      if (nextBoard !== "Maharashtra State Board") {
+                        if (testSubject === "Mathematics 1 (Algebra)" ||
+                            testSubject === "Mathematics 2 (Geometry)" ||
+                            testSubject === "Science and Technology" ||
+                            testSubject === "History and Political Science" ||
+                            testSubject === "Book-Keeping and Accountancy" ||
+                            testSubject === "Organisation of Commerce and Management" ||
+                            testSubject === "Secretarial Practice" ||
+                            testSubject === "Mathematics and Statistics") {
+                          setTestSubject("Mathematics");
+                        }
+                      } else if (testClass === "Class 9" || testClass === "Class 10") {
                         setTestSubject("Mathematics 1 (Algebra)");
+                      } else if (testClass === "Class 11" || testClass === "Class 12") {
+                        setTestSubject(maharashtraJuniorCollegeSubjects[testStream][0]);
                       }
                     }}
                   >
@@ -2293,12 +2313,14 @@ Important:
                       const nextClass = e.target.value;
                       setTestClass(nextClass);
                       if (testBoard === "Maharashtra State Board") {
-                        if ((nextClass === "Class 9" || nextClass === "Class 10") &&
-                            testSubject === "Mathematics") {
+                        if (nextClass === "Class 9" || nextClass === "Class 10") {
                           setTestSubject("Mathematics 1 (Algebra)");
-                        } else if (nextClass !== "Class 9" && nextClass !== "Class 10" &&
-                                   (testSubject === "Mathematics 1 (Algebra)" ||
-                                    testSubject === "Mathematics 2 (Geometry)")) {
+                        } else if (nextClass === "Class 11" || nextClass === "Class 12") {
+                          setTestSubject(maharashtraJuniorCollegeSubjects[testStream][0]);
+                        } else if (testSubject === "Mathematics 1 (Algebra)" ||
+                                   testSubject === "Mathematics 2 (Geometry)" ||
+                                   maharashtraSecondarySubjects.includes(testSubject) ||
+                                   Object.values(maharashtraJuniorCollegeSubjects).some(list => list.includes(testSubject))) {
                           setTestSubject("Mathematics");
                         }
                       }
@@ -2308,6 +2330,26 @@ Important:
                       <option key={v} value={v}>{v}</option>
                     ))}
                   </select>
+
+                  {testBoard === "Maharashtra State Board" &&
+                    (testClass === "Class 11" || testClass === "Class 12") && (
+                    <>
+                      <label>Stream</label>
+                      <select
+                        style={styles.input}
+                        value={testStream}
+                        onChange={e => {
+                          const nextStream = e.target.value;
+                          setTestStream(nextStream);
+                          setTestSubject(maharashtraJuniorCollegeSubjects[nextStream][0]);
+                        }}
+                      >
+                        {["Science", "Commerce", "Arts"].map(v => (
+                          <option key={v} value={v}>{v}</option>
+                        ))}
+                      </select>
+                    </>
+                  )}
 
                   <label>Subject</label>
                   <select
