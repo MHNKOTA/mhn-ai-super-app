@@ -417,6 +417,7 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [authMode, setAuthMode] = useState("signin");
+  const [resetEmailSent, setResetEmailSent] = useState(false);
 
   // DIGITAL LIBRARY
   const [libraryItems, setLibraryItems] = useState([]);
@@ -498,8 +499,15 @@ export default function App() {
     });
 
     const { data: listener } =
-      supabase.auth.onAuthStateChange((_event, newSession) => {
+      supabase.auth.onAuthStateChange((event, newSession) => {
         setSession(newSession);
+
+        if (event === "PASSWORD_RECOVERY") {
+          setPassword("");
+          setConfirmPassword("");
+          setAuthMode("update-password");
+          setMessage("Enter your new password below.");
+        }
       });
 
     return () => listener.subscription.unsubscribe();
@@ -623,6 +631,64 @@ export default function App() {
       }
     } catch (error) {
       setMessage(error.message || "Unable to create your account. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // SEND PASSWORD RESET EMAIL
+  async function handlePasswordResetRequest(e) {
+    e.preventDefault();
+    setMessage("");
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) {
+      setMessage("Please enter your registered email address.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: window.location.origin
+      });
+      if (error) throw error;
+
+      setResetEmailSent(true);
+      setMessage("If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.");
+    } catch (error) {
+      setMessage(error.message || "Unable to send the password reset email. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // SAVE NEW PASSWORD AFTER OPENING THE RECOVERY LINK
+  async function handlePasswordUpdate(e) {
+    e.preventDefault();
+    setMessage("");
+
+    if (password.length < 8) {
+      setMessage("Please use a password with at least 8 characters.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setMessage("The passwords do not match.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+
+      setPassword("");
+      setConfirmPassword("");
+      setAuthMode("signin");
+      setResetEmailSent(false);
+      setMessage("Your password has been updated successfully. You can now sign in with your new password.");
+    } catch (error) {
+      setMessage(error.message || "Unable to update your password. Please open the latest reset link and try again.");
     } finally {
       setLoading(false);
     }
@@ -1292,67 +1358,154 @@ Important:
     );
   }
 
-  // SHARED STUDENT / USER LOGIN AND REGISTRATION FORM
-  function renderLoginForm({ heading = "Sign in to MHN", allowSignUp = true } = {}) {
+  // SHARED STUDENT / USER LOGIN, REGISTRATION AND PASSWORD RESET FORM
+  function renderLoginForm({
+    heading = "Sign in to MHN",
+    allowSignUp = true,
+    allowPasswordReset = true
+  } = {}) {
     const isSigningUp = allowSignUp && authMode === "signup";
+    const isRequestingReset = allowPasswordReset && authMode === "forgot";
+    const isUpdatingPassword = allowPasswordReset && authMode === "update-password";
+
+    const formTitle = isSigningUp
+      ? "Create your student account"
+      : isRequestingReset
+        ? "Reset your password"
+        : isUpdatingPassword
+          ? "Create a new password"
+          : heading;
 
     return (
       <div style={{ ...styles.panel, marginTop: 20 }}>
-        <h3>{isSigningUp ? "Create your student account" : heading}</h3>
+        <h3>{formTitle}</h3>
         <p style={{ color: "#68748b", fontSize: 13, lineHeight: 1.6 }}>
           {isSigningUp
             ? "Create one MHN account to use the Digital Library and save Practice Test results."
-            : "Sign in with your MHN student or user account."}
+            : isRequestingReset
+              ? "Enter your registered email address. We will send you a secure password reset link."
+              : isUpdatingPassword
+                ? "Choose a new password for your MHN account."
+                : "Sign in with your MHN student or user account."}
         </p>
 
-        <form onSubmit={isSigningUp ? handleSignUp : handleLogin}>
-          <label>Email address</label>
-          <input
-            style={styles.input}
-            type="email"
-            placeholder="Enter your email address"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
-            autoComplete="email"
-            required
-          />
+        {isRequestingReset ? (
+          <form onSubmit={handlePasswordResetRequest}>
+            <label>Email address</label>
+            <input
+              style={styles.input}
+              type="email"
+              placeholder="Enter your registered email address"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              autoComplete="email"
+              required
+            />
+            <button style={styles.button} disabled={loading} type="submit">
+              {loading ? "Sending reset link..." : "Send Password Reset Link"}
+            </button>
+          </form>
+        ) : isUpdatingPassword ? (
+          <form onSubmit={handlePasswordUpdate}>
+            <label>New password</label>
+            <input
+              style={styles.input}
+              type="password"
+              placeholder="Enter a new password (at least 8 characters)"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
+            <label>Confirm new password</label>
+            <input
+              style={styles.input}
+              type="password"
+              placeholder="Enter your new password again"
+              value={confirmPassword}
+              onChange={e => setConfirmPassword(e.target.value)}
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
+            <button style={styles.button} disabled={loading} type="submit">
+              {loading ? "Updating password..." : "Update Password"}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={isSigningUp ? handleSignUp : handleLogin}>
+            <label>Email address</label>
+            <input
+              style={styles.input}
+              type="email"
+              placeholder="Enter your email address"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              autoComplete="email"
+              required
+            />
+            <label>Password</label>
+            <input
+              style={styles.input}
+              type="password"
+              placeholder={isSigningUp ? "Create a password (at least 8 characters)" : "Enter your password"}
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              autoComplete={isSigningUp ? "new-password" : "current-password"}
+              minLength={isSigningUp ? 8 : undefined}
+              required
+            />
+            {isSigningUp && (
+              <>
+                <label>Confirm password</label>
+                <input
+                  style={styles.input}
+                  type="password"
+                  placeholder="Enter your password again"
+                  value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                />
+              </>
+            )}
+            <button style={styles.button} disabled={loading} type="submit">
+              {loading
+                ? (isSigningUp ? "Creating account..." : "Signing in...")
+                : (isSigningUp ? "Create New Account" : "Sign in")}
+            </button>
+          </form>
+        )}
 
-          <label>Password</label>
-          <input
-            style={styles.input}
-            type="password"
-            placeholder={isSigningUp ? "Create a password (at least 8 characters)" : "Enter your password"}
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            autoComplete={isSigningUp ? "new-password" : "current-password"}
-            minLength={isSigningUp ? 8 : undefined}
-            required
-          />
+        {allowPasswordReset && !isSigningUp && !isUpdatingPassword && (
+          <div style={{ marginTop: 14, fontSize: 14 }}>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setAuthMode(isRequestingReset ? "signin" : "forgot");
+                setPassword("");
+                setConfirmPassword("");
+                setResetEmailSent(false);
+                setMessage("");
+              }}
+              style={{
+                border: 0,
+                padding: 0,
+                background: "transparent",
+                color: "#315efb",
+                fontWeight: 700,
+                cursor: "pointer"
+              }}
+            >
+              {isRequestingReset ? "Back to Sign in" : "Forgot Password?"}
+            </button>
+          </div>
+        )}
 
-          {isSigningUp && (
-            <>
-              <label>Confirm password</label>
-              <input
-                style={styles.input}
-                type="password"
-                placeholder="Enter your password again"
-                value={confirmPassword}
-                onChange={e => setConfirmPassword(e.target.value)}
-                autoComplete="new-password"
-                minLength={8}
-                required
-              />
-            </>
-          )}
-
-          <button style={styles.button} disabled={loading} type="submit">
-            {loading
-              ? (isSigningUp ? "Creating account..." : "Signing in...")
-              : (isSigningUp ? "Create New Account" : "Sign in")}
-          </button>
-        </form>
-
-        {allowSignUp && (
+        {allowSignUp && !isRequestingReset && !isUpdatingPassword && (
           <div style={{ marginTop: 16, fontSize: 14 }}>
             {isSigningUp ? "Already have an account? " : "New to MHN? "}
             <button
@@ -1450,6 +1603,10 @@ Important:
           }}>
             {message}
           </div>
+        )}
+
+        {authMode === "update-password" && (
+          renderLoginForm({ heading: "Create a new password" })
         )}
 
         {/* HOME */}
@@ -2647,7 +2804,7 @@ Important:
               Upload and manage learning resources.
             </p>
 
-            {!session && renderLoginForm({ heading: "Admin Login", allowSignUp: false })}
+            {!session && renderLoginForm({ heading: "Admin Login", allowSignUp: false, allowPasswordReset: false })}
 
             {session && !isAdmin && (
               <div style={styles.panel}>
