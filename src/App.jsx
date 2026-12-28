@@ -26,18 +26,36 @@ const BUCKET = "mhn-library";
 
 function normalizePracticeMath(input) {
   let text = String(input ?? "")
-    .replace(/\\\((.*?)\\\)/gs, (_, expression) => `$${expression}$`)
-    .replace(/\\\[(.*?)\\\]/gs, (_, expression) => `$$\n${expression}\n$$`)
-    .replace(/\u00a0/g, " ");
+    .replace(/\u00a0/g, " ")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_, expression) => `$${expression}$`)
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_, expression) => `$$\n${expression}\n$$`)
+    .replace(/\\\\(?=(?:frac|dfrac|tfrac|sqrt|pi|theta|alpha|beta|gamma|Delta|Omega|infty|times|cdot|pm|mp|leq|geq|neq|approx|sum|prod|int|sin|cos|tan|log|ln|lim|boxed|text|mathrm|mathbf|mathit|overline|underline|vec|hat|bar|mathbb|operatorname)\b)/g, "\\");
 
-  // Wrap bare LaTeX commands and their balanced brace arguments. This handles
-  // nested expressions such as \frac{a+\sqrt{x}}{b+c}, not just flat braces.
-  const commandPattern = /\\(?:d?frac|tfrac|sqrt|pi|theta|alpha|beta|gamma|Delta|Omega|infty|times|cdot|pm|mp|leq?|geq?|neq|approx|sum|prod|int|sin|cos|tan|log|ln|lim|boxed|text|mathrm|mathbf|mathit|overline|underline|vec|hat|bar)\b/g;
+  const oneArgumentCommands = new Set([
+    "sqrt", "text", "mathrm", "mathbf", "mathit", "overline",
+    "underline", "vec", "hat", "bar", "boxed", "mathbb",
+    "operatorname", "boldsymbol"
+  ]);
+  const twoArgumentCommands = new Set([
+    "frac", "dfrac", "tfrac", "binom", "dbinom", "overset", "underset"
+  ]);
+  const noArgumentCommands = new Set([
+    "pi", "theta", "alpha", "beta", "gamma", "Delta", "Omega",
+    "infty", "times", "cdot", "pm", "mp", "leq", "le", "geq",
+    "ge", "neq", "approx", "sum", "prod", "int", "sin", "cos",
+    "tan", "log", "ln", "lim", "in", "notin", "subset", "cup",
+    "cap", "rightarrow", "leftarrow", "Rightarrow", "therefore",
+    "because", "degree", "perp", "parallel", "angle"
+  ]);
+  const supportedCommands = new Set([
+    ...oneArgumentCommands, ...twoArgumentCommands, ...noArgumentCommands
+  ]);
 
   function consumeGroup(source, start) {
     let i = start;
     while (i < source.length && /\s/.test(source[i])) i++;
-    if (source[i] !== "{") return i;
+    if (source[i] !== "{") return start;
     let depth = 0;
     for (; i < source.length; i++) {
       if (source[i] === "{") depth++;
@@ -49,55 +67,76 @@ function normalizePracticeMath(input) {
     return source.length;
   }
 
-  function wrapBareCommands(line) {
-    if (line.includes("$") || !commandPattern.test(line)) {
-      commandPattern.lastIndex = 0;
-      return line;
-    }
-    commandPattern.lastIndex = 0;
-    let result = "";
-    let cursor = 0;
-    let match;
-    while ((match = commandPattern.exec(line)) !== null) {
-      const commandStart = match.index;
-      let expressionEnd = match.index + match[0].length;
-      let groups = 0;
-      while (groups < 2) {
-        const next = consumeGroup(line, expressionEnd);
-        if (next === expressionEnd) break;
-        expressionEnd = next;
-        groups++;
-        if (match[0].includes("sqrt") || match[0].includes("text") ||
-            match[0].includes("mathrm") || match[0].includes("mathbf")) break;
+  function wrapBareCommandsOutsideMath(source) {
+    let output = "";
+    let i = 0;
+    let mathMode = null;
+
+    while (i < source.length) {
+      if (source.startsWith("$$", i)) {
+        mathMode = mathMode === "display" ? null : "display";
+        output += "$$";
+        i += 2;
+        continue;
       }
-      if (commandStart < cursor) continue;
-      result += line.slice(cursor, commandStart);
-      result += `$${line.slice(commandStart, expressionEnd)}$`;
-      cursor = expressionEnd;
-      commandPattern.lastIndex = expressionEnd;
+      if (source[i] === "$" && mathMode !== "display") {
+        mathMode = mathMode === "inline" ? null : "inline";
+        output += "$";
+        i++;
+        continue;
+      }
+
+      if (!mathMode && source[i] === "\\") {
+        const match = source.slice(i).match(/^\\([A-Za-z]+)\b/);
+        if (match && supportedCommands.has(match[1])) {
+          const command = match[1];
+          let end = i + match[0].length;
+
+          if (oneArgumentCommands.has(command)) {
+            const next = consumeGroup(source, end);
+            if (next !== end) end = next;
+          } else if (twoArgumentCommands.has(command)) {
+            for (let group = 0; group < 2; group++) {
+              const next = consumeGroup(source, end);
+              if (next === end) break;
+              end = next;
+            }
+          }
+
+          // Keep an immediately attached variable or exponent with the command.
+          while (end < source.length && /[A-Za-z0-9_^]/.test(source[end])) end++;
+
+          output += `$${source.slice(i, end)}$`;
+          i = end;
+          continue;
+        }
+      }
+
+      output += source[i];
+      i++;
     }
-    result += line.slice(cursor);
-    return result;
+
+    return output;
   }
 
-  text = text.split("\n").map((line) => {
+  text = wrapBareCommandsOutsideMath(text);
+
+  // A standalone algebraic expression without prose is also math.
+  text = text.split("\n").map(line => {
     const trimmed = line.trim();
-    if (!trimmed || trimmed.includes("$") || !commandPattern.test(trimmed)) {
-      commandPattern.lastIndex = 0;
+    if (
+      !trimmed ||
+      trimmed.includes("$") ||
+      !/[=^_]/.test(trimmed) ||
+      !/^[A-Za-z0-9π∞√{}^_()+\-*/=.,\s|<>≤≥≠]+$/.test(trimmed)
+    ) {
       return line;
     }
-    commandPattern.lastIndex = 0;
-    const withoutCommands = trimmed.replace(/\\[A-Za-z]+/g, "");
-    const containsProseWord = /\b[A-Za-z]{3,}\b/.test(withoutCommands);
-    const formulaOnly = !containsProseWord &&
-      /^[\\A-Za-z0-9{}^_()+\-*/=.,\sπ∞%|<>:]+$/.test(trimmed);
-    if (formulaOnly) return `$${trimmed}$`;
-    return wrapBareCommands(line);
+    return line.replace(trimmed, `$${trimmed}$`);
   }).join("\n");
 
   return text;
 }
-
 function PracticeText({ children }) {
   const content = normalizePracticeMath(children);
 
@@ -536,6 +575,7 @@ export default function App() {
   const [testClass, setTestClass] = useState("Class 10");
   const [testStream, setTestStream] = useState("Science");
   const [testSubject, setTestSubject] = useState("Mathematics");
+  const [testChapter, setTestChapter] = useState("All Chapters");
   const [testDifficulty, setTestDifficulty] = useState("Medium");
   const [testCount, setTestCount] = useState("10");
   const [testLanguage, setTestLanguage] = useState("English");
@@ -569,6 +609,28 @@ export default function App() {
     "Information Technology"
   ];
 
+  // Chapter lists are based on the official Balbharati Mathematics Part-I
+  // Standard IX and Standard X textbooks.
+  const maharashtraMathPart1Chapters = {
+    "Class 9": [
+      "Sets",
+      "Real Numbers",
+      "Polynomials",
+      "Ratio and Proportion",
+      "Linear Equations in Two Variables",
+      "Financial Planning",
+      "Statistics"
+    ],
+    "Class 10": [
+      "Linear Equations in Two Variables",
+      "Quadratic Equations",
+      "Arithmetic Progression",
+      "Financial Planning",
+      "Probability",
+      "Statistics"
+    ]
+  };
+
   const practiceTestSubjects = testBoard === "Maharashtra State Board"
     ? (testClass === "Class 9" || testClass === "Class 10")
       ? maharashtraSecondarySubjects
@@ -576,6 +638,13 @@ export default function App() {
         ? maharashtraJuniorCollegeSubjects[testStream]
         : subjects
     : subjects;
+
+  const practiceTestChapters =
+    testBoard === "Maharashtra State Board" &&
+    testSubject === "Mathematics 1 (Algebra)" &&
+    (testClass === "Class 9" || testClass === "Class 10")
+      ? maharashtraMathPart1Chapters[testClass]
+      : [];
 
   const navigation = [
     { name: "Home", icon: Home },
@@ -1127,6 +1196,10 @@ Important:
     setTestAnswers({});
     setTestStarted(false);
     setTestSubmitted(false);
+    setTestStartedAt(null);
+    setTestDurationSeconds(0);
+    setTestSaved(false);
+    setTestSaveMessage("");
 
     try {
       const { data, error } = await supabase.functions.invoke(
@@ -1137,6 +1210,7 @@ Important:
             className: testClass,
             stream: testStream,
             subject: testSubject,
+            chapter: testChapter,
             difficulty: testDifficulty,
             count: Number(testCount),
             language: testLanguage
@@ -1224,48 +1298,67 @@ Important:
       return;
     }
 
-    if (testSaved) {
-      setTestSaveMessage("This test result is already saved to your account.");
+    if (testSaved || testSaving) {
+      setTestSaveMessage(
+        testSaved
+          ? "This test result is already saved to your account."
+          : "Your result is currently being saved."
+      );
       return;
     }
 
     setTestSaving(true);
     setTestSaveMessage("");
 
-    const answerDetails = testQuestions.map((question, index) => ({
-      question: question.question,
-      options: question.options,
-      correctAnswer: question.correctAnswer,
-      selectedAnswer: testAnswers[index],
-      explanation: question.explanation,
-      isCorrect: testAnswers[index] === question.correctAnswer
-    }));
+    try {
+      const answerDetails = testQuestions.map((question, index) => ({
+        question: question.question,
+        options: question.options,
+        correctAnswer: question.correctAnswer,
+        selectedAnswer: testAnswers[index],
+        explanation: question.explanation,
+        isCorrect: testAnswers[index] === question.correctAnswer
+      }));
 
-    const { error } = await supabase
-      .from("mhn_practice_test_results")
-      .insert({
-        user_id: session.user.id,
-        board: testBoard,
-        class_name: testClass,
-        subject: testSubject,
-        difficulty: testDifficulty,
-        language: testLanguage,
-        total_questions: testQuestions.length,
-        correct_answers: testScore,
-        percentage: testPercentage,
-        duration_seconds: durationSeconds,
-        answers: answerDetails
-      });
+      const { error } = await supabase
+        .from("mhn_practice_test_results")
+        .insert({
+          user_id: session.user.id,
+          board: testBoard,
+          class_name: testClass,
+          stream:
+            testBoard === "Maharashtra State Board" &&
+            (testClass === "Class 11" || testClass === "Class 12")
+              ? testStream
+              : "Not applicable",
+          subject: testSubject,
+          chapter_name: testChapter || "All Chapters",
+          difficulty: testDifficulty,
+          language: testLanguage,
+          total_questions: testQuestions.length,
+          correct_answers: testScore,
+          percentage: testPercentage,
+          duration_seconds: durationSeconds,
+          answers: answerDetails
+        });
 
-    if (error) {
-      console.error("MHN test result save error:", error);
-      setTestSaveMessage("Could not save your result: " + error.message);
-    } else {
+      if (error) throw error;
+
       setTestSaved(true);
       setTestSaveMessage("Your test result has been saved to your account.");
-    }
 
-    setTestSaving(false);
+      if (showTestHistory) {
+        await loadPracticeTestHistory();
+      }
+    } catch (error) {
+      console.error("MHN test result save error:", error);
+      setTestSaveMessage(
+        "Could not save your result: " +
+        (error?.message || "Please check your connection and try again.")
+      );
+    } finally {
+      setTestSaving(false);
+    }
   }
 
   // LOAD THE SIGNED-IN STUDENT'S PREVIOUS TEST RESULTS
@@ -1276,25 +1369,38 @@ Important:
     }
 
     setHistoryLoading(true);
-    const { data, error } = await supabase
-      .from("mhn_practice_test_results")
-      .select("id,board,class_name,subject,difficulty,language,total_questions,correct_answers,percentage,duration_seconds,created_at")
-      .eq("user_id", session.user.id)
-      .order("created_at", { ascending: false })
-      .limit(25);
+    try {
+      const { data, error } = await supabase
+        .from("mhn_practice_test_results")
+        .select("id,board,class_name,stream,subject,chapter_name,difficulty,language,total_questions,correct_answers,percentage,duration_seconds,created_at")
+        .eq("user_id", session.user.id)
+        .order("created_at", { ascending: false })
+        .limit(25);
 
-    if (error) {
-      setTestSaveMessage("Could not load test history: " + error.message);
-    } else {
+      if (error) throw error;
+
       setTestHistory(data || []);
       setTestSaveMessage("");
+    } catch (error) {
+      console.error("MHN test history load error:", error);
+      setTestSaveMessage(
+        "Could not load test history: " +
+        (error?.message || "Please check your connection and try again.")
+      );
+    } finally {
+      setHistoryLoading(false);
     }
-    setHistoryLoading(false);
   }
 
   // SUBMIT PRACTICE TEST
   async function submitPracticeTest() {
-    if (Object.keys(testAnswers).length !== testQuestions.length) {
+    const answeredCount = testQuestions.filter((_, index) =>
+      Number.isInteger(testAnswers[index]) &&
+      testAnswers[index] >= 0 &&
+      testAnswers[index] <= 3
+    ).length;
+
+    if (answeredCount !== testQuestions.length) {
       setTestError(
         "Please answer every question before submitting."
       );
@@ -2282,6 +2388,7 @@ Important:
                     onChange={e => {
                       const nextBoard = e.target.value;
                       setTestBoard(nextBoard);
+                      setTestChapter("All Chapters");
                       if (nextBoard !== "Maharashtra State Board") {
                         if (testSubject === "Mathematics 1 (Algebra)" ||
                             testSubject === "Mathematics 2 (Geometry)" ||
@@ -2312,6 +2419,7 @@ Important:
                     onChange={e => {
                       const nextClass = e.target.value;
                       setTestClass(nextClass);
+                      setTestChapter("All Chapters");
                       if (testBoard === "Maharashtra State Board") {
                         if (nextClass === "Class 9" || nextClass === "Class 10") {
                           setTestSubject("Mathematics 1 (Algebra)");
@@ -2342,6 +2450,7 @@ Important:
                           const nextStream = e.target.value;
                           setTestStream(nextStream);
                           setTestSubject(maharashtraJuniorCollegeSubjects[nextStream][0]);
+                          setTestChapter("All Chapters");
                         }}
                       >
                         {["Science", "Commerce", "Arts"].map(v => (
@@ -2355,12 +2464,34 @@ Important:
                   <select
                     style={styles.input}
                     value={testSubject}
-                    onChange={e => setTestSubject(e.target.value)}
+                    onChange={e => {
+                      setTestSubject(e.target.value);
+                      setTestChapter("All Chapters");
+                    }}
                   >
                     {practiceTestSubjects.map(v => (
                       <option key={v} value={v}>{v}</option>
                     ))}
                   </select>
+
+                  {practiceTestChapters.length > 0 && (
+                    <>
+                      <label>Chapter / Topic</label>
+                      <select
+                        style={styles.input}
+                        value={testChapter}
+                        onChange={e => setTestChapter(e.target.value)}
+                      >
+                        <option value="All Chapters">All Chapters</option>
+                        {practiceTestChapters.map(chapter => (
+                          <option key={chapter} value={chapter}>{chapter}</option>
+                        ))}
+                      </select>
+                      <p style={{ color: "#68748b", fontSize: 12, marginTop: -5 }}>
+                        Choose one chapter or generate questions from the complete Mathematics Part 1 textbook.
+                      </p>
+                    </>
+                  )}
 
                   <label>Difficulty Level</label>
                   <select
@@ -2457,6 +2588,12 @@ Important:
                 </button>
               </div>
 
+              {testSaveMessage && !testStarted && (
+                <p style={{ color: "#b42318", fontSize: 13, marginTop: 12 }}>
+                  {testSaveMessage}
+                </p>
+              )}
+
               {showTestHistory && (
                 <div style={{ marginTop: 16 }}>
                   {historyLoading ? (
@@ -2477,8 +2614,17 @@ Important:
                           <div>
                             <strong>{item.subject} · {item.class_name}</strong>
                             <div style={{ color: "#68748b", fontSize: 12, marginTop: 5 }}>
-                              {item.board} · {item.difficulty} · {item.language}
+                              {item.board}
+                              {item.stream && item.stream !== "Not applicable"
+                                ? ` · ${item.stream}`
+                                : ""}
+                              · {item.difficulty} · {item.language}
                             </div>
+                            {item.chapter_name && item.chapter_name !== "All Chapters" && (
+                              <div style={{ color: "#68748b", fontSize: 12, marginTop: 4 }}>
+                                Chapter: {item.chapter_name}
+                              </div>
+                            )}
                             <div style={{ color: "#68748b", fontSize: 12, marginTop: 4 }}>
                               {new Date(item.created_at).toLocaleString()}
                             </div>
@@ -2513,7 +2659,15 @@ Important:
                     <div>
                       <h2 style={styles.heading}>Your Practice Test</h2>
                       <p style={{ color: "#68748b" }}>
-                        {testBoard} · {testClass} · {testSubject}
+                        {testBoard} · {testClass}
+                        {testBoard === "Maharashtra State Board" &&
+                         (testClass === "Class 11" || testClass === "Class 12")
+                          ? ` · ${testStream}`
+                          : ""}
+                        · {testSubject}
+                        {practiceTestChapters.length > 0 && testChapter !== "All Chapters"
+                          ? ` · ${testChapter}`
+                          : ""}
                       </p>
                     </div>
 
