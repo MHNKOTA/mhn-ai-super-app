@@ -1,18 +1,703 @@
+import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#080d1b" />
-    <meta
-      name="description"
-      content="MHN AI Super App - AI-powered education search and learning platform."
-    />
-    <title>MHN AI Super App</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
-</html>
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
+const GEMINI_URL =
+  "https://generativelanguage.googleapis.com/v1beta/interactions";
+
+const MAX_ATTEMPTS = 3;
+const MAX_GENERATION_ROUNDS = 2;
+const REQUEST_TIMEOUT = 45000;
+
+const ALLOWED_BOARDS = [
+  "CBSE",
+  "Maharashtra State Board",
+  "General",
+];
+
+const ALLOWED_DIFFICULTIES = [
+  "Easy",
+  "Medium",
+  "Hard",
+];
+
+function jsonResponse(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+    },
+  });
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Extract text from Gemini Interactions API responses.
+function extractText(data: any): string {
+  if (
+    typeof data?.output_text === "string" &&
+    data.output_text.trim()
+  ) {
+    return data.output_text.trim();
+  }
+
+  if (
+    typeof data?.text === "string" &&
+    data.text.trim()
+  ) {
+    return data.text.trim();
+  }
+
+  if (Array.isArray(data?.steps)) {
+    const text = data.steps
+      .filter((step: any) => step?.type === "model_output")
+      .flatMap((step: any) =>
+        Array.isArray(step?.content) ? step.content : []
+      )
+      .filter((item: any) => item?.type === "text")
+      .map((item: any) => item.text || "")
+      .join("\n")
+      .trim();
+
+    if (text) return text;
+  }
+
+  if (Array.isArray(data?.output)) {
+    const text = data.output
+      .flatMap((item: any) => item?.content || [])
+      .filter((item: any) => item?.type === "text")
+      .map((item: any) => item.text || "")
+      .join("\n")
+      .trim();
+
+    if (text) return text;
+  }
+
+  const candidateText = data?.candidates
+    ?.flatMap((candidate: any) =>
+      candidate?.content?.parts || []
+    )
+    ?.map((part: any) => part?.text || "")
+    ?.join("\n")
+    ?.trim();
+
+  if (candidateText) return candidateText;
+
+  console.error(
+    "Gemini response structure:",
+    JSON.stringify({
+      status: data?.status,
+      keys: Object.keys(data || {}),
+      stepTypes: data?.steps?.map((step: any) => step?.type),
+    }),
+  );
+
+  return "";
+}
+
+// Parse a JSON object returned by Gemini.
+function parseJsonObject(text: string): any {
+  const cleaned = text
+    .replace(/```json/gi, "")
+    .replace(/```/g, "")
+    .trim();
+
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error("AI returned invalid JSON.");
+  }
+
+  try {
+    return JSON.parse(cleaned.substring(start, end + 1));
+  } catch {
+    throw new Error("AI returned incorrectly formatted JSON.");
+  }
+}
+
+// Parse AI-generated questions.
+function parseQuestions(text: string) {
+  const parsed = parseJsonObject(text);
+
+  if (!Array.isArray(parsed.questions)) {
+    throw new Error("Questions array is missing.");
+  }
+
+  return parsed.questions;
+}
+
+// Validate the structure of generated questions.
+function validateQuestions(questions: any[], count: number) {
+  if (questions.length !== count) {
+    throw new Error(
+      `Expected ${count} questions but received ${questions.length}.`,
+    );
+  }
+
+  return questions.map((q: any, index: number) => {
+    if (
+      typeof q?.question !== "string" ||
+      !q.question.trim() ||
+      !Array.isArray(q.options) ||
+      q.options.length !== 4 ||
+      !Number.isInteger(q.correctAnswer) ||
+      q.correctAnswer < 0 ||
+      q.correctAnswer > 3 ||
+      typeof q.explanation !== "string" ||
+      !q.explanation.trim()
+    ) {
+      throw new Error(
+        `Invalid question format at question ${index + 1}.`,
+      );
+    }
+
+    if (
+      q.options.some(
+        (option: unknown) =>
+          typeof option !== "string" || !option.trim(),
+      )
+    ) {
+      throw new Error(
+        `Invalid options at question ${index + 1}.`,
+      );
+    }
+
+    const options = q.options.map((option: string) => option.trim());
+
+    if (new Set(options.map((option: string) =>
+      option.toLowerCase()
+    )).size !== 4) {
+      throw new Error(
+        `Duplicate answer options at question ${index + 1}.`,
+      );
+    }
+
+    return {
+      question: q.question.trim(),
+      options,
+      correctAnswer: q.correctAnswer,
+      explanation: q.explanation.trim(),
+    };
+  });
+}
+
+function isRetryableStatus(status: number): boolean {
+  return [408, 429, 500, 502, 503, 504].includes(status);
+}
+
+// Generate a response with automatic retries.
+async function generateGeminiResponse(prompt: string): Promise<string> {
+  if (!GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY is not configured.");
+  }
+
+  let lastError = "Gemini service is temporarily unavailable.";
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    console.log(
+      `Gemini generation attempt ${attempt}/${MAX_ATTEMPTS}`,
+    );
+
+    const controller = new AbortController();
+    const timeout = setTimeout(
+      () => controller.abort(),
+      REQUEST_TIMEOUT,
+    );
+
+    let response: Response;
+
+    try {
+      response = await fetch(GEMINI_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": GEMINI_API_KEY,
+        },
+        body: JSON.stringify({
+          model: GEMINI_MODEL,
+          input: prompt,
+        }),
+        signal: controller.signal,
+      });
+    } catch (error) {
+      lastError = error instanceof Error
+        ? error.message
+        : "Gemini network request failed.";
+
+      console.error(
+        `Gemini request failed on attempt ${attempt}:`,
+        lastError,
+      );
+
+      if (attempt === MAX_ATTEMPTS) break;
+
+      await sleep(1500 * Math.pow(2, attempt - 1));
+      continue;
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (!response.ok) {
+      const errorText = await response.text();
+
+      console.error(
+        `Gemini API error (${response.status}):`,
+        errorText,
+      );
+
+      lastError = `Gemini API returned HTTP ${response.status}.`;
+
+      if (!isRetryableStatus(response.status)) {
+        throw new Error(lastError);
+      }
+
+      if (attempt === MAX_ATTEMPTS) break;
+
+      const retryAfter = Number(
+        response.headers.get("Retry-After"),
+      );
+
+      const waitTime =
+        Number.isFinite(retryAfter) && retryAfter > 0
+          ? Math.min(retryAfter * 1000, 15000)
+          : 1500 * Math.pow(2, attempt - 1);
+
+      await sleep(waitTime);
+      continue;
+    }
+
+    let aiData: any;
+
+    try {
+      aiData = await response.json();
+    } catch {
+      lastError = "Gemini returned invalid JSON.";
+      if (attempt === MAX_ATTEMPTS) break;
+
+      await sleep(1500 * Math.pow(2, attempt - 1));
+      continue;
+    }
+
+    const aiText = extractText(aiData);
+
+    if (!aiText) {
+      lastError = "Gemini returned an empty response.";
+      if (attempt === MAX_ATTEMPTS) break;
+
+      await sleep(1500 * Math.pow(2, attempt - 1));
+      continue;
+    }
+
+    return aiText;
+  }
+
+  throw new Error(
+    `AI service is temporarily busy after ${MAX_ATTEMPTS} attempts. Please try again shortly. (${lastError})`,
+  );
+}
+
+// Ask Gemini to independently audit each question, solve it from scratch,
+// and identify the correct option among the four supplied options.
+async function verifyQuestions(questions: any[]): Promise<any[]> {
+  const auditPrompt = `
+You are an independent academic examiner checking an MCQ answer key.
+
+Solve EVERY question from scratch. Do not trust the supplied correctAnswer
+or explanation. Check the mathematics, facts, units, signs, domains and
+all calculations independently.
+
+For each question:
+1. Solve it independently.
+2. Compare your result with all four options.
+3. If exactly one option matches, return its zero-based index.
+4. Classify EACH of the four options independently as true or false.
+5. If exactly one option is true, set valid=true; otherwise set valid=false.
+6. correctAnswer must be the zero-based index of the only true option.
+7. Write a short, correct explanation that directly supports the selected option.
+8. Do not force an answer to match the supplied answer key.
+
+Return valid JSON only in this exact structure:
+{
+  "results": [
+    {
+      "valid": true,
+      "optionCorrectness": [false, true, false, false],
+      "correctAnswer": 1,
+      "explanation": "Short independently checked explanation."
+    }
+  ]
+}
+
+There must be exactly ${questions.length} results, in the same order.
+
+QUESTIONS TO AUDIT:
+${JSON.stringify(questions)}
+`;
+
+  const auditText = await generateGeminiResponse(auditPrompt);
+  const parsed = parseJsonObject(auditText);
+
+  if (
+    !Array.isArray(parsed.results) ||
+    parsed.results.length !== questions.length
+  ) {
+    throw new Error("The answer verification response was incomplete.");
+  }
+
+  return parsed.results.map((result: any, index: number) => {
+    const correctness = result?.optionCorrectness;
+    const trueIndexes = Array.isArray(correctness)
+      ? correctness.reduce((indexes: number[], value: any, optionIndex: number) => {
+          if (value === true) indexes.push(optionIndex);
+          return indexes;
+        }, [])
+      : [];
+
+    if (
+      result?.valid !== true ||
+      !Array.isArray(correctness) ||
+      correctness.length !== 4 ||
+      !correctness.every((value: any) => typeof value === "boolean") ||
+      trueIndexes.length !== 1 ||
+      !Number.isInteger(result?.correctAnswer) ||
+      result.correctAnswer < 0 ||
+      result.correctAnswer > 3 ||
+      trueIndexes[0] !== result.correctAnswer ||
+      typeof result?.explanation !== "string" ||
+      !result.explanation.trim()
+    ) {
+      throw new Error(
+        `Question ${index + 1} did not pass answer verification. Please generate the test again.`,
+      );
+    }
+
+    return {
+      correctAnswer: result.correctAnswer,
+      explanation: result.explanation.trim(),
+    };
+  });
+}
+
+// Generate, independently audit, and correct the answer key.
+// If an audit cannot confirm every question, regenerate instead of returning
+// a test whose answer key has not passed the audit.
+async function generateVerifiedQuestions(
+  prompt: string,
+  count: number,
+) {
+  let lastError = "Questions could not pass answer verification.";
+
+  for (
+    let round = 1;
+    round <= MAX_GENERATION_ROUNDS;
+    round++
+  ) {
+    try {
+      console.log(
+        `Practice test generation round ${round}/${MAX_GENERATION_ROUNDS}`,
+      );
+
+      const aiText = await generateGeminiResponse(prompt);
+      const parsedQuestions = parseQuestions(aiText);
+      const questions = validateQuestions(parsedQuestions, count);
+
+      console.log("Starting independent answer-key audit.");
+      const verified = await verifyQuestions(questions);
+
+      const correctedQuestions = questions.map(
+        (question: any, index: number) => ({
+          ...question,
+          correctAnswer: verified[index].correctAnswer,
+          explanation: verified[index].explanation,
+        }),
+      );
+
+      const correctedCount = correctedQuestions.filter(
+        (question: any, index: number) =>
+          question.correctAnswer !== questions[index].correctAnswer,
+      ).length;
+
+      console.log(
+        `Answer audit passed. Corrected answer keys: ${correctedCount}.`,
+      );
+
+      return correctedQuestions;
+    } catch (error) {
+      lastError = error instanceof Error
+        ? error.message
+        : "Answer verification failed.";
+
+      console.error(
+        `Generation/audit round ${round} failed:`,
+        lastError,
+      );
+
+      if (round === MAX_GENERATION_ROUNDS) break;
+    }
+  }
+
+  throw new Error(
+    `The generated test could not pass answer verification. ${lastError}`,
+  );
+}
+
+serve(async (req) => {
+  // CORS preflight.
+  if (req.method === "OPTIONS") {
+    return new Response("ok", {
+      headers: corsHeaders,
+    });
+  }
+
+  if (req.method !== "POST") {
+    return jsonResponse(
+      {
+        success: false,
+        error: "Only POST requests are allowed.",
+      },
+      405,
+    );
+  }
+
+  try {
+    // Check API key.
+    if (!GEMINI_API_KEY) {
+      return jsonResponse(
+        {
+          success: false,
+          error: "GEMINI_API_KEY is not configured.",
+        },
+        500,
+      );
+    }
+
+    // Read request body.
+    let body: any;
+
+    try {
+      body = await req.json();
+    } catch {
+      return jsonResponse(
+        {
+          success: false,
+          error: "Invalid JSON request body.",
+        },
+        400,
+      );
+    }
+
+    const {
+      board = "CBSE",
+      className = "Class 10",
+      subject = "Mathematics",
+      difficulty = "Medium",
+      count = 10,
+      language = "English",
+    } = body ?? {};
+
+    if (
+      typeof board !== "string" ||
+      !ALLOWED_BOARDS.includes(board)
+    ) {
+      return jsonResponse(
+        {
+          success: false,
+          error: "Invalid education board.",
+        },
+        400,
+      );
+    }
+
+    if (
+      typeof difficulty !== "string" ||
+      !ALLOWED_DIFFICULTIES.includes(difficulty)
+    ) {
+      return jsonResponse(
+        {
+          success: false,
+          error: "Invalid difficulty level.",
+        },
+        400,
+      );
+    }
+
+    if (
+      typeof count !== "number" ||
+      !Number.isInteger(count) ||
+      count < 1 ||
+      count > 30
+    ) {
+      return jsonResponse(
+        {
+          success: false,
+          error: "Question count must be between 1 and 30.",
+        },
+        400,
+      );
+    }
+
+    if (
+      typeof className !== "string" ||
+      typeof subject !== "string" ||
+      typeof language !== "string" ||
+      !className.trim() ||
+      !subject.trim() ||
+      !language.trim() ||
+      className.length > 50 ||
+      subject.length > 100 ||
+      language.length > 30
+    ) {
+      return jsonResponse(
+        {
+          success: false,
+          error: "Invalid class, subject, or language.",
+        },
+        400,
+      );
+    }
+
+    const boardInstructions =
+      board === "Maharashtra State Board"
+        ? "Follow the Maharashtra State Board Balbharati syllabus and terminology."
+        : board === "CBSE"
+        ? "Follow the CBSE and NCERT syllabus and terminology."
+        : "Follow standard school-level academic concepts.";
+
+    const prompt = `
+You are an expert school examination question paper setter for MHN AI Super App.
+
+Create exactly ${count} original multiple-choice questions.
+
+EDUCATION DETAILS:
+Board: ${board}
+Class: ${className}
+Subject: ${subject}
+Difficulty: ${difficulty}
+Language: ${language}
+
+SYLLABUS INSTRUCTIONS:
+${boardInstructions}
+
+QUESTION REQUIREMENTS:
+1. Questions must be appropriate for the specified class and subject.
+2. Match the requested difficulty.
+3. Every question must have exactly four distinct options.
+4. Exactly one option must be correct.
+5. correctAnswer must be a zero-based integer from 0 to 3.
+6. Solve every question fully before selecting correctAnswer.
+7. Independently recheck every calculation, formula, sign, unit and final result.
+8. The correct option text must exactly represent the result of your solution.
+9. The explanation must show reasoning that leads to the selected option.
+10. Do not create questions if you are uncertain of the answer.
+11. Avoid ambiguous wording and duplicate questions.
+12. Use accurate formulas, facts and calculations.
+13. Write everything in ${language}.
+14. Return valid JSON only.
+15. Do not include Markdown or additional text.
+16. Do not add comments outside the JSON.
+
+Before returning, perform a final consistency check:
+- Solve each question again.
+- Confirm the correctAnswer index points to the correct option.
+- Confirm the explanation agrees with that option.
+- Confirm there is exactly one correct option.
+
+REQUIRED JSON STRUCTURE:
+{
+  "questions": [
+    {
+      "question": "Question text",
+      "options": [
+        "Option A",
+        "Option B",
+        "Option C",
+        "Option D"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Step-by-step explanation of the correct answer."
+    }
+  ]
+}
+
+Return exactly ${count} questions.
+`;
+
+    console.log(
+      "Generating MHN Practice Test:",
+      JSON.stringify({
+        board,
+        className,
+        subject,
+        difficulty,
+        count,
+        language,
+        model: GEMINI_MODEL,
+      }),
+    );
+
+    const questions = await generateVerifiedQuestions(
+      prompt,
+      count,
+    );
+
+    console.log(
+      `Successfully generated and audited ${questions.length} questions.`,
+    );
+
+    // Keep the response structure expected by the existing React app.
+    return jsonResponse({
+      success: true,
+      board,
+      className,
+      subject,
+      difficulty,
+      language,
+      totalQuestions: questions.length,
+      singleCorrectAnswerVerified: true,
+      questions,
+    });
+  } catch (error) {
+    console.error("Practice test error:", error);
+
+    const message = error instanceof Error
+      ? error.message
+      : "Something went wrong.";
+
+    const temporaryFailure =
+      message.includes("temporarily") ||
+      message.includes("HTTP 408") ||
+      message.includes("HTTP 429") ||
+      message.includes("HTTP 500") ||
+      message.includes("HTTP 502") ||
+      message.includes("HTTP 503") ||
+      message.includes("HTTP 504") ||
+      message.includes("aborted");
+
+    const verificationFailure =
+      message.includes("answer verification") ||
+      message.includes("pass answer verification");
+
+    return jsonResponse(
+      {
+        success: false,
+        error: verificationFailure
+          ? "The AI could not verify every answer reliably. Please generate the practice test again."
+          : temporaryFailure
+          ? "Gemini AI is temporarily busy. Please try again shortly."
+          : message,
+      },
+      temporaryFailure ? 503 : verificationFailure ? 422 : 500,
+    );
+  }
+});
