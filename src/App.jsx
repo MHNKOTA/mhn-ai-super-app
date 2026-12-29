@@ -1240,6 +1240,12 @@ Important:
         );
       }
 
+      if (data.singleCorrectAnswerVerified !== true) {
+        throw new Error(
+          "The test did not pass the single-correct-answer verification. Please generate it again."
+        );
+      }
+
       if (
         !Array.isArray(data.questions) ||
         data.questions.length !== Number(testCount)
