@@ -526,6 +526,9 @@ export default function App() {
   // AUTHENTICATION
   const [session, setSession] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminAnalytics, setAdminAnalytics] = useState([]);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -655,6 +658,7 @@ export default function App() {
     { name: "Practice Tests", icon: ClipboardList },
     { name: "Digital Library", icon: Library },
     { name: "Admin Upload", icon: Upload },
+    { name: "Admin Analytics", icon: ClipboardList },
     { name: "MHN Ecosystem", icon: Globe }
   ];
 
@@ -1297,6 +1301,65 @@ Important:
     }
   }
 
+  // LOAD ADMIN ANALYTICS (RLS restricts this query to MHN admins and own student rows)
+  async function loadAdminAnalytics() {
+    if (!session?.user?.id || !isAdmin) return;
+    setAnalyticsLoading(true);
+    setAnalyticsError("");
+    try {
+      const { data, error } = await supabase
+        .from("mhn_practice_test_results")
+        .select("id,user_id,board,class_name,stream,subject,total_questions,correct_answers,percentage,duration_seconds,created_at")
+        .order("created_at", { ascending: false })
+        .limit(5000);
+      if (error) throw error;
+      setAdminAnalytics(data || []);
+    } catch (error) {
+      setAnalyticsError(error?.message || "Could not load analytics.");
+      setAdminAnalytics([]);
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isAdmin && (active === "Admin Analytics" || active === "Home")) {
+      loadAdminAnalytics();
+    }
+  }, [isAdmin, active, session?.user?.id]);
+
+  function exportAdminAnalyticsCSV() {
+    if (!adminAnalytics.length) return;
+    const columns = ["created_at", "user_id", "board", "class_name", "stream", "subject", "total_questions", "correct_answers", "percentage", "duration_seconds"];
+    const escapeCSV = value => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const csv = [columns.join(","), ...adminAnalytics.map(row => columns.map(key => escapeCSV(row[key])).join(","))].join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "MHN-student-test-analytics.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function getAnalyticsSummary(rows) {
+    const students = new Set(rows.map(row => row.user_id).filter(Boolean));
+    const now = Date.now();
+    const activeStudents = new Set(rows.filter(row => now - new Date(row.created_at).getTime() <= 30 * 86400000).map(row => row.user_id));
+    const average = rows.length ? rows.reduce((sum, row) => sum + (Number(row.percentage) || 0), 0) / rows.length : 0;
+    const groupBy = key => {
+      const groups = {};
+      rows.forEach(row => {
+        const name = row[key] || "Not specified";
+        if (!groups[name]) groups[name] = { count: 0, total: 0 };
+        groups[name].count += 1;
+        groups[name].total += Number(row.percentage) || 0;
+      });
+      return Object.entries(groups).map(([name, value]) => ({ name, count: value.count, average: value.total / value.count })).sort((a, b) => b.count - a.count);
+    };
+    return { students: students.size, activeStudents: activeStudents.size, tests: rows.length, average, classes: groupBy("class_name"), subjects: groupBy("subject") };
+  }
+
   // SAVE A COMPLETED TEST FOR THE SIGNED-IN STUDENT
   async function savePracticeTestResult(durationSeconds = testDurationSeconds) {
     if (!session?.user?.id) {
@@ -1511,7 +1574,7 @@ Important:
         {navigation.map(item => {
           const Icon = item.icon;
 
-          if (item.name === "Admin Upload" && !isAdmin) return null;
+          if ((item.name === "Admin Upload" || item.name === "Admin Analytics") && !isAdmin) return null;
 
           return (
             <div
@@ -1855,6 +1918,35 @@ Important:
                 Explore Digital Library <ArrowRight size={16} />
               </button>
             </section>
+
+            {isAdmin && (
+              <section style={{ marginTop: 28 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                  <h2 style={styles.heading}>MHN Performance Overview</h2>
+                  <button style={styles.button} onClick={() => goTo("Admin Analytics")}>Open Admin Analytics <ArrowRight size={15} /></button>
+                </div>
+                {analyticsLoading ? <div style={styles.panel}>Loading student performance data...</div> : analyticsError ? <div style={styles.panel}>Analytics error: {analyticsError}</div> : (
+                  <div style={{ ...styles.grid, marginTop: 14 }}>
+                    {[{ label: "Students with test records", value: getAnalyticsSummary(adminAnalytics).students }, { label: "Tests attempted", value: adminAnalytics.length }, { label: "Average score", value: `${getAnalyticsSummary(adminAnalytics).average.toFixed(1)}%` }, { label: "Active in last 30 days", value: getAnalyticsSummary(adminAnalytics).activeStudents }].map(card => (
+                      <div key={card.label} style={styles.panel}><div style={{ color: "#68748b", fontSize: 13 }}>{card.label}</div><div style={{ fontSize: 28, fontWeight: 800, marginTop: 8, color: "#2448b9" }}>{card.value}</div></div>
+                    ))}
+                  </div>
+                )}
+                {!analyticsLoading && !analyticsError && adminAnalytics.length > 0 && (
+                  <div style={{ ...styles.grid, marginTop: 14 }}>
+                    {[{ title: "Class performance", items: getAnalyticsSummary(adminAnalytics).classes }, { title: "Subject performance", items: getAnalyticsSummary(adminAnalytics).subjects }].map(group => (
+                      <div key={group.title} style={styles.panel}>
+                        <h3 style={{ marginTop: 0 }}>{group.title}</h3>
+                        {group.items.slice(0, 5).map(item => <div key={item.name} style={{ margin: "12px 0" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, gap: 8 }}><span>{item.name}</span><strong>{item.average.toFixed(0)}%</strong></div>
+                          <div style={{ height: 9, background: "#e8edf7", borderRadius: 20, marginTop: 5, overflow: "hidden" }}><div style={{ height: "100%", width: `${Math.max(0, Math.min(100, item.average))}%`, background: "#315efb" }} /></div>
+                        </div>)}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
 
             <section style={{ marginTop: 30 }}>
               <h2 style={styles.heading}>AI Learning Search</h2>
@@ -3108,6 +3200,26 @@ Important:
           </section>
         )}
 
+        {/* ADMIN ANALYTICS */}
+        {active === "Admin Analytics" && (
+          <section>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
+              <div><h1 style={styles.heading}>MHN Admin Analytics Dashboard</h1><p style={{ color: "#68748b" }}>Student practice-test performance and progress overview.</p></div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button style={styles.button} onClick={loadAdminAnalytics}>Refresh</button><button style={styles.button} onClick={exportAdminAnalyticsCSV} disabled={!adminAnalytics.length}>Export CSV</button></div>
+            </div>
+            {!session && renderLoginForm({ heading: "Admin Login", allowSignUp: false, allowPasswordReset: false })}
+            {session && !isAdmin && <div style={styles.panel}>This account does not have MHN administrator permission.</div>}
+            {session && isAdmin && (analyticsLoading ? <div style={styles.panel}>Loading analytics...</div> : analyticsError ? <div style={styles.panel}>Unable to load analytics: {analyticsError}</div> : (() => {
+              const summary = getAnalyticsSummary(adminAnalytics);
+              const BarGroup = ({ title, items }) => <div style={{ ...styles.panel, marginTop: 18 }}><h2 style={{ fontSize: 18 }}>{title}</h2>{items.length ? items.slice(0, 12).map(item => <div key={item.name} style={{ margin: "16px 0" }}><div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13, marginBottom: 6 }}><strong>{item.name}</strong><span>{item.average.toFixed(1)}% avg · {item.count} tests</span></div><div style={{ height: 12, background: "#e8edf7", borderRadius: 20, overflow: "hidden" }}><div style={{ height: "100%", width: `${Math.max(0, Math.min(100, item.average))}%`, background: "linear-gradient(90deg,#315efb,#23b6a8)", borderRadius: 20 }} /></div></div>) : <p style={{ color: "#68748b" }}>No test data available yet.</p>}</div>;
+              return <><div style={styles.grid}>{[{ label: "Unique students", value: summary.students }, { label: "Tests attempted", value: summary.tests }, { label: "Average score", value: `${summary.average.toFixed(1)}%` }, { label: "Active students · 30 days", value: summary.activeStudents }].map(card => <div key={card.label} style={styles.panel}><div style={{ color: "#68748b", fontSize: 13 }}>{card.label}</div><div style={{ fontSize: 30, fontWeight: 800, marginTop: 8, color: "#2448b9" }}>{card.value}</div></div>)}</div>
+                <div style={{ ...styles.grid, marginTop: 18 }}><BarGroup title="Class-wise average performance" items={summary.classes} /><BarGroup title="Subject-wise average performance" items={summary.subjects} /></div>
+                <div style={{ ...styles.panel, marginTop: 18, overflowX: "auto" }}><h2 style={{ fontSize: 18 }}>Recent student test results</h2>{adminAnalytics.length ? <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}><thead><tr>{["Date", "Student reference", "Class", "Subject", "Score", "Percentage"].map(label => <th key={label} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #dce2ed" }}>{label}</th>)}</tr></thead><tbody>{adminAnalytics.slice(0, 100).map(row => <tr key={row.id}>{[new Date(row.created_at).toLocaleString(), row.user_id ? row.user_id.slice(0, 8) + "…" : "—", row.class_name || "—", row.subject || "—", `${row.correct_answers ?? 0}/${row.total_questions ?? 0}`, `${Number(row.percentage || 0).toFixed(1)}%`].map((value, index) => <td key={index} style={{ padding: 10, borderBottom: "1px solid #edf0f5" }}>{value}</td>)}</tr>)}</tbody></table> : <p style={{ color: "#68748b" }}>No student test results have been saved yet.</p>}</div>
+                </>;
+            })())}
+          </section>
+        )}
+
         {/* ADMIN UPLOAD */}
         {active === "Admin Upload" && (
           <section>
@@ -3201,6 +3313,7 @@ Important:
           active !== "Equation Solver" &&
           active !== "Digital Library" &&
           active !== "Admin Upload" &&
+          active !== "Admin Analytics" &&
           active !== "AI Tutor" &&
           active !== "AI Search" &&
           active !== "Practice Tests" && (
