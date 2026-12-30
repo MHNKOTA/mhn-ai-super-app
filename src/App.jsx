@@ -734,8 +734,52 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         }
         const answer = data?.answer || data?.response || data?.message;
         if (!answer) { const detail = data?.error || data?.details || data?.message || "The AI returned empty content."; throw new Error("Part " + part + " returned no usable content: " + String(detail).slice(0, 700)); }
-        const textAnswer = String(answer).trim();
-        if (part === 1) {
+        let textAnswer = String(answer).trim();
+        if (isLinearEquationsChapter && part === 1) {
+          const lines = textAnswer.split("\n");
+          const first = (lines[0] || "").trim();
+          if (first.startsWith("TITLE:")) generatedTitle = first.slice(6).trim() || generatedTitle;
+
+          // Replace the AI-created roadmap with the approved roadmap so it cannot
+          // silently move topics between parts.
+          let body = lines.slice(first.startsWith("TITLE:") ? 1 : 0).join("\n").trim();
+          const roadmapIndex = body.search(/Contents\s+Roadmap/i);
+          if (roadmapIndex >= 0) {
+            const tail = body.slice(roadmapIndex);
+            const markers = [...tail.matchAll(/^\s*Part\s+1\s*:/gim)];
+            if (markers.length > 1) body = tail.slice(markers[1].index).trim();
+            else body = body.slice(0, roadmapIndex).trim();
+          }
+          body = body.replace(/^\s*Part\s+1\s*(?:of\s*4)?\s*:?\s*/i, "").trim();
+
+          // If the model omits simultaneous equations or elimination, request a
+          // focused supplement rather than accepting an incomplete Part 1.
+          const hasSimultaneous = /simultaneous linear equations|simultaneous equations/i.test(body);
+          const hasElimination = /elimination method|elimination by equating coefficients|equating coefficients/i.test(body);
+          if (!hasSimultaneous || !hasElimination) {
+            const supplementPrompt = [
+              "Write the missing textbook lesson for Maharashtra State Board Class 10 Mathematics 1, Chapter Linear Equations in Two Variables.",
+              "Explain simultaneous linear equations, common solutions, and the elimination method by equating coefficients.",
+              "Teach step by step with THREE fully worked examples of varied difficulty. In every example show coefficient equalisation, addition/subtraction, solving, and verification in BOTH original equations.",
+              "State correctly: in ax+by+c=0, a and b are not both zero; either may individually be zero. Use clear Markdown and no roadmap or introduction.",
+              "Return only these missing lessons."
+            ].join("\n");
+            const supplement = await supabase.functions.invoke("mhn-ai-tutor", {
+              body: { question: supplementPrompt, board, className, subject, language }
+            });
+            if (supplement.error) throw new Error("Part 1 is incomplete: the AI omitted simultaneous equations or elimination, and the focused repair request failed. " + supplement.error.message);
+            const supplementText = supplement.data?.answer || supplement.data?.response || supplement.data?.message;
+            if (!supplementText) throw new Error("Part 1 is incomplete: the AI omitted simultaneous equations or elimination and returned no repair content.");
+            body += "\n\n## 2. Simultaneous Linear Equations and Common Solutions\n\n" + String(supplementText).trim();
+          }
+          if (!/simultaneous linear equations|simultaneous equations/i.test(body) ||
+              !/elimination method|elimination by equating coefficients|equating coefficients/i.test(body)) {
+            throw new Error("Part 1 was not accepted: required lessons on simultaneous equations and elimination are still missing. Generate Part 1 again; incomplete sections will not be marked complete.");
+          }
+          const correctedCondition = "\n\n**Important coefficient condition:** In ax + by + c = 0, a, b and c are real constants, and a and b are **not both zero**. Either a or b may individually be zero. Equivalently, a² + b² ≠ 0.\n";
+          body = body.replace(/(?:a\s*≠\s*0\s*and\s*b\s*≠\s*0|a\s*and\s*b\s*(?:are|required to be)\s*non.?zero)/gi, "a and b are not both zero");
+          generatedParts.push("## Part 1 of 4\n\n" + fixedChapterRoadmap + correctedCondition + "\n" + body);
+        } else if (part === 1) {
           const lines = textAnswer.split("\n");
           const first = (lines[0] || "").trim();
           if (first.startsWith("TITLE:")) {
