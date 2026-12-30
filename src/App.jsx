@@ -2554,7 +2554,7 @@ Important:
                 <>
                   {portal.role === "student" && <p style={{ color: "#16834a", fontSize: 13 }}>Student access is available with your existing MHN account.</p>}
                   {portal.role === "teacher" && <TeacherPracticalHub session={session} isAdmin={isAdmin} styles={styles} />}
-                  {portal.role !== "teacher" && <AIContentEngine session={session} isAdmin={isAdmin} portal={portal.role} styles={styles} />}
+                  <AIContentEngine session={session} isAdmin={isAdmin} portal={portal.role} styles={styles} />
                   <div style={{ ...styles.grid, marginTop: 18 }}>
                     {(moduleGroups[portal.name] || []).map(([name, detail, destination]) => (
                       <div key={name} style={{ ...styles.panel, border: "1px solid #e5eaf2", boxShadow: "none" }}>
