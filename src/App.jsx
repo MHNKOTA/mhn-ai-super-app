@@ -606,7 +606,7 @@ function ScientificCalculator({ styles, onInsert }) {
     ["7", "8", "9", "/"],
     ["4", "5", "6", "*"],
     ["1", "2", "3", "-"],
-    ["0", ".", "DEL", "+"]
+    ["SPACE", "0", "DEL", "+"]
   ];
 
   return (
@@ -622,7 +622,7 @@ function ScientificCalculator({ styles, onInsert }) {
       <input aria-label="Calculator expression" style={{ ...styles.input, marginTop: 14, marginBottom: 8, fontSize: 18 }} value={expression} onChange={event => { setExpression(event.target.value); setError(""); }} placeholder="Example: sin(30)+sqrt(25)" />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 7 }}>
         {keys.flat().map(key => (
-          <button key={key} type="button" onClick={() => key === "DEL" ? setExpression(current => current.slice(0, -1)) : append(key)} style={{ ...styles.button, justifyContent: "center", padding: "11px 5px", background: ["DEL", "/", "*", "-", "+"].includes(key) ? "#eaf0ff" : "#f3f6fb", color: "#20345e", border: "1px solid #dce5f2" }}>{key}</button>
+          <button key={key} type="button" onClick={() => key === "DEL" ? setExpression(current => current.slice(0, -1)) : key === "SPACE" ? append(" ") : append(key)} style={{ ...styles.button, justifyContent: "center", padding: "11px 5px", background: ["SPACE", "DEL", "/", "*", "-", "+"].includes(key) ? "#eaf0ff" : "#f3f6fb", color: "#20345e", border: "1px solid #dce5f2" }}>{key === "SPACE" ? "Space" : key}</button>
         ))}
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
