@@ -520,6 +520,9 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [previewMode, setPreviewMode] = useState(false);
+  const [qualityLoading, setQualityLoading] = useState(false);
+  const [qualityReport, setQualityReport] = useState("");
 
   const portalTypes = {
     student: ["Chapter Notes", "Important Questions", "Revision Notes", "Practice Worksheet", "Concept Explanation"],
@@ -682,8 +685,51 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           <h3>Review generated draft</h3>
           <label>Resource title</label>
           <input style={styles.input} value={title} onChange={e => setTitle(e.target.value)} />
-          <label>Generated content (editable)</label>
-          <textarea style={{ ...styles.input, minHeight: 320, fontFamily: "Arial,sans-serif" }} value={content} onChange={e => setContent(e.target.value)} />
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
+            <button type="button" style={{ ...styles.button, background: previewMode ? "#315efb" : "#64748b" }} onClick={() => setPreviewMode(false)}>Edit</button>
+            <button type="button" style={{ ...styles.button, background: previewMode ? "#64748b" : "#315efb" }} onClick={() => setPreviewMode(true)}>Preview</button>
+            <button type="button" style={{ ...styles.button, background: "#0f766e" }} disabled={qualityLoading || !content.trim()} onClick={async () => {
+              setQualityLoading(true); setQualityReport(""); setError("");
+              try {
+                const reviewPrompt = [
+                  "Review the following educational resource as an editorial quality assistant.",
+                  "Check factual consistency, topic relevance, clarity, completeness, age/level suitability, and formatting.",
+                  "Identify specific corrections and missing sections. Do not claim that the content is officially syllabus-certified.",
+                  "Return a concise report with: Overall review, Strengths, Issues to verify, Suggested improvements.",
+                  "This is an advisory review, not a guarantee of correctness.",
+                  "Portal: " + targetPortal, "Board: " + board, "Class/level: " + className,
+                  "Subject: " + subject, "Resource type: " + resourceType, "Topic: " + topic,
+                  "Title: " + title, "Content:\n" + content
+                ].join("\n");
+                const { data, error: reviewError } = await supabase.functions.invoke("mhn-ai-tutor", {
+                  body: { question: reviewPrompt, board, className, subject, language }
+                });
+                if (reviewError) throw new Error(reviewError.message || "Quality review failed.");
+                const report = data?.answer || data?.response || data?.message;
+                if (!report) throw new Error(data?.error || "The AI returned an empty review.");
+                setQualityReport(String(report));
+              } catch (err) {
+                setError(err.message || "Unable to review this resource.");
+              } finally { setQualityLoading(false); }
+            }}>{qualityLoading ? "Checking..." : "AI Quality Check"}</button>
+          </div>
+          {previewMode ? (
+            <div className="tutor-answer" style={{ border: "1px solid #e5eaf2", borderRadius: 10, padding: 16, minHeight: 220 }}>
+              <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{content}</ReactMarkdown>
+            </div>
+          ) : (
+            <>
+              <label>Generated content (editable)</label>
+              <textarea style={{ ...styles.input, minHeight: 320, fontFamily: "Arial,sans-serif" }} value={content} onChange={e => { setContent(e.target.value); setQualityReport(""); }} />
+            </>
+          )}
+          {qualityReport && (
+            <div style={{ marginTop: 14, padding: 14, border: "1px solid #cbd5e1", borderRadius: 10 }}>
+              <strong>AI quality review (advisory)</strong>
+              <div className="tutor-answer"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{qualityReport}</ReactMarkdown></div>
+            </div>
+          )}
+          <p style={{ color: "#68748b", fontSize: 12 }}>AI checks can miss errors. Admin should verify facts, calculations and syllabus alignment before publishing.</p>
           <button style={styles.button} onClick={saveDraft} disabled={saving || !title.trim() || !content.trim()}>{saving ? "Saving..." : "Save as Draft"}</button>
         </div>
       )}
