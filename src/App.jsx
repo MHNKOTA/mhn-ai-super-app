@@ -537,10 +537,21 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     "Science and Technology Part 1",
     "Science and Technology Part 2"
   ];
+  const contentSubjectOptions =
+    board === "Maharashtra State Board" &&
+    (className === "Class 9" || className === "Class 10")
+      ? maharashtraContentSubjects
+      : subjects;
 
   useEffect(() => {
     if (!allowedTypes.includes(resourceType)) setResourceType(allowedTypes[0]);
   }, [targetPortal]);
+
+  useEffect(() => {
+    if (!contentSubjectOptions.includes(subject)) {
+      setSubject(contentSubjectOptions[0] || "Mathematics");
+    }
+  }, [board, className]);
 
   async function loadResources() {
     if (!session?.user?.id) return;
@@ -650,7 +661,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             </select>
             <label>Subject / area</label>
             <select style={styles.input} value={subject} onChange={e => setSubject(e.target.value)}>
-              {[...(board === "Maharashtra State Board" && (className === "Class 9" || className === "Class 10") ? maharashtraContentSubjects : subjects), "B.Ed.", "M.Ed.", "Teaching Methodology", "Parent Education", "School Management", "Accounting", "Tally and GST", "Computer Skills", "Digital Marketing", "Business Management"].map(value => <option key={value}>{value}</option>)}
+              {[...contentSubjectOptions, "B.Ed.", "M.Ed.", "Teaching Methodology", "Parent Education", "School Management", "Accounting", "Tally and GST", "Computer Skills", "Digital Marketing", "Business Management"].map(value => <option key={value}>{value}</option>)}
             </select>
             <label>Course / programme (optional)</label>
             <input style={styles.input} value={course} onChange={e => setCourse(e.target.value)} placeholder="Example: B.Ed. 2nd Year" />
