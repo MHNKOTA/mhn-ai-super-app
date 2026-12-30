@@ -610,7 +610,7 @@ function ScientificCalculator({ styles, onInsert }) {
   ];
 
   return (
-    <div style={{ marginTop: 12 }}>
+    <div style={{ marginTop: 12, marginBottom: 14 }}>
       <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(open => !open)} style={{ ...styles.button, background: isOpen ? "#eaf0ff" : "#315efb", color: isOpen ? "#2448b9" : "#ffffff" }}>
         <Calculator size={16} /> {isOpen ? "Close Scientific Calculator" : "Open Scientific Calculator"}
       </button>
