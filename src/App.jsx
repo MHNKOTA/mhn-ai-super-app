@@ -649,8 +649,8 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   return (
     <div style={{ marginTop: 18 }}>
       <div style={styles.panel}>
-        <h2>MHN AI Content Engine</h2>
-        <p style={{ color: "#68748b" }}>Generate learning and professional resources for the five MHN portals. AI content is saved as a draft for admin review.</p>
+        <h2>{isAdmin ? "MHN AI Content Engine" : "Study Resources"}</h2>
+        <p style={{ color: "#68748b" }}>{isAdmin ? "Generate learning and professional resources for the five MHN portals. AI content is saved as a draft for admin review." : "Explore published notes, important questions and learning materials selected for your portal."}</p>
         {isAdmin && (
           <form onSubmit={generateResource}>
             <label>Portal</label>
