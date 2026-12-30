@@ -749,7 +749,7 @@ export default function App() {
     setLoading(true);
     setMessage("");
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password
     });
@@ -757,6 +757,22 @@ export default function App() {
     if (error) {
       setMessage(error.message);
     } else {
+      const user = data?.user;
+      const metadataName = String(user?.user_metadata?.full_name || "").trim();
+      if (user?.id && metadataName) {
+        const { data: existingProfile, error: profileReadError } = await supabase
+          .from("mhn_student_profiles")
+          .select("user_id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (!profileReadError && !existingProfile) {
+          const { error: profileWriteError } = await supabase.from("mhn_student_profiles").insert({
+            user_id: user.id,
+            full_name: metadataName
+          });
+          if (profileWriteError) console.error("Student profile sync failed:", profileWriteError.message);
+        }
+      }
       setPassword("");
       setMessage("Login successful.");
     }
@@ -3438,7 +3454,11 @@ Important:
                       <h2 style={{ marginTop: 0, fontSize: 20 }}>Individual Student Performance Report</h2>
                       <p style={{ color: "#68748b", fontSize: 13 }}>Select a student reference to view their test history, scores and subject/chapter performance.</p>
                       <label htmlFor="mhn-student-report-select" style={{ display: "block", fontWeight: 700, marginBottom: 8 }}>Student reference</label>
-                      <select id="mhn-student-report-select" style={{ ...styles.input, maxWidth: 520 }} value={selectedStudentId} onChange={event => setSelectedStudentId(event.target.value)}>
+                      <select id="mhn-student-report-select" style={{ ...styles.input, maxWidth: 520 }} value={selectedStudentId} onChange={event => {
+                          const nextId = event.target.value;
+                          setSelectedStudentId(nextId);
+                          setStudentNameDraft(studentProfiles[nextId] || "");
+                        }}>
                         <option value="">Select a student</option>
                         {studentOptions.map(userId => (
                           <option key={userId} value={userId}>{studentProfiles[userId] || `Unnamed student ${userId.slice(0, 8)}`} · {adminAnalytics.filter(row => row.user_id === userId).length} tests</option>
