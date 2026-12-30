@@ -679,45 +679,69 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
                   ].join("\n")
           : [
 
-        let data = null;
-        let aiError = null;
-        for (let attempt = 1; attempt <= 5; attempt++) {
-          const result = await supabase.functions.invoke("mhn-ai-tutor", {
-            body: { question: context, board, className, subject, language }
-          });
-          data = result.data;
-          aiError = result.error;
-          if (!aiError) break;
-          const status = aiError.context?.status || aiError.status || 0;
-          const message = String(aiError.message || "").toLowerCase();
-          const retryable = status === 0 || [408, 425, 429, 500, 502, 503, 504].includes(status) ||
-            message.includes("fetch") || message.includes("network") ||
-            message.includes("temporarily") || message.includes("unavailable") ||
-            message.includes("non-2xx") || message.includes("non 2xx");
-          if (!retryable || attempt === 5) break;
-          const delayMs = Math.min(20000, 3000 * Math.pow(2, attempt - 1));
-          setNotice("Temporary AI service issue on part " + part + ". Retrying (" + (attempt + 1) + "/5)...");
-          await wait(delayMs);
-        }
+        // Keep each Edge Function question small. Part 2 is split into three
+        // focused calls so it cannot exceed the tutor's question-length limit.
+        const requestContexts = isLinearEquationsChapter && part === 2
+          ? [
+              "Class 10 Maharashtra Board Mathematics: teach substitution method for simultaneous linear equations. Give the steps and two fully worked examples; verify each in both equations. Markdown only.",
+              "Class 10 Maharashtra Board Mathematics: teach graphical solution of two linear equations. Make value tables for both equations, plot points, find the intersection, and explain intersecting, parallel and coincident lines with one worked example. Markdown only.",
+              "Class 10 Maharashtra Board Mathematics: introduce 2x2 determinants. Explain determinant notation and evaluate three examples using ad-bc. Markdown only."
+            ]
+          : [context];
+        const answerSections = [];
+        for (let requestIndex = 0; requestIndex < requestContexts.length; requestIndex++) {
+          let data = null;
+          let aiError = null;
+          for (let attempt = 1; attempt <= 5; attempt++) {
+            const result = await supabase.functions.invoke("mhn-ai-tutor", {
+              body: { question: requestContexts[requestIndex], board, className, subject, language }
+            });
+            data = result.data;
+            aiError = result.error;
+            if (!aiError) break;
+            const status = aiError.context?.status || aiError.status || 0;
+            const message = String(aiError.message || "").toLowerCase();
+            let serverDetail = "";
+            try {
+              const response = aiError.context;
+              if (response && typeof response.clone === "function") serverDetail = await response.clone().text();
+              else if (response && typeof response === "object") serverDetail = JSON.stringify(response);
+            } catch (_) {}
+            const detailText = String(serverDetail || "").toLowerCase();
+            if (detailText.includes("question is too long")) break;
+            const retryable = status === 0 || [408, 425, 429, 500, 502, 503, 504].includes(status) ||
+              message.includes("fetch") || message.includes("network") ||
+              message.includes("temporarily") || message.includes("unavailable") ||
+              message.includes("non-2xx") || message.includes("non 2xx");
+            if (!retryable || attempt === 5) break;
+            const delayMs = Math.min(20000, 3000 * Math.pow(2, attempt - 1));
+            setNotice("Generating part " + part + (requestContexts.length > 1 ? " topic " + (requestIndex + 1) + " of " + requestContexts.length : "") + ". Retrying (" + (attempt + 1) + "/5)...");
+            await wait(delayMs);
+          }
 
-        if (aiError) {
-          let detail = "";
-          try {
-            const response = aiError.context;
-            if (response && typeof response.clone === "function") detail = await response.clone().text();
-            else if (response && typeof response === "object") detail = JSON.stringify(response);
-          } catch (_) {}
-          const compactDetail = String(detail || "").replace(/\\s+/g, " ").slice(0, 900);
-          throw new Error(
-            "Part " + part + " failed after 5 attempts. " +
-            (aiError.message || "AI generation failed.") +
-            (compactDetail ? " Server detail: " + compactDetail : "") +
-            " Completed sections are retained; press Generate AI Resource to resume."
-          );
+          if (aiError) {
+            let detail = "";
+            try {
+              const response = aiError.context;
+              if (response && typeof response.clone === "function") detail = await response.clone().text();
+              else if (response && typeof response === "object") detail = JSON.stringify(response);
+            } catch (_) {}
+            const compactDetail = String(detail || "").replace(/\\s+/g, " ").slice(0, 900);
+            throw new Error(
+              "Part " + part + (requestContexts.length > 1 ? ", topic " + (requestIndex + 1) : "") + " failed. " +
+              (aiError.message || "AI generation failed.") +
+              (compactDetail ? " Server detail: " + compactDetail : "") +
+              " Completed sections are retained; press Generate AI Resource to resume."
+            );
+          }
+          const answer = data?.answer || data?.response || data?.message;
+          if (!answer) {
+            const detail = data?.error || data?.details || data?.message || "The AI returned empty content.";
+            throw new Error("Part " + part + " returned no usable content: " + String(detail).slice(0, 700));
+          }
+          answerSections.push(String(answer).trim());
         }
-        const answer = data?.answer || data?.response || data?.message;
-        if (!answer) { const detail = data?.error || data?.details || data?.message || "The AI returned empty content."; throw new Error("Part " + part + " returned no usable content: " + String(detail).slice(0, 700)); }
-        let textAnswer = String(answer).trim();
+        let textAnswer = answerSections.join("\n\n");
         if (isLinearEquationsChapter && part === 1) {
           const lines = textAnswer.split("\n");
           const first = (lines[0] || "").trim();
