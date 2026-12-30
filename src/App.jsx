@@ -879,8 +879,18 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           if (!hasStandardForm || !hasCorrectCoefficientRule) {
             throw new Error("Part 1 was not accepted: it must correctly explain the standard form and state that a and b are not both zero.");
           }
-          if (/^\s*(?:#{1,6}\s*)?(?:\d+[.)]\s*)?.*(?:substitution method|graphical method|determinants?|cramer'?s rule|reducible equations|word problems?)/im.test(body)) {
-            throw new Error("Part 1 was rejected: later-part topics were detected. Part 1 must contain ONLY the introduction, simultaneous equations and elimination method. Generate it again.");
+          // Final scope gate: inspect every standalone heading, including plain
+          // numbered headings and headings without Markdown markers. This is
+          // deliberately stricter than a prompt because mixed parts must never
+          // be saved as a completed chapter.
+          const headingLines = body.split("\n").filter(line =>
+            /^\s*(?:#{1,6}\s*)?(?:\d+(?:\.\d+)*[.)]?\s+)?[A-Z][^\n]{2,100}\s*$/.test(line.trim())
+          );
+          const forbiddenPartOneHeading = headingLines.find(line =>
+            /\b(substitution method|graphical method|determinants?|cramer'?s rule|reducible equations|word problems?)\b/i.test(line)
+          );
+          if (forbiddenPartOneHeading) {
+            throw new Error("Part 1 was rejected because it contains a later-part heading: " + forbiddenPartOneHeading.trim() + ". Part 1 must contain only the introduction, simultaneous equations and elimination method. This section has not been marked complete.");
           }
           const eliminationExamples = (body.match(/worked example|example\s+\d+/gi) || []).length;
           if (eliminationExamples < 3 || !/verification|substitut(?:e|ing)\s+(?:the\s+)?values/i.test(body)) {
