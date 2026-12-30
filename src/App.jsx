@@ -526,6 +526,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   const [previewMode, setPreviewMode] = useState(false);
   const [qualityLoading, setQualityLoading] = useState(false);
   const [qualityReport, setQualityReport] = useState("");
+  const [qualityApproved, setQualityApproved] = useState(false);
 
   const portalTypes = {
     student: ["Chapter Notes", "Important Questions", "Revision Notes", "Practice Worksheet", "Concept Explanation"],
@@ -586,6 +587,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     setError("");
     setNotice("");
     setQualityReport("");
+    setQualityApproved(false);
     setGenerationComplete(false);
     if (!canResume) {
       setContent("");
@@ -694,8 +696,8 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         setError("Publishing is blocked: generate all four sections and keep them together in one combined chapter draft.");
         return;
       }
-      if (!qualityReport.trim()) {
-        setError("Run AI Quality Check on the complete combined chapter before publishing. You can still save it as a draft.");
+      if (!qualityReport.trim() || !qualityApproved) {
+        setError("The complete chapter must pass AI Quality Check before publishing. If the review reports FAIL, correct the chapter and run the check again.");
         return;
       }
     }
@@ -718,7 +720,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     if (saveError) setError(saveError.message);
     else {
       setNotice(status === "published" ? "Approved and published successfully." : "Draft saved. It is not visible to portal users until you publish it.");
-      setContent(""); setTitle(""); setQualityReport(""); setPreviewMode(false);
+      setContent(""); setTitle(""); setQualityReport(""); setQualityApproved(false); setPreviewMode(false);
       await loadResources();
     }
     setSaving(false);
@@ -731,6 +733,8 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     if (!isAdmin) return;
     const selectedResource = resources.find(item => item.id === id);
     if (status === "published" && selectedResource?.resource_type === "Chapter Notes") {
+      setError("For chapter notes, use the combined chapter editor, run the completeness and accuracy review, and publish from Approve & Publish. The quick list action is disabled to prevent bypassing the review.");
+      return;
       const chapterContent = String(selectedResource.content || "");
       const hasAllSections = [1, 2, 3, 4].every(part =>
         new RegExp("^##\\s*Part\\s*" + part + "\\s+of\\s+4\\s*$", "im").test(chapterContent)
@@ -799,12 +803,13 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               setQualityLoading(true); setQualityReport(""); setError("");
               try {
                 const reviewPrompt = [
-                  "Review the following educational resource as an editorial quality assistant.",
+                  "Act as a strict academic publication auditor. Do not praise incomplete work or assume a topic is covered merely because its name appears in the roadmap.",
                   resourceType === "Chapter Notes"
-                    ? "This must be ONE complete chapter assembled from four sections. Verify that Part 1 of 4, Part 2 of 4, Part 3 of 4 and Part 4 of 4 are all present in order. Check that the roadmap is followed, promised topics are actually taught, explanations and examples are sufficient, sections are not repeated or contradictory, and revision and practice material appear at the end. Flag missing topics, incorrect formulas/calculations and ambiguous question formatting."
+                    ? "Audit this as ONE complete four-part chapter. First extract every numbered topic and subtopic from the Part 1 contents roadmap. For EACH roadmap item, inspect the relevant later body section and decide whether it is actually taught with an explanation, not merely named or listed. Check the body after each Part heading, not just the roadmap. Verify all four parts are present and in order; every promised topic is taught; definitions, concepts, formulas and units are correct; worked examples show valid steps and checked answers; numerical questions are unambiguous; there is no substantial repetition; and Part 4 revision/practice covers the topics actually taught. Flag missing or shallow topics, incorrect science, formula/unit errors, calculation errors, unsupported claims, and topics appearing in the roadmap but not explained."
                     : "Check factual consistency, topic relevance, clarity, completeness, age/level suitability, and formatting.",
+                  "Publication decision rule: return the exact first line PUBLICATION READINESS: PASS only if all required checks pass with no major syllabus gaps or factual/calculation errors. Otherwise the exact first line must be PUBLICATION READINESS: FAIL. Never return PASS for a chapter with missing roadmap topics, repeated filler, or unresolved major errors.",
                   "Identify specific corrections and missing sections. Do not claim that the content is officially syllabus-certified.",
-                  "Return a concise report with: Overall review, Four-section completeness, Roadmap and coverage, Accuracy issues, Repetition or gaps, Strengths, Required corrections, Suggested improvements.",
+                  "Return a concise report with: PUBLICATION READINESS line, Overall review, Four-section completeness, Roadmap topic-by-topic coverage (Covered / Partial / Missing), Accuracy issues, Repetition or gaps, Strengths, Required corrections, Suggested improvements.",
                   "This is an advisory review, not a guarantee. The administrator must inspect the report and full preview before deciding to publish.",
                   "Portal: " + targetPortal, "Board: " + board, "Class/level: " + className,
                   "Subject: " + subject, "Resource type: " + resourceType, "Topic: " + topic,
@@ -816,7 +821,12 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
                 if (reviewError) throw new Error(reviewError.message || "Quality review failed.");
                 const report = data?.answer || data?.response || data?.message;
                 if (!report) throw new Error(data?.error || "The AI returned an empty review.");
-                setQualityReport(String(report));
+                const reportText = String(report).trim();
+                const passed = resourceType === "Chapter Notes"
+                  ? /^PUBLICATION READINESS:\s*PASS\b/i.test(reportText)
+                  : true;
+                setQualityApproved(passed);
+                setQualityReport(reportText);
               } catch (err) {
                 setError(err.message || "Unable to review this resource.");
               } finally { setQualityLoading(false); }
@@ -829,19 +839,20 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           ) : (
             <>
               <label>Generated content (editable)</label>
-              <textarea style={{ ...styles.input, minHeight: 320, fontFamily: "Arial,sans-serif" }} value={content} onChange={e => { setContent(e.target.value); setQualityReport(""); }} />
+              <textarea style={{ ...styles.input, minHeight: 320, fontFamily: "Arial,sans-serif" }} value={content} onChange={e => { setContent(e.target.value); setQualityReport(""); setQualityApproved(false); }} />
             </>
           )}
           {qualityReport && (
             <div style={{ marginTop: 14, padding: 14, border: "1px solid #cbd5e1", borderRadius: 10 }}>
               <strong>AI quality review (advisory)</strong>
+              {resourceType === "Chapter Notes" && <p style={{ fontWeight: 700, color: qualityApproved ? "#16834a" : "#b42318" }}>{qualityApproved ? "Publication readiness: PASS" : "Publication readiness: FAIL — correct the listed issues and run the check again."}</p>}
               <div className="tutor-answer"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{qualityReport}</ReactMarkdown></div>
             </div>
           )}
           <p style={{ color: "#68748b", fontSize: 12 }}>AI checks can miss errors. Admin should verify facts, calculations and syllabus alignment before publishing.</p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
             <button type="button" style={styles.button} onClick={saveDraft} disabled={saving || !title.trim() || !content.trim()}>{saving ? "Saving..." : "Save as Draft"}</button>
-            <button type="button" style={{ ...styles.button, background: "#16834a" }} onClick={approveAndPublish} disabled={saving || !title.trim() || !content.trim() || (resourceType === "Chapter Notes" && (!generationComplete || !qualityReport.trim()))}>{saving ? "Processing..." : "Approve & Publish"}</button>
+            <button type="button" style={{ ...styles.button, background: "#16834a" }} onClick={approveAndPublish} disabled={saving || !title.trim() || !content.trim() || (resourceType === "Chapter Notes" && (!generationComplete || !qualityReport.trim() || !qualityApproved))}>{saving ? "Processing..." : "Approve & Publish"}</button>
           </div>
         </div>
       )}
