@@ -677,7 +677,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
                     "Practice must cover elimination, substitution, graphing, 2x2 determinants, Cramer's Rule, reducible equations and word problems. Include easy, moderate and challenging questions. Check every answer.",
                     "Use clear numbered Markdown headings and accurate calculations. No roadmap, title, SI units or filler."
                   ].join("\n")
-          : [
+          : context;
 
         // Keep each Edge Function question small. Part 2 is split into three
         // focused calls so it cannot exceed the tutor's question-length limit.
