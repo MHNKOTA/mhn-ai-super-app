@@ -585,6 +585,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     setLoading(true);
     setError("");
     setNotice("");
+    setQualityReport("");
     setGenerationComplete(false);
     if (!canResume) {
       setContent("");
