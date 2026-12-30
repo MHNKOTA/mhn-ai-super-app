@@ -503,6 +503,120 @@ const portals = [
   { name: "Parent Portal", role: "parent", icon: Users, detail: "Child's learning progress, attendance, test results and updates." }
 ];
 
+
+function TeacherPracticalHub({ session, isAdmin, styles }) {
+  const [course, setCourse] = useState("B.Ed.");
+  const [resources, setResources] = useState([]);
+  const [submissions, setSubmissions] = useState([]);
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("Practical Manual");
+  const [description, setDescription] = useState("");
+  const [content, setContent] = useState("");
+  const [workTitle, setWorkTitle] = useState("");
+  const [workText, setWorkText] = useState("");
+  const [feedback, setFeedback] = useState({});
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function load() {
+    if (!session?.user?.id) return;
+    setLoading(true);
+    const [a, b] = await Promise.all([
+      supabase.from("mhn_teacher_practical_resources").select("*").eq("course", course).order("created_at", { ascending: false }),
+      supabase.from("mhn_teacher_practical_submissions").select("*").eq("course", course).order("created_at", { ascending: false })
+    ]);
+    if (a.error || b.error) setError(a.error?.message || b.error?.message);
+    else { setResources(a.data || []); setSubmissions(b.data || []); setError(""); }
+    setLoading(false);
+  }
+  useEffect(() => { load(); }, [course, session?.user?.id, isAdmin]);
+
+  async function addResource(e) {
+    e.preventDefault(); setError(""); setMessage("");
+    const { error } = await supabase.from("mhn_teacher_practical_resources").insert({
+      course, category, title: title.trim(), description: description.trim(),
+      content: content.trim(), is_published: true, created_by: session.user.id
+    });
+    if (error) { setError(error.message); return; }
+    setTitle(""); setDescription(""); setContent("");
+    setMessage("Resource published."); await load();
+  }
+  async function submitWork(e) {
+    e.preventDefault(); setError(""); setMessage("");
+    const { error } = await supabase.from("mhn_teacher_practical_submissions").insert({
+      user_id: session.user.id, course, practical_title: workTitle.trim(), submission_text: workText.trim()
+    });
+    if (error) { setError(error.message); return; }
+    setWorkTitle(""); setWorkText(""); setMessage("Practical work submitted."); await load();
+  }
+  async function review(id, status) {
+    const { error } = await supabase.from("mhn_teacher_practical_submissions").update({
+      status, feedback: feedback[id] || "", reviewed_by: session.user.id,
+      reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString()
+    }).eq("id", id);
+    if (error) setError(error.message);
+    else { setMessage("Review saved."); await load(); }
+  }
+  return (
+    <div style={{ marginTop: 18 }}>
+      <div style={styles.panel}>
+        <h2>B.Ed. and M.Ed. Practical Hub</h2>
+        <p>Select your programme to access practical materials and submissions.</p>
+        <select style={styles.input} value={course} onChange={e => setCourse(e.target.value)}>
+          <option>B.Ed.</option><option>M.Ed.</option>
+        </select>
+        {loading && <p>Loading...</p>}
+        {error && <p style={{ color: "#b42318" }}>{error}</p>}
+        {message && <p style={{ color: "#16834a" }}>{message}</p>}
+      </div>
+      {isAdmin && <div style={{ ...styles.panel, marginTop: 16 }}>
+        <h3>Add practical resource</h3>
+        <form onSubmit={addResource}>
+          <label>Category</label>
+          <select style={styles.input} value={category} onChange={e => setCategory(e.target.value)}>
+            <option>Practical Manual</option><option>Assignment</option><option>Internship</option><option>Lesson Observation</option><option>Research Methodology</option><option>Teaching Practice</option>
+          </select>
+          <label>Title</label><input style={styles.input} value={title} onChange={e => setTitle(e.target.value)} required />
+          <label>Description</label><input style={styles.input} value={description} onChange={e => setDescription(e.target.value)} />
+          <label>Notes / Instructions</label><textarea style={{ ...styles.input, minHeight: 110 }} value={content} onChange={e => setContent(e.target.value)} />
+          <button style={styles.button} type="submit" disabled={!title.trim()}>Publish resource</button>
+        </form>
+      </div>}
+      <div style={{ ...styles.panel, marginTop: 16 }}>
+        <h3>{course} Practical Resources</h3>
+        {!resources.length && <p>No resources published yet.</p>}
+        {resources.map(item => <div key={item.id} style={{ borderTop: "1px solid #e5eaf2", padding: 12 }}>
+          <strong>{item.title}</strong><p>{item.category} {item.description}</p>
+          <div style={{ whiteSpace: "pre-wrap" }}>{item.content}</div>
+        </div>)}
+      </div>
+      {!isAdmin && <div style={{ ...styles.panel, marginTop: 16 }}>
+        <h3>Submit practical work</h3>
+        <form onSubmit={submitWork}>
+          <label>Practical title</label><input style={styles.input} value={workTitle} onChange={e => setWorkTitle(e.target.value)} required />
+          <label>Your work</label><textarea style={{ ...styles.input, minHeight: 140 }} value={workText} onChange={e => setWorkText(e.target.value)} required />
+          <button style={styles.button} type="submit" disabled={!workTitle.trim() || !workText.trim()}>Submit work</button>
+        </form>
+      </div>}
+      <div style={{ ...styles.panel, marginTop: 16 }}>
+        <h3>{isAdmin ? "Submission review centre" : "My submissions"}</h3>
+        {!submissions.length && <p>No submissions yet.</p>}
+        {submissions.map(item => <div key={item.id} style={{ borderTop: "1px solid #e5eaf2", padding: 12 }}>
+          <strong>{item.practical_title}</strong> — {item.status}
+          <p style={{ whiteSpace: "pre-wrap" }}>{item.submission_text}</p>
+          {item.feedback && <p><strong>Feedback:</strong> {item.feedback}</p>}
+          {isAdmin && <>
+            <textarea style={styles.input} value={feedback[item.id] ?? item.feedback ?? ""} onChange={e => setFeedback(old => ({ ...old, [item.id]: e.target.value }))} placeholder="Review feedback" />
+            <button style={styles.button} onClick={() => review(item.id, "reviewed")}>Mark reviewed</button>{" "}
+            <button style={{ ...styles.button, background: "#a16207" }} onClick={() => review(item.id, "needs_changes")}>Request changes</button>
+          </>}
+        </div>)}
+      </div>
+    </div>
+  );
+}
+
 // ======================================================
 // MAIN APPLICATION
 // ======================================================
@@ -2262,6 +2376,7 @@ Important:
               {session && hasAccess && (
                 <>
                   {portal.role === "student" && <p style={{ color: "#16834a", fontSize: 13 }}>Student access is available with your existing MHN account.</p>}
+                  {portal.role === "teacher" && <TeacherPracticalHub session={session} isAdmin={isAdmin} styles={styles} />}
                   <div style={{ ...styles.grid, marginTop: 18 }}>
                     {(moduleGroups[portal.name] || []).map(([name, detail, destination]) => (
                       <div key={name} style={{ ...styles.panel, border: "1px solid #e5eaf2", boxShadow: "none" }}>
@@ -2271,7 +2386,7 @@ Important:
                       </div>
                     ))}
                   </div>
-                  {portal.role !== "student" && <p style={{ color: "#68748b", fontSize: 12, marginTop: 18 }}>This is the portal foundation. Individual course content, assessments, reports and workflows will be connected in the next development stages.</p>}
+                  {portal.role !== "student" && portal.role !== "teacher" && <p style={{ color: "#68748b", fontSize: 12, marginTop: 18 }}>This is the portal foundation. Individual course content, assessments, reports and workflows will be connected in the next development stages.</p>}
                 </>
               )}
             </section>
