@@ -783,46 +783,73 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           }
         }
         if (isLinearEquationsChapter) {
-          // Inspect normalized headings, not just Markdown headings. Models often
-          // return plain numbered headings, which previously slipped through.
-          // Normalize headings even when the model places them after prose or a
-          // horizontal rule on the same line. This prevents mixed-part output
-          // from bypassing the scope gate through malformed Markdown.
           const normalizedForHeadings = textAnswer
             .replace(/([^\n])\s+(#{1,6}\s+)/g, "$1\n$2")
             .replace(/---\s*(#{1,6}\s+)/g, "\n$1");
           const headingLines = normalizedForHeadings.split("\n")
             .map(line => line.trim().replace(/^\s{0,3}#{1,6}\s*/, "").replace(/^\d+(?:\.\d+)*[.)]?\s*/, "").trim())
-            .filter(line => line.length >= 3 && line.length <= 120 && /^[A-Z]/.test(line));
-          const headingText = headingLines.join("\n").toLowerCase();
-          const failScope = (reason) => {
+            .filter(line => line.length >= 3 && line.length <= 140 && /^[A-Z]/.test(line));
+          const failScope = reason => {
             throw new Error("Part " + part + " was rejected: " + reason + ". This part has not been marked complete. Generate it again.");
           };
-
-          if (part === 1) {
-            const leaked = headingLines.find(line => /\b(substitution method|method of substitution|graphical method|graphical solution|determinants?|cramer'?s rule|reducible equations|word problems?)\b/i.test(line));
-            if (leaked) failScope("later-part topic found in a Part 1 heading: " + leaked);
-          }
-          if (part === 2) {
-            const leaked = headingLines.find(line => /\b(introduction to linear equations|meaning of linear equations|standard form|simultaneous linear equations|elimination method|equating coefficients|cramer'?s rule|reducible equations|word problems?)\b/i.test(line));
-            if (leaked) failScope("Part 2 repeats Part 1 or includes a Part 3 topic: " + leaked);
-          }
-          if (part === 3) {
-            const leaked = headingLines.find(line => /\b(introduction to linear equations|meaning of linear equations|standard form|simultaneous linear equations|elimination method|equating coefficients|graphical method|graphical solution|method of substitution|substitution method)\b/i.test(line));
-            if (leaked) failScope("Part 3 repeats an earlier lesson instead of teaching only its assigned topics: " + leaked);
-          }
-          if (part === 4) {
-            const leaked = headingLines.find(line => /\b(introduction to linear equations|meaning of linear equations|standard form of a linear equation|method of elimination|elimination method|method of substitution|substitution method|graphical method|graphical solution|cramer'?s rule explained|determinants? explained)\b/i.test(line));
-            if (leaked) failScope("Part 4 repeats a full lesson instead of providing revision, mistakes and graded practice: " + leaked);
-          }
-
-          // Detect copied chapter introductions even when the model disguises
-          // them under a different heading.
+          const forbiddenByPart = {
+            1: /\b(substitution method|method of substitution|graphical method|graphical solution|determinants?|cramer'?s rule|reducible equations|word problems?)\b/i,
+            2: /\b(introduction to linear equations|meaning of linear equations|standard form|simultaneous linear equations|elimination method|equating coefficients|cramer'?s rule|reducible equations|reciprocal substitution|word problems?)\b/i,
+            3: /\b(introduction to linear equations|meaning of linear equations|standard form|simultaneous linear equations|elimination method|equating coefficients|graphical method|graphical solution|substitution method|method of substitution)\b/i,
+            4: /\b(introduction to linear equations|meaning of linear equations|standard form of a linear equation|simultaneous linear equations|method of elimination|elimination method|method of substitution|substitution method|graphical method|graphical solution|cramer'?s rule explained|determinants? explained|solved examples? on (?:elimination|substitution|graphing|determinants?))\b/i
+          };
+          const leaked = headingLines.find(line => forbiddenByPart[part]?.test(line));
+          if (leaked) failScope("out-of-scope or repeated lesson heading found: " + leaked);
           if (part >= 2 && /this chapter (?:deals with|introduces|explores) linear equations in two variables|a linear equation in two variables is an equation/i.test(textAnswer)) {
             failScope("repeated chapter introduction detected");
           }
-        }
 
+          const lower = textAnswer.toLowerCase();
+          const require = (condition, label) => { if (!condition) failScope("missing required coverage: " + label); };
+          if (part === 1) {
+            require(/linear equation in two variables/.test(lower), "definition of a linear equation in two variables");
+            require(/ax\s*\+\s*by\s*\+\s*c\s*=\s*0|ax\s*\+\s*by\s*=\s*c/.test(lower), "standard form");
+            require(/not both zero|not simultaneously zero|a\^?2\s*\+\s*b\^?2\s*≠\s*0/.test(lower), "correct coefficient condition");
+            require(/ordered pair|\(x\s*,\s*y\)/.test(lower), "ordered-pair solutions");
+            require(/simultaneous linear equations|simultaneous equations/.test(lower), "simultaneous equations");
+            require(/elimination by equating coefficients|equating coefficients/.test(lower), "elimination by equating coefficients");
+            require((textAnswer.match(/worked example|example\s*\d+/gi) || []).length >= 3, "three worked elimination examples");
+          } else if (part === 2) {
+            require(/substitution method|method of substitution/i.test(lower), "substitution method");
+            require(/graphical method|graphical solution/i.test(lower), "graphical method");
+            require(/determinant of order 2|2\s*[×x]\s*2 determinant|two by two determinant/i.test(lower) && /ad\s*[-−]\s*bc/i.test(lower), "2×2 determinants and ad − bc");
+            require(/value table|table of values/i.test(lower) && /intersection/i.test(lower), "graphical value tables and intersection");
+            require(/parallel lines/i.test(lower) && /coincident lines/i.test(lower), "parallel and coincident line cases");
+            require((textAnswer.match(/worked example|example\s+\d+/gi) || []).length >= 3, "worked examples for the three assigned topics");
+          } else if (part === 3) {
+            require(/cramer'?s rule/i.test(lower) && /d_x|dx/i.test(lower) && /d_y|dy/i.test(lower), "Cramer's Rule with D, Dx and Dy");
+            require(/d\s*≠\s*0|d\s*!=\s*0|d is non.?zero/i.test(lower), "the condition D ≠ 0");
+            require(/d\s*=\s*0/i.test(lower) && /no solution/i.test(lower) && /infinitely many solutions/i.test(lower), "both D = 0 outcomes");
+            require(/reciprocal substitution|let\s+1\s*\/\s*x|1\s*\/\s*x/i.test(lower) && /x\s*≠\s*0/i.test(lower) && /y\s*≠\s*0/i.test(lower), "reciprocal substitutions and domain restrictions");
+            const problemLabels = (lower.match(/(?:word problem|application)\s*(?:\d+|one|two|three|:)/g) || []).length;
+            require(problemLabels >= 3, "three separately identified word problems");
+          } else if (part === 4) {
+            require(/consolidated revision|revision summary|revision notes/i.test(lower), "consolidated revision");
+            require(/common mistakes|mistakes to avoid/i.test(lower), "common mistakes");
+            require(/graded practice|chapter.end practice|practice set/i.test(lower), "graded practice set");
+            require(/answer key|worked solutions|solutions to the practice/i.test(lower), "separate answer key and worked solutions");
+            require(/elimination/i.test(lower) && /substitution/i.test(lower) && /graphical/i.test(lower) && /determinant/i.test(lower) && /cramer/i.test(lower) && /reducible/i.test(lower) && /word problem/i.test(lower), "practice coverage of all major chapter topics");
+            const numberedItems = (textAnswer.match(/^\s*(?:Q(?:uestion)?\s*)?\d{1,2}[.)]\s+/gim) || []).length;
+            require(numberedItems >= 12, "at least 12 numbered practice questions");
+            require(/answer key[\s\S]{0,5000}(?:1[.)]|question 1)/i.test(textAnswer), "answer key entries");
+          }
+
+          // Reject verbatim repeated teaching paragraphs across already completed parts.
+          const priorText = generatedParts.join("\n\n").toLowerCase();
+          if (part >= 2 && priorText) {
+            const cleanParagraph = value => value.replace(/[*_#>$]/g, " ").replace(/\s+/g, " ").trim();
+            const wordCount = value => value.split(" ").filter(Boolean).length;
+            const priorParagraphs = priorText.split(/\n{2,}/).map(cleanParagraph).filter(p => wordCount(p) >= 35);
+            const currentParagraphs = lower.split(/\n{2,}/).map(cleanParagraph).filter(p => wordCount(p) >= 35);
+            const priorSet = new Set(priorParagraphs);
+            if (currentParagraphs.some(p => priorSet.has(p))) failScope("a substantial paragraph is copied from an earlier part");
+          }
+        }
         if (isLinearEquationsChapter && part >= 2) {
           const normalized = textAnswer.toLowerCase();
           const missing = [];
