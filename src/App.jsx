@@ -697,6 +697,10 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         if (isLinearEquationsChapter) {
           for (let i = 0; i < requestContexts.length; i++) {
             requestContexts[i] = [
+              "MHN_CHAPTER_ID: LINEAR_EQUATIONS_TWO_VARIABLES",
+              "ACTIVE_REQUEST_PART: " + part,
+              "ACTIVE_REQUEST_TOPIC: " + (part === 2 ? ["Substitution method", "Graphical method", "2x2 determinants"][i] : part === 1 ? "Introduction, simultaneous equations and elimination" : part === 3 ? "Cramer's Rule, reducible equations and word problems" : "Revision, mistakes and graded practice"),
+              "Board: " + board + ". Class: " + className + ". Subject: " + subject + ".",
               fixedChapterPlan,
               requestContexts[i],
               "DEPTH REQUIREMENT: Write a substantial textbook lesson, not a brief answer. Aim for at least 900 words for this complete part (Part 2 may combine its three focused sections). Explain concepts, show calculations and include the requested examples. Do not claim a topic is covered merely by naming it."
@@ -776,7 +780,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           const workedExamples = (textAnswer.match(/worked example|example\s+\d+/gi) || []).length;
           if (/revised problem|let'?s refine the problem|wait, this gives|let'?s adjust|recalculating:/i.test(textAnswer)) missing.push("clean textbook wording without AI drafting notes or changed questions");
           // Reject cross-part topic leakage and repeated chapter introductions.
-          const headings = textAnswer.split("\n").filter(line => /^\\s*#{1,4}\\s+/.test(line)).join("\n").toLowerCase();
+          const headings = textAnswer.split("\n").filter(line => /^\s*(?:#{1,6}\s*)?(?:\d+[.)]\s*)?\S/.test(line)).join("\n").toLowerCase();
           if (part >= 2 && /introduction to linear equations|general form of a linear equation|meaning of linear equations in two variables|simultaneous linear equations/.test(headings)) {
             missing.push("a fresh part without repeating the chapter introduction or Part 1 lessons");
           }
@@ -867,8 +871,8 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           if (!hasStandardForm || !hasCorrectCoefficientRule) {
             throw new Error("Part 1 was not accepted: it must correctly explain the standard form and state that a and b are not both zero.");
           }
-          if (/^#{1,4}\s*.*(?:substitution method|graphical method|determinant|cramer)/im.test(body)) {
-            throw new Error("Part 1 was not accepted: it contains a later-part lesson. Keep Part 1 limited to its assigned topics.");
+          if (/^\s*(?:#{1,6}\s*)?(?:\d+[.)]\s*)?.*(?:substitution method|graphical method|determinants?|cramer'?s rule|reducible equations|word problems?)/im.test(body)) {
+            throw new Error("Part 1 was rejected: later-part topics were detected. Part 1 must contain ONLY the introduction, simultaneous equations and elimination method. Generate it again.");
           }
           const eliminationExamples = (body.match(/worked example|example\s+\d+/gi) || []).length;
           if (eliminationExamples < 3 || !/verification|substitut(?:e|ing)\s+(?:the\s+)?values/i.test(body)) {
