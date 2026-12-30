@@ -763,6 +763,13 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               " Completed sections are retained; press Generate AI Resource to resume."
             );
           }
+          if (resourceType === "Chapter Notes" && data?.qualityCheckPassed !== true) {
+            throw new Error(
+              "Part " + part + " was rejected by the chapter generator's server-side quality check" +
+              (Number.isFinite(Number(data?.wordCount)) ? " (" + Number(data.wordCount) + " words)" : "") +
+              ". It has not been marked complete. Generate this part again."
+            );
+          }
           const answer = data?.answer || data?.response || data?.message;
           if (!answer) {
             const detail = data?.error || data?.details || data?.message || "The AI returned empty content.";
