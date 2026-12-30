@@ -604,8 +604,15 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
       for (let part = generatedParts.length + 1; part <= totalParts; part++) {
         setNotice(totalParts > 1 ? "Generating detailed chapter notes: part " + part + " of " + totalParts + "..." : "Generating resource...");
         const previousPartsText = generatedParts.join("\n\n");
-        const roadmapMatch = previousPartsText.match(/Contents\s+Roadmap[\s\S]*?(?=\n\s*Part\s+1\s*:)/i);
-        const approvedRoadmap = roadmapMatch ? roadmapMatch[0] : "";
+        const roadmapStart = previousPartsText.search(/Contents\s+Roadmap/i);
+        const roadmapTail = roadmapStart >= 0 ? previousPartsText.slice(roadmapStart) : "";
+        const partOneMarkers = [...roadmapTail.matchAll(/^\s*Part\s+1\s*:/gim)];
+        const roadmapEnd = partOneMarkers.length > 1
+          ? partOneMarkers[1].index
+          : roadmapTail.length;
+        const approvedRoadmap = roadmapStart >= 0
+          ? roadmapTail.slice(0, roadmapEnd).trim()
+          : "";
         const context = [
           "You are the MHN AI Content Engine, an expert educational textbook author and syllabus-alignment editor.",
           "Create accurate, original, detailed content suitable for independent student study.",
