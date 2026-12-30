@@ -692,6 +692,17 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               "Class 10 Maharashtra Board Mathematics: introduce 2x2 determinants. Explain determinant notation and evaluate three examples using ad-bc. Markdown only."
             ]
           : [context];
+        // Apply the approved chapter plan to every dedicated chapter request.
+        // This prevents separate topic calls from drifting away from the four-part syllabus.
+        if (isLinearEquationsChapter) {
+          for (let i = 0; i < requestContexts.length; i++) {
+            requestContexts[i] = [
+              fixedChapterPlan,
+              requestContexts[i],
+              "DEPTH REQUIREMENT: Write a substantial textbook lesson, not a brief answer. Aim for at least 900 words for this complete part (Part 2 may combine its three focused sections). Explain concepts, show calculations and include the requested examples. Do not claim a topic is covered merely by naming it."
+            ].join("\n\n");
+          }
+        }
         const answerSections = [];
         for (let requestIndex = 0; requestIndex < requestContexts.length; requestIndex++) {
           let data = null;
@@ -713,6 +724,8 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             } catch (_) {}
             const detailText = String(serverDetail || "").toLowerCase();
             if (detailText.includes("question is too long")) break;
+            // A 422 is a content-quality rejection, not a transient service error.
+            if (status === 400 || status === 401 || status === 403 || status === 404 || status === 422) break;
             const retryable = status === 0 || [408, 425, 429, 500, 502, 503, 504].includes(status) ||
               message.includes("fetch") || message.includes("network") ||
               message.includes("temporarily") || message.includes("unavailable") ||
@@ -746,6 +759,17 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           answerSections.push(String(answer).trim());
         }
         let textAnswer = answerSections.join("\n\n");
+        if (isLinearEquationsChapter) {
+          const wordCount = textAnswer.trim().split(/\s+/).filter(Boolean).length;
+          const minimumWords = part === 4 ? 650 : 800;
+          if (wordCount < minimumWords) {
+            throw new Error(
+              "Part " + part + " was rejected: it contains only " + wordCount +
+              " words. At least " + minimumWords +
+              " words are required for a detailed chapter lesson. Generate again; this part has not been marked complete."
+            );
+          }
+        }
         if (isLinearEquationsChapter && part >= 2) {
           const normalized = textAnswer.toLowerCase();
           const missing = [];
@@ -820,6 +844,14 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           if (!/simultaneous linear equations|simultaneous equations/i.test(body) ||
               !/elimination method|elimination by equating coefficients|equating coefficients/i.test(body)) {
             throw new Error("Part 1 was not accepted: required lessons on simultaneous equations and elimination are still missing. Generate Part 1 again; incomplete sections will not be marked complete.");
+          }
+          const hasStandardForm = /ax\s*\+\s*by\s*\+\s*c\s*=\s*0|ax\s*\+\s*by\s*=\s*c/i.test(body);
+          const hasCorrectCoefficientRule = /not both zero|not simultaneously zero|a\^?2\s*\+\s*b\^?2\s*≠\s*0/i.test(body);
+          if (!hasStandardForm || !hasCorrectCoefficientRule) {
+            throw new Error("Part 1 was not accepted: it must correctly explain the standard form and state that a and b are not both zero.");
+          }
+          if (/^#{1,4}\s*.*(?:substitution method|graphical method|determinant|cramer)/im.test(body)) {
+            throw new Error("Part 1 was not accepted: it contains a later-part lesson. Keep Part 1 limited to its assigned topics.");
           }
           const eliminationExamples = (body.match(/worked example|example\s+\d+/gi) || []).length;
           if (eliminationExamples < 3 || !/verification|substitut(?:e|ing)\s+(?:the\s+)?values/i.test(body)) {
