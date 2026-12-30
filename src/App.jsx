@@ -649,49 +649,52 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         const approvedRoadmap = isLinearEquationsChapter
           ? fixedChapterRoadmap
           : (roadmapStart >= 0 ? roadmapTail.slice(0, roadmapEnd).trim() : "");
-        const context = [
-          "You are the MHN AI Content Engine, an expert educational textbook author and syllabus-alignment editor.",
-          "Create accurate, original, detailed content suitable for independent student study.",
-          "Portal: " + targetPortal,
-          "Content type: " + resourceType,
-          "Board: " + board,
-          "Class or level: " + className,
-          "Subject: " + subject,
-          "Course or programme: " + (course || "Not specified"),
-          "Topic or chapter: " + topic.trim(),
-          "Language: " + language,
-          "For the selected board and class, cover the chapter's relevant standard concepts. Do not invent textbook-specific facts, add unrelated topics, or claim official certification.",
-          "Use well-structured Markdown with meaningful numbered headings, detailed explanations, definitions, derivations, formula explanations, worked examples, tables and useful diagram descriptions where appropriate.",
-          "Teach each topic, do not merely name it. Explain concepts step by step and define every symbol and unit used in formulas.",
-          isLinearEquationsChapter
-            ? "FIXED ROADMAP OVERRIDES ALL GENERAL PLANNING INSTRUCTIONS: Do NOT invent, reorganize, rename, move, merge or omit any roadmap topic. The application supplies the exact roadmap. Part 1 must teach topics 1–3, Part 2 topics 4–6, Part 3 topics 7–9, and Part 4 topics 10–12 exactly as specified below."
-            : "CHAPTER PLANNING RULE: Part 1 must create a specific, complete four-part roadmap. Assign every major chapter topic to exactly one part. Keep the order logical. Do not place the same teaching topic in multiple parts. Reserve revision, common mistakes and the graded chapter-end practice set for Part 4.",
-          "STRICT PART CONTROL: Each part must teach ONLY the topics assigned to that part in the fixed plan. Do not move a later topic forward, postpone an assigned topic, replace it with a related topic, or use Part 4 to compensate for omitted teaching. Do not repeat earlier lessons under a new heading. Before finishing, silently verify that every assigned topic is explained with the required examples. In the visible output, include all assigned topics with explanations and examples.",
-          fixedChapterPlan,
-          "CONTINUITY RULE: For Parts 2–4, the Part 1 roadmap supplied below is the fixed plan. Follow it exactly. Do not create a new roadmap, change the topic allocation, repeat a topic already taught, or skip a promised topic. Start with the next uncovered roadmap item.",
-          "NUMBERING RULE: Use continuous section numbering across the whole chapter. Do not restart at section 1 in later parts. Do not repeat a heading or lesson already present in earlier parts.",
-          "DEPTH RULE: Give sufficient explanation for textbook-style notes. Include concept development, assumptions, derivations where appropriate, at least one fully worked example for calculation-based major topics, and a brief check of each numerical answer.",
-          "For mathematics and physics, show every algebraic step, explain why each operation is valid, state sign conventions, use consistent SI units, and verify numerical answers where possible.",
-          "For a linear equation ax + by + c = 0, the coefficients a and b must NOT BOTH be zero; do not incorrectly require both a != 0 and b != 0.",
-          "Part 4 must revise all topics actually taught and include a balanced graded practice set covering every major roadmap topic, with correct answer keys and worked solutions for numerical questions.",
-          "Do not add irrelevant headings such as SI Unit for a purely mathematical topic. Do not repeat the same example, derivation or word problem in different parts.",
-          "For assessments, include answer keys and explanations. For parent content, provide supportive general guidance without making private claims about a child.",
-          totalParts > 1
-            ? (isLinearEquationsChapter
-                ? "This is Part " + part + " of 4 of ONE combined chapter. The exact fixed roadmap and exact topic allocation are authoritative. Part 1 teaches topics 1–3 only; Part 2 teaches topics 4–6 only; Part 3 teaches topics 7–9 only; Part 4 teaches topics 10–12 only. Do not create or modify a roadmap. Do not substitute other topics. Never claim a topic is covered unless you actually teach it."
-                : "This is Part " + part + " of 4 of ONE combined chapter. Part 1 creates the roadmap and teaches only its assigned topics. Parts 2 and 3 teach only their own assigned roadmap topics, with no duplication. Part 4 provides revision, common mistakes and graded practice. Do not label an individual part as a complete chapter.")
-            : "Provide appropriate depth for this resource type, with practical examples and complete explanations rather than a brief summary.",
-          part === 1
-            ? (isLinearEquationsChapter
-                ? "Return a clean chapter title on the first line beginning exactly with TITLE:. Then reproduce this fixed Contents Roadmap VERBATIM, followed by Part 1 topics 1–3 only. Do not change topic allocation or add later-part topics.\n" + fixedChapterRoadmap
-                : "Return a clean chapter title on the first line beginning exactly with TITLE:. Then provide a clearly labelled Contents Roadmap for Parts 1–4, followed by Part 1's assigned lessons only. Make roadmap headings specific enough to audit later.")
-            : "Return only Part " + part + "'s assigned lessons in Markdown. Do not repeat the chapter title, roadmap, previous explanations, or any topic already covered. Start with the first topic assigned to Part " + part + " in the fixed roadmap and finish every assigned topic before ending.",
-          isLinearEquationsChapter
-            ? "MANDATORY FIXED ROADMAP — reproduce this verbatim in Part 1; for later parts, follow it without repeating it:\n" + fixedChapterRoadmap
-            : (part > 1 ? "FIXED ROADMAP FROM PART 1:\n" + approvedRoadmap : "Create the fixed four-part roadmap now."),
-          part > 1 && !isLinearEquationsChapter ? "BRIEF PREVIOUS-CONTENT CONTEXT (do not repeat these topics):\n" + previousPartsText.slice(-4500) : "",
-          "Part number: " + part + " of " + totalParts
-        ].filter(Boolean).join("\n");
+        const context = isLinearEquationsChapter
+          ? [
+              "You are MHN's expert Maharashtra State Board Class 10 Mathematics textbook author.",
+              "Write detailed, accurate, student-friendly textbook notes in English. Use Markdown, numbered headings, explanations and fully worked calculations. No filler and no SI-unit section.",
+              "Chapter: Linear Equations in Two Variables. Subject: Mathematics 1 (Algebra).",
+              "Follow this exact four-part roadmap; never change, omit, move or duplicate topics:",
+              fixedChapterRoadmap,
+              "Write ONLY Part " + part + " of 4. Part 1 teaches roadmap topics 1-3; Part 2 teaches 4-6; Part 3 teaches 7-9; Part 4 teaches 10-12.",
+              part === 1
+                ? "Teach topics 1-3 only: definition and forms ax+by+c=0 and ax+by=c; ordered-pair solutions; simultaneous equations and common solutions; elimination by equating coefficients. Include at least THREE varied fully worked elimination examples and verify both original equations. Begin with TITLE: followed by the chapter title, then reproduce the roadmap verbatim, then teach Part 1."
+                : part === 2
+                  ? "Teach topics 4-6 only: substitution method with at least TWO worked examples and checks; graphical method with value tables for both equations, plotted points, intersection and meaning of intersecting/parallel/coincident lines, plus one worked example; introduce 2x2 determinants and evaluate several using ad-bc. Do not teach Cramer's Rule."
+                  : part === 3
+                    ? "Teach topics 7-9 only: Cramer's Rule with D, Dx, Dy and x=Dx/D, y=Dy/D only when D is non-zero; explain both D=0 cases; equations reducible using substitutions such as m=1/x and n=1/y, state restrictions and check original equations; at least THREE fully solved and verified word problems."
+                    : "Teach topics 10-12 only: accurate revision of all topics from Parts 1-3; common mistakes with corrections; graded practice covering elimination, substitution, graphing, determinants, Cramer's Rule, reducible equations and word problems. Include answer key and worked numerical solutions.",
+              "Mathematical accuracy: in ax+by+c=0, a,b,c are real and a,b are NOT BOTH zero; either may individually be zero. Never divide by a zero determinant. Show steps and verify answers.",
+              "Do not repeat earlier parts. Do not teach topics assigned to another part. Do not merely list a topic; explain it fully.",
+              "Part number: " + part + " of 4."
+            ].join("\n")
+          : [
+              "You are the MHN AI Content Engine, an expert educational textbook author and syllabus-alignment editor.",
+              "Create accurate, original, detailed content suitable for independent student study.",
+              "Portal: " + targetPortal,
+              "Content type: " + resourceType,
+              "Board: " + board,
+              "Class or level: " + className,
+              "Subject: " + subject,
+              "Course or programme: " + (course || "Not specified"),
+              "Topic or chapter: " + topic.trim(),
+              "Language: " + language,
+              "For the selected board and class, cover the chapter's relevant standard concepts. Do not invent textbook-specific facts, add unrelated topics, or claim official certification.",
+              "Use well-structured Markdown with meaningful numbered headings, detailed explanations, definitions, derivations, formula explanations, worked examples, tables and useful diagram descriptions where appropriate.",
+              "Teach each topic, do not merely name it. Explain concepts step by step and define every symbol and unit used in formulas.",
+              fixedChapterPlan,
+              "DEPTH RULE: Give sufficient explanation for textbook-style notes. Include concept development, assumptions, derivations where appropriate, at least one fully worked example for calculation-based major topics, and a brief check of each numerical answer.",
+              "For mathematics and physics, show every algebraic step, explain why each operation is valid, state sign conventions, use consistent SI units, and verify numerical answers where possible.",
+              "For assessments, include answer keys and explanations. For parent content, provide supportive general guidance without making private claims about a child.",
+              totalParts > 1
+                ? "This is Part " + part + " of 4 of ONE combined chapter. Follow the fixed roadmap from Part 1, teach only this part's assigned topics and do not repeat earlier topics. Part 4 contains revision, common mistakes and graded practice."
+                : "Provide appropriate depth for this resource type, with practical examples and complete explanations rather than a brief summary.",
+              part === 1
+                ? "Return a clean chapter title on the first line beginning exactly with TITLE:. Then provide a clearly labelled Contents Roadmap for Parts 1–4, followed by Part 1's assigned lessons only."
+                : "Return only Part " + part + "'s assigned lessons in Markdown. Do not repeat the chapter title, roadmap, previous explanations, or any topic already covered.",
+              part > 1 ? "FIXED ROADMAP FROM PART 1:\n" + approvedRoadmap + "\nPREVIOUS CONTENT (avoid repetition):\n" + previousPartsText.slice(-2500) : "Create the fixed four-part roadmap now.",
+              "Part number: " + part + " of " + totalParts
+            ].filter(Boolean).join("\n");
 
         let data = null;
         let aiError = null;
