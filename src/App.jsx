@@ -504,6 +504,190 @@ const portals = [
 ];
 
 
+function AIContentEngine({ session, isAdmin, portal, styles }) {
+  const [targetPortal, setTargetPortal] = useState(portal || "student");
+  const [resourceType, setResourceType] = useState("Chapter Notes");
+  const [board, setBoard] = useState("Maharashtra State Board");
+  const [className, setClassName] = useState("Class 10");
+  const [subject, setSubject] = useState("Mathematics");
+  const [course, setCourse] = useState("");
+  const [topic, setTopic] = useState("");
+  const [language, setLanguage] = useState("English");
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [resources, setResources] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const portalTypes = {
+    student: ["Chapter Notes", "Important Questions", "Revision Notes", "Practice Worksheet", "Concept Explanation"],
+    teacher: ["Lesson Plan", "Practical Manual", "Teaching Activity", "Research Guide", "Teacher Assessment"],
+    parent: ["Parent Guide", "Learning Activity", "Progress Summary"],
+    school: ["Teacher Assessment", "School Report", "Important Questions", "Practice Worksheet"],
+    partner: ["Professional Course", "Course Notes", "Skill Worksheet"]
+  };
+  const allPortals = ["student", "teacher", "parent", "school", "partner"];
+  const allowedTypes = portalTypes[targetPortal] || portalTypes.student;
+
+  useEffect(() => {
+    if (!allowedTypes.includes(resourceType)) setResourceType(allowedTypes[0]);
+  }, [targetPortal]);
+
+  async function loadResources() {
+    if (!session?.user?.id) return;
+    let query = supabase.from("mhn_ai_study_resources").select("*").order("created_at", { ascending: false }).limit(100);
+    if (!isAdmin) query = query.eq("portal", portal || "student").eq("status", "published");
+    else query = query.eq("portal", targetPortal);
+    const { data, error: loadError } = await query;
+    if (loadError) setError(loadError.message);
+    else { setResources(data || []); setError(""); }
+  }
+
+  useEffect(() => { loadResources(); }, [session?.user?.id, isAdmin, portal, targetPortal]);
+
+  async function generateResource(e) {
+    e.preventDefault();
+    if (!isAdmin) return;
+    if (!topic.trim()) { setError("Enter a topic or chapter first."); return; }
+    setLoading(true); setError(""); setNotice(""); setContent(""); setTitle("");
+    const context = [
+      "You are the MHN AI Content Engine, an expert educational content developer.",
+      "Create accurate, original, well-structured content suitable for the selected audience.",
+      "Portal: " + targetPortal,
+      "Content type: " + resourceType,
+      "Board: " + board,
+      "Class or level: " + className,
+      "Subject: " + subject,
+      "Course or programme: " + (course || "Not specified"),
+      "Topic or chapter: " + topic.trim(),
+      "Language: " + language,
+      "Use clear headings, explanations, examples and practical activities where appropriate.",
+      "For assessments, include an answer key and explanations. Do not invent official affiliations, policies or examination claims.",
+      "For parent content, give supportive learning guidance without making private claims about a child.",
+      "Return a concise descriptive title on the first line beginning exactly with TITLE:.",
+      "Then provide the full content in Markdown."
+    ].join("\n");
+    try {
+      const { data, error: aiError } = await supabase.functions.invoke("mhn-ai-tutor", {
+        body: { question: context, board, className, subject, language }
+      });
+      if (aiError) throw new Error(aiError.message || "AI generation failed.");
+      const answer = data?.answer || data?.response || data?.message;
+      if (!answer) throw new Error(data?.error || "The AI returned empty content.");
+      const lines = String(answer).split("\n");
+      const first = (lines[0] || "").trim();
+      const generatedTitle = first.startsWith("TITLE:") ? first.slice(6).trim() : topic.trim() + " — " + resourceType;
+      const body = first.startsWith("TITLE:") ? lines.slice(1).join("\n").trim() : String(answer).trim();
+      setTitle(generatedTitle || topic.trim());
+      setContent(body);
+      setNotice("Draft generated. Review it carefully before saving.");
+    } catch (err) {
+      setError(err.message || "Unable to generate this resource.");
+    } finally { setLoading(false); }
+  }
+
+  async function saveDraft() {
+    if (!isAdmin || !title.trim() || !content.trim()) return;
+    setSaving(true); setError(""); setNotice("");
+    const { error: saveError } = await supabase.from("mhn_ai_study_resources").insert({
+      portal: targetPortal,
+      board,
+      class_name: className,
+      subject,
+      chapter: topic.trim() || "General",
+      topic: topic.trim() || "General",
+      course: course.trim() || null,
+      resource_type: resourceType,
+      title: title.trim(),
+      content: content.trim(),
+      status: "draft",
+      created_by: session.user.id
+    });
+    if (saveError) setError(saveError.message);
+    else { setNotice("Draft saved. It is not visible to portal users until you publish it."); setContent(""); setTitle(""); await loadResources(); }
+    setSaving(false);
+  }
+
+  async function publishResource(id, status) {
+    if (!isAdmin) return;
+    const { error: updateError } = await supabase.from("mhn_ai_study_resources").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
+    if (updateError) setError(updateError.message);
+    else { setNotice(status === "published" ? "Resource published." : "Resource moved back to draft."); await loadResources(); }
+  }
+
+  return (
+    <div style={{ marginTop: 18 }}>
+      <div style={styles.panel}>
+        <h2>MHN AI Content Engine</h2>
+        <p style={{ color: "#68748b" }}>Generate learning and professional resources for the five MHN portals. AI content is saved as a draft for admin review.</p>
+        {isAdmin && (
+          <form onSubmit={generateResource}>
+            <label>Portal</label>
+            <select style={styles.input} value={targetPortal} onChange={e => setTargetPortal(e.target.value)}>
+              {allPortals.map(value => <option key={value} value={value}>{value.charAt(0).toUpperCase() + value.slice(1)}</option>)}
+            </select>
+            <label>Resource type</label>
+            <select style={styles.input} value={resourceType} onChange={e => setResourceType(e.target.value)}>
+              {allowedTypes.map(value => <option key={value}>{value}</option>)}
+            </select>
+            <label>Education board / context</label>
+            <select style={styles.input} value={board} onChange={e => setBoard(e.target.value)}>
+              <option>Maharashtra State Board</option><option>CBSE</option><option>General</option>
+            </select>
+            <label>Class / level</label>
+            <select style={styles.input} value={className} onChange={e => setClassName(e.target.value)}>
+              {classes.map(value => <option key={value}>{value}</option>)}
+              <option>Undergraduate</option><option>Postgraduate</option><option>Professional</option><option>All levels</option>
+            </select>
+            <label>Subject / area</label>
+            <select style={styles.input} value={subject} onChange={e => setSubject(e.target.value)}>
+              {[...subjects, "B.Ed.", "M.Ed.", "Teaching Methodology", "Parent Education", "School Management", "Accounting", "Tally and GST", "Computer Skills", "Digital Marketing", "Business Management"].map(value => <option key={value}>{value}</option>)}
+            </select>
+            <label>Course / programme (optional)</label>
+            <input style={styles.input} value={course} onChange={e => setCourse(e.target.value)} placeholder="Example: B.Ed. 2nd Year" />
+            <label>Topic / chapter</label>
+            <input style={styles.input} value={topic} onChange={e => setTopic(e.target.value)} placeholder="Enter the topic or chapter" required />
+            <label>Language</label>
+            <select style={styles.input} value={language} onChange={e => setLanguage(e.target.value)}>
+              <option>English</option><option>Marathi</option><option>Hindi</option>
+            </select>
+            <button style={styles.button} type="submit" disabled={loading || !topic.trim()}>{loading ? "Generating..." : "Generate AI Resource"}</button>
+          </form>
+        )}
+        {error && <p style={{ color: "#b42318" }}>{error}</p>}
+        {notice && <p style={{ color: "#16834a" }}>{notice}</p>}
+      </div>
+      {isAdmin && content && (
+        <div style={{ ...styles.panel, marginTop: 16 }}>
+          <h3>Review generated draft</h3>
+          <label>Resource title</label>
+          <input style={styles.input} value={title} onChange={e => setTitle(e.target.value)} />
+          <label>Generated content (editable)</label>
+          <textarea style={{ ...styles.input, minHeight: 320, fontFamily: "Arial,sans-serif" }} value={content} onChange={e => setContent(e.target.value)} />
+          <button style={styles.button} onClick={saveDraft} disabled={saving || !title.trim() || !content.trim()}>{saving ? "Saving..." : "Save as Draft"}</button>
+        </div>
+      )}
+      <div style={{ ...styles.panel, marginTop: 16 }}>
+        <h3>{isAdmin ? "Resources for " + targetPortal : "Published resources"}</h3>
+        {!resources.length && <p>No resources available yet.</p>}
+        {resources.map(item => (
+          <div key={item.id} style={{ borderTop: "1px solid #e5eaf2", padding: "14px 0" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <strong>{item.title}</strong>
+              {isAdmin && <span style={{ fontSize: 12, color: item.status === "published" ? "#16834a" : "#a16207" }}>{item.status}</span>}
+            </div>
+            <p style={{ color: "#68748b", fontSize: 13 }}>{item.resource_type} · {item.board} · {item.class_name} · {item.subject}{item.course ? " · " + item.course : ""}</p>
+            <div className="tutor-answer"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{item.content}</ReactMarkdown></div>
+            {isAdmin && <button style={{ ...styles.button, marginTop: 10, background: item.status === "published" ? "#a16207" : "#16834a" }} onClick={() => publishResource(item.id, item.status === "published" ? "draft" : "published")}>{item.status === "published" ? "Unpublish" : "Publish"}</button>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function TeacherPracticalHub({ session, isAdmin, styles }) {
   const [course, setCourse] = useState("B.Ed.");
   const [resources, setResources] = useState([]);
@@ -2370,6 +2554,7 @@ Important:
                 <>
                   {portal.role === "student" && <p style={{ color: "#16834a", fontSize: 13 }}>Student access is available with your existing MHN account.</p>}
                   {portal.role === "teacher" && <TeacherPracticalHub session={session} isAdmin={isAdmin} styles={styles} />}
+                  {portal.role !== "teacher" && <AIContentEngine session={session} isAdmin={isAdmin} portal={portal.role} styles={styles} />}
                   <div style={{ ...styles.grid, marginTop: 18 }}>
                     {(moduleGroups[portal.name] || []).map(([name, detail, destination]) => (
                       <div key={name} style={{ ...styles.panel, border: "1px solid #e5eaf2", boxShadow: "none" }}>
@@ -3836,6 +4021,8 @@ Important:
                 This account does not have MHN administrator permission.
               </div>
             )}
+
+            {session && isAdmin && <AIContentEngine session={session} isAdmin={isAdmin} portal="student" styles={styles} />}
 
             {session && isAdmin && (
               <div style={{ ...styles.panel, marginTop: 20 }}>
