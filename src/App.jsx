@@ -369,48 +369,95 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const recognitionRef = React.useRef(null);
+  const keepListeningRef = React.useRef(false);
+  const valueRef = React.useRef(value || "");
+
+  useEffect(() => {
+    valueRef.current = value || "";
+  }, [value]);
+
+  function stopVoiceInput() {
+    keepListeningRef.current = false;
+    setListening(false);
+    try { recognitionRef.current?.stop(); } catch { /* Recognition may already be stopped. */ }
+  }
 
   function toggleVoiceInput() {
-    if (listening) {
-      recognitionRef.current?.stop();
+    if (keepListeningRef.current) {
+      stopVoiceInput();
       return;
     }
+
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       setVoiceError("Voice typing is not supported in this browser. Please use the keyboard or try a supported browser.");
       return;
     }
+
     setVoiceError("");
     const recognition = new SpeechRecognition();
     recognition.lang = language;
-    recognition.continuous = false;
+    recognition.continuous = true;
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
     recognition.onstart = () => setListening(true);
+
     recognition.onresult = event => {
-      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-      if (transcript) onChange([String(value || "").trim(), transcript].filter(Boolean).join(" "));
+      const newPhrases = [];
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const result = event.results[index];
+        if (result.isFinal) {
+          const phrase = result[0]?.transcript?.trim();
+          if (phrase) newPhrases.push(phrase);
+        }
+      }
+      if (newPhrases.length) {
+        const updated = [valueRef.current.trim(), newPhrases.join(" ")].filter(Boolean).join(" ");
+        valueRef.current = updated;
+        onChange(updated);
+      }
     };
+
     recognition.onerror = event => {
       const messages = {
         "not-allowed": "Microphone permission was blocked. Allow microphone access in your browser settings.",
-        "no-speech": "No speech was detected. Please try again.",
+        "no-speech": "No speech detected yet. The microphone will keep listening.",
         "audio-capture": "No microphone was detected. Check your device microphone."
       };
-      setVoiceError(messages[event.error] || "Voice input could not start. Please try again.");
-      setListening(false);
+      if (event.error === "not-allowed" || event.error === "audio-capture" || event.error === "service-not-allowed") {
+        keepListeningRef.current = false;
+        setListening(false);
+      }
+      setVoiceError(messages[event.error] || "Voice input was interrupted. It will continue if the browser allows it.");
     };
-    recognition.onend = () => setListening(false);
+
+    recognition.onend = () => {
+      if (keepListeningRef.current) {
+        try {
+          recognition.start();
+        } catch {
+          keepListeningRef.current = false;
+          setListening(false);
+          setVoiceError("Continuous voice input stopped. Press the microphone button to start again.");
+        }
+      } else {
+        setListening(false);
+      }
+    };
+
     recognitionRef.current = recognition;
+    keepListeningRef.current = true;
     try {
       recognition.start();
     } catch {
+      keepListeningRef.current = false;
       setListening(false);
       setVoiceError("Voice input could not start. Please try again.");
     }
   }
 
   useEffect(() => () => {
+    keepListeningRef.current = false;
     try { recognitionRef.current?.abort(); } catch { /* Ignore cleanup errors. */ }
   }, []);
 
@@ -420,7 +467,10 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
         style={style}
         rows={rows}
         value={value}
-        onChange={event => onChange(event.target.value)}
+        onChange={event => {
+          valueRef.current = event.target.value;
+          onChange(event.target.value);
+        }}
         placeholder={placeholder}
         required
       />
@@ -432,10 +482,10 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
           aria-label={listening ? "Stop voice input" : "Start voice input"}
         >
           {listening ? <MicOff size={16} /> : <Mic size={16} />}
-          {listening ? "Stop listening" : "Speak your question"}
+          {listening ? "Stop microphone" : "Start microphone"}
         </button>
         <span style={{ color: "#68748b", fontSize: 12 }}>
-          {listening ? "Listening… speak clearly." : "You can edit recognized text before submitting."}
+          {listening ? "Microphone is listening. It stays on until you press Stop." : "Press Start microphone, then press Stop when you finish speaking."}
         </span>
       </div>
       {voiceError && <p role="status" style={{ color: "#b42318", fontSize: 12, marginTop: 0 }}>{voiceError}</p>}
