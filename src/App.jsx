@@ -654,9 +654,9 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           const first = (lines[0] || "").trim();
           if (first.startsWith("TITLE:")) {
             generatedTitle = first.slice(6).trim() || generatedTitle;
-            generatedParts.push(lines.slice(1).join("\n").trim());
-          } else generatedParts.push(textAnswer);
-        } else generatedParts.push("## Part " + part + "\n\n" + textAnswer);
+            generatedParts.push("## Part 1 of 4\n\n" + lines.slice(1).join("\n").trim());
+          } else generatedParts.push("## Part 1 of 4\n\n" + textAnswer);
+        } else generatedParts.push("## Part " + part + " of 4\n\n" + textAnswer);
 
         setTitle(generatedTitle);
         setCompletedParts([...generatedParts]);
@@ -685,9 +685,18 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
 
   async function saveResource(status = "draft") {
     if (!isAdmin || !title.trim() || !content.trim()) return;
-    if (status === "published" && resourceType === "Chapter Notes" && !generationComplete) {
-      setError("This chapter is incomplete. Generate all four sections successfully before publishing. You may save the available content as a draft.");
-      return;
+    if (status === "published" && resourceType === "Chapter Notes") {
+      const requiredSections = [1, 2, 3, 4].every(part =>
+        new RegExp("^##\\s*Part\\s*" + part + "\\s+of\\s+4\\s*$", "im").test(content)
+      );
+      if (!generationComplete || !requiredSections) {
+        setError("Publishing is blocked: generate all four sections and keep them together in one combined chapter draft.");
+        return;
+      }
+      if (!qualityReport.trim()) {
+        setError("Run AI Quality Check on the complete combined chapter before publishing. You can still save it as a draft.");
+        return;
+      }
     }
     if (status === "published" && !window.confirm("Approve and publish this resource to the " + targetPortal + " portal?")) return;
     setSaving(true); setError(""); setNotice("");
@@ -720,9 +729,15 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   async function publishResource(id, status) {
     if (!isAdmin) return;
     const selectedResource = resources.find(item => item.id === id);
-    if (status === "published" && selectedResource?.resource_type === "Chapter Notes" && /part\s*[1-3]\s*of\s*4/i.test(selectedResource.title || "")) {
-      setError("This appears to be an individual chapter section, not a complete chapter. Combine and review all four sections before publishing.");
-      return;
+    if (status === "published" && selectedResource?.resource_type === "Chapter Notes") {
+      const chapterContent = String(selectedResource.content || "");
+      const hasAllSections = [1, 2, 3, 4].every(part =>
+        new RegExp("^##\\s*Part\\s*" + part + "\\s+of\\s+4\\s*$", "im").test(chapterContent)
+      );
+      if (!hasAllSections || /part\s*[1-4]\s*of\s*4/i.test(selectedResource.title || "")) {
+        setError("This appears to be an individual section or older unverified draft. Combine all four sections in one chapter draft and complete the review before publishing.");
+        return;
+      }
     }
     const { error: updateError } = await supabase.from("mhn_ai_study_resources").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
     if (updateError) setError(updateError.message);
@@ -784,10 +799,12 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               try {
                 const reviewPrompt = [
                   "Review the following educational resource as an editorial quality assistant.",
-                  "Check factual consistency, topic relevance, clarity, completeness, age/level suitability, and formatting.",
+                  resourceType === "Chapter Notes"
+                    ? "This must be ONE complete chapter assembled from four sections. Verify that Part 1 of 4, Part 2 of 4, Part 3 of 4 and Part 4 of 4 are all present in order. Check that the roadmap is followed, promised topics are actually taught, explanations and examples are sufficient, sections are not repeated or contradictory, and revision and practice material appear at the end. Flag missing topics, incorrect formulas/calculations and ambiguous question formatting."
+                    : "Check factual consistency, topic relevance, clarity, completeness, age/level suitability, and formatting.",
                   "Identify specific corrections and missing sections. Do not claim that the content is officially syllabus-certified.",
-                  "Return a concise report with: Overall review, Strengths, Issues to verify, Suggested improvements.",
-                  "This is an advisory review, not a guarantee of correctness.",
+                  "Return a concise report with: Overall review, Four-section completeness, Roadmap and coverage, Accuracy issues, Repetition or gaps, Strengths, Required corrections, Suggested improvements.",
+                  "This is an advisory review, not a guarantee. The administrator must inspect the report and full preview before deciding to publish.",
                   "Portal: " + targetPortal, "Board: " + board, "Class/level: " + className,
                   "Subject: " + subject, "Resource type: " + resourceType, "Topic: " + topic,
                   "Title: " + title, "Content:\n" + content
@@ -823,7 +840,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           <p style={{ color: "#68748b", fontSize: 12 }}>AI checks can miss errors. Admin should verify facts, calculations and syllabus alignment before publishing.</p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
             <button type="button" style={styles.button} onClick={saveDraft} disabled={saving || !title.trim() || !content.trim()}>{saving ? "Saving..." : "Save as Draft"}</button>
-            <button type="button" style={{ ...styles.button, background: "#16834a" }} onClick={approveAndPublish} disabled={saving || !title.trim() || !content.trim()}>{saving ? "Processing..." : "Approve & Publish"}</button>
+            <button type="button" style={{ ...styles.button, background: "#16834a" }} onClick={approveAndPublish} disabled={saving || !title.trim() || !content.trim() || (resourceType === "Chapter Notes" && (!generationComplete || !qualityReport.trim()))}>{saving ? "Processing..." : "Approve & Publish"}</button>
           </div>
         </div>
       )}
