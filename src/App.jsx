@@ -600,11 +600,11 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     }
 
     const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+    // Activate the dedicated four-part validator from the chapter name itself.
+    // Do not let a class or subject label variation silently bypass it.
     const isLinearEquationsChapter =
       resourceType === "Chapter Notes" &&
-      className === "Class 10" &&
-      /linear equations in two variables/i.test(topic) &&
-      /mathematics/i.test(subject);
+      /linear equations in two variables/i.test(String(topic || "").trim());
     const fixedChapterRoadmap = [
       "Contents Roadmap for Chapter 1: Linear Equations in Two Variables",
       "Part 1:",
