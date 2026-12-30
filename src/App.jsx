@@ -785,7 +785,13 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         if (isLinearEquationsChapter) {
           // Inspect normalized headings, not just Markdown headings. Models often
           // return plain numbered headings, which previously slipped through.
-          const headingLines = textAnswer.split("\n")
+          // Normalize headings even when the model places them after prose or a
+          // horizontal rule on the same line. This prevents mixed-part output
+          // from bypassing the scope gate through malformed Markdown.
+          const normalizedForHeadings = textAnswer
+            .replace(/([^\n])\s+(#{1,6}\s+)/g, "$1\n$2")
+            .replace(/---\s*(#{1,6}\s+)/g, "\n$1");
+          const headingLines = normalizedForHeadings.split("\n")
             .map(line => line.trim().replace(/^\s{0,3}#{1,6}\s*/, "").replace(/^\d+(?:\.\d+)*[.)]?\s*/, "").trim())
             .filter(line => line.length >= 3 && line.length <= 120 && /^[A-Z]/.test(line));
           const headingText = headingLines.join("\n").toLowerCase();
@@ -937,7 +943,10 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           // numbered headings and headings without Markdown markers. This is
           // deliberately stricter than a prompt because mixed parts must never
           // be saved as a completed chapter.
-          const headingLines = body.split("\n").filter(line =>
+          const normalizedBodyHeadings = body
+            .replace(/([^\n])\s+(#{1,6}\s+)/g, "$1\n$2")
+            .replace(/---\s*(#{1,6}\s+)/g, "\n$1");
+          const headingLines = normalizedBodyHeadings.split("\n").filter(line =>
             /^\s*(?:#{1,6}\s*)?(?:\d+(?:\.\d+)*[.)]?\s+)?[A-Z][^\n]{2,100}\s*$/.test(line.trim())
           );
           const forbiddenPartOneHeading = headingLines.find(line =>
