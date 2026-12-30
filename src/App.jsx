@@ -782,6 +782,21 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             );
           }
         }
+        if (isLinearEquationsChapter && part >= 1 && part <= 3) {
+          const headings = textAnswer.split("\n").filter(line =>
+            /^\s*(?:#{1,6}\s*)?(?:\d+(?:\.\d+)*[.)]?\s+)?[A-Z][^\n]{2,100}\s*$/.test(line.trim())
+          );
+          const forbiddenByPart = part === 1
+            ? /\b(substitution method|graphical method|determinants?|cramer'?s rule|reducible equations|word problems?)\b/i
+            : part === 2
+              ? /\b(cramer'?s rule|reducible equations|word problems?)\b/i
+              : /\b(substitution method|graphical method|elimination method|equating coefficients)\b/i;
+          const leakedHeading = headings.find(line => forbiddenByPart.test(line));
+          if (leakedHeading) {
+            throw new Error("Part " + part + " was rejected because it contains a topic assigned to another part: " + leakedHeading.trim() + ". The section was not marked complete. Generate it again.");
+          }
+        }
+
         if (isLinearEquationsChapter && part >= 2) {
           const normalized = textAnswer.toLowerCase();
           const missing = [];
