@@ -603,9 +603,12 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     try {
       for (let part = generatedParts.length + 1; part <= totalParts; part++) {
         setNotice(totalParts > 1 ? "Generating detailed chapter notes: part " + part + " of " + totalParts + "..." : "Generating resource...");
+        const previousPartsText = generatedParts.join("\n\n");
+        const roadmapMatch = previousPartsText.match(/Contents\\s+Roadmap[\\s\\S]*?(?=\\n\\s*Part\\s+1\\s*:)/i);
+        const approvedRoadmap = roadmapMatch ? roadmapMatch[0] : "";
         const context = [
-          "You are the MHN AI Content Engine, an expert educational content developer.",
-          "Create accurate, original, detailed content suitable for the selected audience.",
+          "You are the MHN AI Content Engine, an expert educational textbook author and syllabus-alignment editor.",
+          "Create accurate, original, detailed content suitable for independent student study.",
           "Portal: " + targetPortal,
           "Content type: " + resourceType,
           "Board: " + board,
@@ -614,21 +617,27 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           "Course or programme: " + (course || "Not specified"),
           "Topic or chapter: " + topic.trim(),
           "Language: " + language,
-          "For Maharashtra State Board, follow the standard level and scope of the specified class and subject. Do not invent textbook chapter facts or claim official certification.",
-          "Use well-structured Markdown with numbered headings, detailed explanations, definitions, worked examples, formula explanations, tables and text descriptions of useful diagrams where appropriate.",
-          "Explain every important subtopic step by step. Avoid shallow summaries, repeated filler and unexplained formulas.",
-          "Before writing, identify the actual subtopics required for this chapter and distribute them across the four parts in a logical sequence. Do not invent syllabus topics or textbook-specific claims.",
-          "Part 1 must include a chapter roadmap with the planned topics for Parts 1–4. Each later part must cover its assigned topics in depth without repeating explanations already given.",
-          "For mathematics, show every algebraic step, explain why each operation is valid, verify final answers by substitution where possible, and include varied examples with different values and difficulty levels.",
-          "Across the complete chapter include concept explanations, worked examples, common mistakes, practice questions and answers. Put the consolidated revision summary and chapter-end practice set in Part 4.",
-          "Do not include irrelevant headings such as SI Unit for a purely mathematical topic. Do not repeat the same example or word problem in different parts.",
+          "For the selected board and class, cover the chapter's relevant standard concepts. Do not invent textbook-specific facts, add unrelated topics, or claim official certification.",
+          "Use well-structured Markdown with meaningful numbered headings, detailed explanations, definitions, derivations, formula explanations, worked examples, tables and useful diagram descriptions where appropriate.",
+          "Teach each topic, do not merely name it. Explain concepts step by step and define every symbol and unit used in formulas.",
+          "CHAPTER PLANNING RULE: Part 1 must create a specific, complete four-part roadmap. Assign every major chapter topic to exactly one part. Keep the order logical. Do not place the same teaching topic in multiple parts. Reserve revision, common mistakes and the graded chapter-end practice set for Part 4.",
+          "CONTINUITY RULE: For Parts 2–4, the Part 1 roadmap supplied below is the fixed plan. Follow it exactly. Do not create a new roadmap, change the topic allocation, repeat a topic already taught, or skip a promised topic. Start with the next uncovered roadmap item.",
+          "NUMBERING RULE: Use continuous section numbering across the whole chapter. Do not restart at section 1 in later parts. Do not repeat a heading or lesson already present in earlier parts.",
+          "DEPTH RULE: Give sufficient explanation for textbook-style notes. Include concept development, assumptions, derivations where appropriate, at least one fully worked example for calculation-based major topics, and a brief check of each numerical answer.",
+          "For mathematics and physics, show every algebraic step, explain why each operation is valid, state sign conventions, use consistent SI units, and verify numerical answers where possible.",
+          "Part 4 must revise all topics actually taught and include a balanced graded practice set covering every major roadmap topic, with correct answer keys and worked solutions for numerical questions.",
+          "Do not add irrelevant headings such as SI Unit for a purely mathematical topic. Do not repeat the same example, derivation or word problem in different parts.",
           "For assessments, include answer keys and explanations. For parent content, provide supportive general guidance without making private claims about a child.",
           totalParts > 1
-            ? "This is part " + part + " of " + totalParts + " of one comprehensive chapter. Write a substantial, textbook-style section with enough detail for independent study. Part 1 must begin with the chapter title and a clear four-part contents roadmap. Follow that roadmap consistently. Parts 2 and 3 must continue with new topics only. Part 4 must finish all remaining topics and include a consolidated revision summary, common mistakes, and a graded chapter-end practice set with answers. Do not call any individual part a complete chapter. Avoid repetition and filler."
+            ? "This is Part " + part + " of 4 of ONE combined chapter. Part 1 creates the roadmap and teaches only its assigned topics. Parts 2 and 3 teach only their own assigned roadmap topics, with no duplication. Part 4 completes the remaining roadmap topics if any, then provides the consolidated revision, common mistakes and graded practice set. Do not label an individual part as a complete chapter."
             : "Provide appropriate depth for this resource type, with practical examples and complete explanations rather than a brief summary.",
-          part === 1 ? "Return a clean chapter title on the first line beginning exactly with TITLE:. The title must be only the chapter name, without words such as Part 1 of 4, Draft, or Published. Then provide the contents roadmap and Part 1 in Markdown." : "Return only the next section in Markdown. Do not repeat the title, contents roadmap, or earlier parts.",
+          part === 1
+            ? "Return a clean chapter title on the first line beginning exactly with TITLE:. Then provide a clearly labelled Contents Roadmap for Parts 1–4, followed by Part 1's assigned lessons only. Make roadmap headings specific enough to audit later."
+            : "Return only Part " + part + "'s assigned lessons in Markdown. Do not repeat the chapter title, roadmap, previous explanations, or any topic already covered.",
+          part > 1 ? "FIXED ROADMAP FROM PART 1:\\n" + approvedRoadmap : "Create the fixed four-part roadmap now.",
+          part > 1 ? "PREVIOUSLY GENERATED CHAPTER CONTENT — use this to avoid duplication and continue the next uncovered topic:\\n" + previousPartsText.slice(-14000) : "",
           "Part number: " + part + " of " + totalParts
-        ].join("\n");
+        ].filter(Boolean).join("\\n");
 
         let data = null;
         let aiError = null;
