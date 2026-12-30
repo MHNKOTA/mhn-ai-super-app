@@ -738,7 +738,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           // If the model omits simultaneous equations or elimination, request a
           // focused supplement rather than accepting an incomplete Part 1.
           const hasSimultaneous = /simultaneous linear equations|simultaneous equations/i.test(body);
-          const hasElimination = /elimination method|elimination by equating coefficients|equating coefficients/i.test(body);
+          const hasElimination = /elimination by equating coefficients|equating coefficients/i.test(body) && /worked example|example\s*\d|verification/i.test(body);
           if (!hasSimultaneous || !hasElimination) {
             const supplementPrompt = [
               "Write the missing textbook lesson for Maharashtra State Board Class 10 Mathematics 1, Chapter Linear Equations in Two Variables.",
