@@ -3238,7 +3238,13 @@ Important:
 
             {filteredItems.length === 0 && (
               <div style={{ ...styles.panel, marginTop: 15 }}>
-          {/* ADMIN ANALYTICS AND INDIVIDUAL STUDENT REPORTS */}
+                No resources found yet.
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ADMIN ANALYTICS AND INDIVIDUAL STUDENT REPORTS */}
         {active === "Admin Analytics" && (
           <section>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
@@ -3251,28 +3257,18 @@ Important:
                 <button style={styles.button} onClick={exportAdminAnalyticsCSV} disabled={!adminAnalytics.length}>Export CSV</button>
               </div>
             </div>
-
             {!session && renderLoginForm({ heading: "Admin Login", allowSignUp: false, allowPasswordReset: false })}
             {session && !isAdmin && <div style={styles.panel}>This account does not have MHN administrator permission.</div>}
-
             {session && isAdmin && (
               analyticsLoading ? <div style={styles.panel}>Loading analytics...</div> :
               analyticsError ? <div style={styles.panel}>Unable to load analytics: {analyticsError}</div> :
               (() => {
                 const summary = getAnalyticsSummary(adminAnalytics);
-                const studentOptions = Array.from(
-                  new Set(adminAnalytics.map(row => row.user_id).filter(Boolean))
-                );
-                const studentRows = selectedStudentId
-                  ? adminAnalytics.filter(row => row.user_id === selectedStudentId)
-                  : [];
+                const studentOptions = Array.from(new Set(adminAnalytics.map(row => row.user_id).filter(Boolean)));
+                const studentRows = selectedStudentId ? adminAnalytics.filter(row => row.user_id === selectedStudentId) : [];
                 const studentTests = studentRows.length;
-                const studentAverage = studentTests
-                  ? studentRows.reduce((sum, row) => sum + (Number(row.percentage) || 0), 0) / studentTests
-                  : 0;
-                const highestScore = studentTests
-                  ? Math.max(...studentRows.map(row => Number(row.percentage) || 0))
-                  : 0;
+                const studentAverage = studentTests ? studentRows.reduce((sum, row) => sum + (Number(row.percentage) || 0), 0) / studentTests : 0;
+                const highestScore = studentTests ? Math.max(...studentRows.map(row => Number(row.percentage) || 0)) : 0;
                 const totalQuestions = studentRows.reduce((sum, row) => sum + (Number(row.total_questions) || 0), 0);
                 const totalCorrect = studentRows.reduce((sum, row) => sum + (Number(row.correct_answers) || 0), 0);
                 const latestTest = studentRows[0];
@@ -3286,11 +3282,7 @@ Important:
                     groups[name].total += Number(row.percentage) || 0;
                   });
                   return Object.entries(groups)
-                    .map(([name, value]) => ({
-                      name,
-                      tests: value.tests,
-                      average: value.total / value.tests
-                    }))
+                    .map(([name, value]) => ({ name, tests: value.tests, average: value.total / value.tests }))
                     .sort((a, b) => a.average - b.average);
                 };
 
@@ -3304,8 +3296,7 @@ Important:
                     {items.length ? items.slice(0, 12).map(item => (
                       <div key={item.name} style={{ margin: "16px 0" }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13, marginBottom: 6 }}>
-                          <strong>{item.name}</strong>
-                          <span>{item.average.toFixed(1)}% · {item.tests} tests</span>
+                          <strong>{item.name}</strong><span>{item.average.toFixed(1)}% · {item.tests} tests</span>
                         </div>
                         <div role="img" aria-label={`${item.name}: average score ${item.average.toFixed(1)} percent`} style={{ height: 12, background: "#e8edf7", borderRadius: 20, overflow: "hidden" }}>
                           <div style={{ height: "100%", width: `${Math.max(0, Math.min(100, item.average))}%`, background: "linear-gradient(90deg,#315efb,#23b6a8)", borderRadius: 20 }} />
@@ -3338,47 +3329,26 @@ Important:
 
                     <div style={{ ...styles.panel, marginTop: 20 }}>
                       <h2 style={{ marginTop: 0, fontSize: 20 }}>Individual Student Performance Report</h2>
-                      <p style={{ color: "#68748b", fontSize: 13 }}>
-                        Select a student reference to view their test history, scores and subject/chapter performance.
-                      </p>
-
-                      <label htmlFor="mhn-student-report-select" style={{ display: "block", fontWeight: 700, marginBottom: 8 }}>
-                        Student reference
-                      </label>
-                      <select
-                        id="mhn-student-report-select"
-                        style={{ ...styles.input, maxWidth: 520 }}
-                        value={selectedStudentId}
-                        onChange={event => setSelectedStudentId(event.target.value)}
-                      >
+                      <p style={{ color: "#68748b", fontSize: 13 }}>Select a student reference to view their test history, scores and subject/chapter performance.</p>
+                      <label htmlFor="mhn-student-report-select" style={{ display: "block", fontWeight: 700, marginBottom: 8 }}>Student reference</label>
+                      <select id="mhn-student-report-select" style={{ ...styles.input, maxWidth: 520 }} value={selectedStudentId} onChange={event => setSelectedStudentId(event.target.value)}>
                         <option value="">Select a student</option>
                         {studentOptions.map(userId => (
-                          <option key={userId} value={userId}>
-                            Student {userId.slice(0, 8)} · {adminAnalytics.filter(row => row.user_id === userId).length} tests
-                          </option>
+                          <option key={userId} value={userId}>Student {userId.slice(0, 8)} · {adminAnalytics.filter(row => row.user_id === userId).length} tests</option>
                         ))}
                       </select>
 
-                      {!studentOptions.length && (
-                        <p style={{ color: "#68748b" }}>No student test records are available yet.</p>
-                      )}
-
-                      {selectedStudentId && !studentRows.length && (
-                        <p style={{ color: "#68748b" }}>No test records found for this student.</p>
-                      )}
+                      {!studentOptions.length && <p style={{ color: "#68748b" }}>No student test records are available yet.</p>}
+                      {selectedStudentId && !studentRows.length && <p style={{ color: "#68748b" }}>No test records found for this student.</p>}
 
                       {studentRows.length > 0 && (
                         <div id="mhn-individual-student-report">
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
                             <div>
                               <h3 style={{ margin: "0 0 5px" }}>Student {selectedStudentId.slice(0, 8)}</h3>
-                              <p style={{ margin: 0, color: "#68748b", fontSize: 13 }}>
-                                Student reference: {selectedStudentId}
-                              </p>
+                              <p style={{ margin: 0, color: "#68748b", fontSize: 13 }}>Student reference: {selectedStudentId}</p>
                             </div>
-                            <button style={styles.button} onClick={() => window.print()}>
-                              Print / Save as PDF
-                            </button>
+                            <button style={styles.button} onClick={() => window.print()}>Print / Save as PDF</button>
                           </div>
 
                           <div style={{ ...styles.grid, marginTop: 18 }}>
@@ -3398,12 +3368,8 @@ Important:
                           {latestTest && (
                             <div style={{ marginTop: 18, padding: 14, background: "#f5f7fb", borderRadius: 10 }}>
                               <strong>Latest academic details</strong>
-                              <p style={{ margin: "8px 0 0", color: "#4b5870", fontSize: 13 }}>
-                                {latestTest.board || "Board not specified"} · {latestTest.class_name || "Class not specified"} · {latestTest.stream || "Stream not specified"}
-                              </p>
-                              <p style={{ margin: "5px 0 0", color: "#4b5870", fontSize: 13 }}>
-                                Latest test: {latestTest.subject || "Subject not specified"} · {new Date(latestTest.created_at).toLocaleString()}
-                              </p>
+                              <p style={{ margin: "8px 0 0", color: "#4b5870", fontSize: 13 }}>{latestTest.board || "Board not specified"} · {latestTest.class_name || "Class not specified"} · {latestTest.stream || "Stream not specified"}</p>
+                              <p style={{ margin: "5px 0 0", color: "#4b5870", fontSize: 13 }}>Latest test: {latestTest.subject || "Subject not specified"} · {new Date(latestTest.created_at).toLocaleString()}</p>
                             </div>
                           )}
 
@@ -3415,14 +3381,10 @@ Important:
                           {subjectReport.length > 0 && (
                             <div style={{ ...styles.panel, marginTop: 18, background: "#f8faff", boxShadow: "none" }}>
                               <h3 style={{ marginTop: 0 }}>Areas to review</h3>
-                              <p style={{ color: "#68748b", fontSize: 13 }}>
-                                These are the lowest-scoring recorded subjects or chapters. Use them as study priorities, not as a fixed assessment of ability.
-                              </p>
+                              <p style={{ color: "#68748b", fontSize: 13 }}>These are the lowest-scoring recorded subjects or chapters. Use them as study priorities, not as a fixed assessment of ability.</p>
                               <ul style={{ marginBottom: 0 }}>
                                 {[...subjectReport, ...chapterReport].slice(0, 5).map((item, index) => (
-                                  <li key={`${item.name}-${index}`} style={{ margin: "7px 0" }}>
-                                    {item.name}: {item.average.toFixed(1)}% average across {item.tests} test(s)
-                                  </li>
+                                  <li key={`${item.name}-${index}`} style={{ margin: "7px 0" }}>{item.name}: {item.average.toFixed(1)}% average across {item.tests} test(s)</li>
                                 ))}
                               </ul>
                             </div>
@@ -3431,28 +3393,16 @@ Important:
                           <div style={{ ...styles.panel, marginTop: 18, overflowX: "auto", boxShadow: "none", border: "1px solid #e5eaf2" }}>
                             <h3 style={{ marginTop: 0 }}>Student test history</h3>
                             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-                              <thead>
-                                <tr>
-                                  {["Date", "Board", "Class", "Subject", "Chapter", "Score", "Percentage", "Duration"].map(label => (
-                                    <th key={label} style={{ textAlign: "left", padding: 9, borderBottom: "1px solid #dce2ed" }}>{label}</th>
-                                  ))}
-                                </tr>
-                              </thead>
+                              <thead><tr>{["Date", "Board", "Class", "Subject", "Chapter", "Score", "Percentage", "Duration"].map(label => <th key={label} style={{ textAlign: "left", padding: 9, borderBottom: "1px solid #dce2ed" }}>{label}</th>)}</tr></thead>
                               <tbody>
                                 {studentRows.map(row => (
                                   <tr key={row.id}>
                                     {[
-                                      new Date(row.created_at).toLocaleString(),
-                                      row.board || "—",
-                                      row.class_name || "—",
-                                      row.subject || "—",
-                                      row.chapter_name || "—",
-                                      `${row.correct_answers ?? 0}/${row.total_questions ?? 0}`,
+                                      new Date(row.created_at).toLocaleString(), row.board || "—", row.class_name || "—",
+                                      row.subject || "—", row.chapter_name || "—", `${row.correct_answers ?? 0}/${row.total_questions ?? 0}`,
                                       `${Number(row.percentage || 0).toFixed(1)}%`,
                                       `${Math.floor((Number(row.duration_seconds) || 0) / 60)}m ${(Number(row.duration_seconds) || 0) % 60}s`
-                                    ].map((value, index) => (
-                                      <td key={index} style={{ padding: 9, borderBottom: "1px solid #edf0f5" }}>{value}</td>
-                                    ))}
+                                    ].map((value, index) => <td key={index} style={{ padding: 9, borderBottom: "1px solid #edf0f5" }}>{value}</td>)}
                                   </tr>
                                 ))}
                               </tbody>
@@ -3461,36 +3411,22 @@ Important:
 
                           <div style={{ ...styles.panel, marginTop: 18, boxShadow: "none", border: "1px solid #e5eaf2" }}>
                             <h3 style={{ marginTop: 0 }}>Question-level review</h3>
-                            {studentRows.map((row, testIndex) => (
+                            {studentRows.map(row => (
                               <details key={row.id} style={{ padding: "12px 0", borderBottom: "1px solid #edf0f5" }}>
-                                <summary style={{ cursor: "pointer", fontWeight: 700 }}>
-                                  {new Date(row.created_at).toLocaleDateString()} · {row.subject || "Subject"} · {Number(row.percentage || 0).toFixed(1)}%
-                                </summary>
+                                <summary style={{ cursor: "pointer", fontWeight: 700 }}>{new Date(row.created_at).toLocaleDateString()} · {row.subject || "Subject"} · {Number(row.percentage || 0).toFixed(1)}%</summary>
                                 {Array.isArray(row.answers) && row.answers.length > 0 ? (
                                   <ol style={{ paddingLeft: 22 }}>
                                     {row.answers.map((answer, answerIndex) => (
                                       <li key={answerIndex} style={{ margin: "12px 0" }}>
                                         <div style={{ fontWeight: 600 }}>{answer.question || `Question ${answerIndex + 1}`}</div>
-                                        <div style={{ color: answer.isCorrect ? "#16834a" : "#b45309", fontSize: 13, marginTop: 4 }}>
-                                          {answer.isCorrect ? "Correct" : "Needs review"}
-                                        </div>
-                                        <div style={{ fontSize: 13, color: "#4b5870", marginTop: 4 }}>
-                                          Selected: {Number.isInteger(answer.selectedAnswer) && Array.isArray(answer.options) ? answer.options[answer.selectedAnswer] : "Not answered"}
-                                        </div>
-                                        <div style={{ fontSize: 13, color: "#4b5870", marginTop: 3 }}>
-                                          Correct answer: {Number.isInteger(answer.correctAnswer) && Array.isArray(answer.options) ? answer.options[answer.correctAnswer] : "Not available"}
-                                        </div>
-                                        {answer.explanation && (
-                                          <div style={{ fontSize: 13, color: "#4b5870", marginTop: 4 }}>
-                                            Explanation: {answer.explanation}
-                                          </div>
-                                        )}
+                                        <div style={{ color: answer.isCorrect ? "#16834a" : "#b45309", fontSize: 13, marginTop: 4 }}>{answer.isCorrect ? "Correct" : "Needs review"}</div>
+                                        <div style={{ fontSize: 13, color: "#4b5870", marginTop: 4 }}>Selected: {Number.isInteger(answer.selectedAnswer) && Array.isArray(answer.options) ? answer.options[answer.selectedAnswer] : "Not answered"}</div>
+                                        <div style={{ fontSize: 13, color: "#4b5870", marginTop: 3 }}>Correct answer: {Number.isInteger(answer.correctAnswer) && Array.isArray(answer.options) ? answer.options[answer.correctAnswer] : "Not available"}</div>
+                                        {answer.explanation && <div style={{ fontSize: 13, color: "#4b5870", marginTop: 4 }}>Explanation: {answer.explanation}</div>}
                                       </li>
                                     ))}
                                   </ol>
-                                ) : (
-                                  <p style={{ color: "#68748b", fontSize: 13 }}>Question-level details are not available for this test record.</p>
-                                )}
+                                ) : <p style={{ color: "#68748b", fontSize: 13 }}>Question-level details are not available for this test record.</p>}
                               </details>
                             ))}
                           </div>
@@ -3502,19 +3438,11 @@ Important:
                       <h2 style={{ fontSize: 18 }}>Recent student test results</h2>
                       {adminAnalytics.length ? (
                         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-                          <thead>
-                            <tr>
-                              {["Date", "Student reference", "Class", "Subject", "Score", "Percentage"].map(label => (
-                                <th key={label} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #dce2ed" }}>{label}</th>
-                              ))}
-                            </tr>
-                          </thead>
+                          <thead><tr>{["Date", "Student reference", "Class", "Subject", "Score", "Percentage"].map(label => <th key={label} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #dce2ed" }}>{label}</th>)}</tr></thead>
                           <tbody>
                             {adminAnalytics.slice(0, 100).map(row => (
                               <tr key={row.id}>
-                                {[new Date(row.created_at).toLocaleString(), row.user_id ? row.user_id.slice(0, 8) + "…" : "—", row.class_name || "—", row.subject || "—", `${row.correct_answers ?? 0}/${row.total_questions ?? 0}`, `${Number(row.percentage || 0).toFixed(1)}%`].map((value, index) => (
-                                  <td key={index} style={{ padding: 10, borderBottom: "1px solid #edf0f5" }}>{value}</td>
-                                ))}
+                                {[new Date(row.created_at).toLocaleString(), row.user_id ? row.user_id.slice(0, 8) + "…" : "—", row.class_name || "—", row.subject || "—", `${row.correct_answers ?? 0}/${row.total_questions ?? 0}`, `${Number(row.percentage || 0).toFixed(1)}%`].map((value, index) => <td key={index} style={{ padding: 10, borderBottom: "1px solid #edf0f5" }}>{value}</td>)}
                               </tr>
                             ))}
                           </tbody>
@@ -3525,12 +3453,6 @@ Important:
                 );
               })()
             )}
-          </section>
-        )}
-
-s have been saved yet.</p>}</div>
-                </>;
-            })())}
           </section>
         )}
 
