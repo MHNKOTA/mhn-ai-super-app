@@ -689,7 +689,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           isLinearEquationsChapter
             ? "MANDATORY FIXED ROADMAP — reproduce this verbatim in Part 1; for later parts, follow it without repeating it:\n" + fixedChapterRoadmap
             : (part > 1 ? "FIXED ROADMAP FROM PART 1:\n" + approvedRoadmap : "Create the fixed four-part roadmap now."),
-          part > 1 ? "PREVIOUSLY GENERATED CHAPTER CONTENT — use this to avoid duplication and continue the next uncovered topic:\n" + previousPartsText.slice(-14000) : "",
+          part > 1 && !isLinearEquationsChapter ? "BRIEF PREVIOUS-CONTENT CONTEXT (do not repeat these topics):\n" + previousPartsText.slice(-4500) : "",
           "Part number: " + part + " of " + totalParts
         ].filter(Boolean).join("\n");
 
@@ -714,9 +714,23 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           await wait(delayMs);
         }
 
-        if (aiError) throw new Error("Part " + part + " failed after automatic retries: " + (aiError.message || "AI generation failed."));
+        if (aiError) {
+          let detail = "";
+          try {
+            const response = aiError.context;
+            if (response && typeof response.clone === "function") detail = await response.clone().text();
+            else if (response && typeof response === "object") detail = JSON.stringify(response);
+          } catch (_) {}
+          const compactDetail = String(detail || "").replace(/\\s+/g, " ").slice(0, 900);
+          throw new Error(
+            "Part " + part + " failed after 5 attempts. " +
+            (aiError.message || "AI generation failed.") +
+            (compactDetail ? " Server detail: " + compactDetail : "") +
+            " Completed sections are retained; press Generate AI Resource to resume."
+          );
+        }
         const answer = data?.answer || data?.response || data?.message;
-        if (!answer) throw new Error(data?.error || "The AI returned empty content for part " + part + ".");
+        if (!answer) { const detail = data?.error || data?.details || data?.message || "The AI returned empty content."; throw new Error("Part " + part + " returned no usable content: " + String(detail).slice(0, 700)); }
         const textAnswer = String(answer).trim();
         if (part === 1) {
           const lines = textAnswer.split("\n");
