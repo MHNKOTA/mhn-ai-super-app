@@ -654,7 +654,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             ? [
                 "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed English notes for Linear Equations in Two Variables.",
                 "Use this exact four-part plan: Part 1: (1) meaning and standard form, (2) simultaneous equations, (3) elimination by equating coefficients. Part 2: (4) substitution, (5) graphical method, (6) 2x2 determinants. Part 3: (7) Cramer's Rule, (8) reducible equations, (9) word problems. Part 4: (10) revision, (11) common mistakes, (12) graded practice with worked answers.",
-                "Write ONLY Part 1. Explain topics 1-3. Include at least THREE fully worked elimination examples and verify each in both original equations. Begin TITLE: Linear Equations in Two Variables, then the exact roadmap, then detailed lessons.",
+                "Write ONLY Part 1: meaning and standard form, ordered-pair solutions, simultaneous equations, and elimination by equating coefficients. Include at least THREE fully worked elimination examples and verify each in both original equations. Do NOT include a chapter roadmap, title for other parts, or any topic assigned to Parts 2-4.",
                 "Accuracy: in ax+by+c=0, a and b are not both zero; either may individually be zero. No SI-unit section. Do not teach topics from Parts 2-4."
               ].join("\n")
             : part === 2
@@ -692,18 +692,26 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               "Class 10 Maharashtra Board Mathematics: introduce 2x2 determinants. Explain determinant notation and evaluate three examples using ad-bc. Markdown only."
             ]
           : [context];
-        // Apply the approved chapter plan to every dedicated chapter request.
-        // This prevents separate topic calls from drifting away from the four-part syllabus.
+        // Send only the active section scope to the model. The full chapter
+        // roadmap is assembled by the app after generation and must never be
+        // included in each model prompt, where it causes cross-part duplication.
         if (isLinearEquationsChapter) {
           for (let i = 0; i < requestContexts.length; i++) {
+            const activeTopic = part === 2
+              ? ["Substitution method", "Graphical method", "2x2 determinants"][i]
+              : part === 1
+                ? "Introduction, simultaneous equations and elimination only"
+                : part === 3
+                  ? "Cramer's Rule, reducible equations and word problems only"
+                  : "Revision, common mistakes and graded practice only";
             requestContexts[i] = [
               "MHN_CHAPTER_ID: LINEAR_EQUATIONS_TWO_VARIABLES",
               "ACTIVE_REQUEST_PART: " + part,
-              "ACTIVE_REQUEST_TOPIC: " + (part === 2 ? ["Substitution method", "Graphical method", "2x2 determinants"][i] : part === 1 ? "Introduction, simultaneous equations and elimination" : part === 3 ? "Cramer's Rule, reducible equations and word problems" : "Revision, mistakes and graded practice"),
+              "ACTIVE_REQUEST_TOPIC: " + activeTopic,
+              "STRICT SCOPE: Generate ONLY the active request part and its assigned topics. Do not reproduce the chapter roadmap. Do not write, preview, summarize or teach topics assigned to any other part. Do not add headings or sections from other parts.",
               "Board: " + board + ". Class: " + className + ". Subject: " + subject + ".",
-              fixedChapterPlan,
               requestContexts[i],
-              "DEPTH REQUIREMENT: Write a substantial textbook lesson, not a brief answer. Aim for at least 900 words for this complete part (Part 2 may combine its three focused sections). Explain concepts, show calculations and include the requested examples. Do not claim a topic is covered merely by naming it."
+              "DEPTH REQUIREMENT: Write a detailed textbook lesson for the active topics only. Use clear explanations, calculations and the requested worked examples. Never fill the word count by repeating other parts."
             ].join("\n\n");
           }
         }
