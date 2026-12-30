@@ -746,6 +746,31 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           answerSections.push(String(answer).trim());
         }
         let textAnswer = answerSections.join("\n\n");
+        if (isLinearEquationsChapter && part >= 2) {
+          const normalized = textAnswer.toLowerCase();
+          const missing = [];
+          const workedExamples = (textAnswer.match(/worked example|example\s+\d+/gi) || []).length;
+          if (part === 2) {
+            if (!/substitution method|method of substitution/i.test(normalized)) missing.push("substitution method");
+            if (!/graphical method|graphical solution|plot(?:ting)? points/i.test(normalized)) missing.push("graphical method");
+            if (!/determinant|ad\s*[-−]\s*bc/i.test(normalized)) missing.push("2×2 determinant evaluation");
+            if (!/value table|table of values|plot(?:ting)? points/i.test(normalized)) missing.push("graph value tables and plotting");
+            if (workedExamples < 2) missing.push("at least two worked examples");
+          } else if (part === 3) {
+            if (!/cramer|d\s*=|determinant/i.test(normalized)) missing.push("Cramer's Rule and determinant calculations");
+            if (!/reducible|reciprocal substitution|1\s*\/\s*x/i.test(normalized)) missing.push("equations reducible to linear form");
+            if (!/word problem|application/i.test(normalized)) missing.push("fully solved word problems");
+            if (workedExamples < 3) missing.push("at least three worked examples");
+          } else if (part === 4) {
+            if (!/revision|summary/i.test(normalized)) missing.push("consolidated revision");
+            if (!/common mistakes|mistakes to avoid/i.test(normalized)) missing.push("common mistakes and corrections");
+            if (!/practice set|practice questions|chapter.end practice/i.test(normalized)) missing.push("graded practice set");
+            if (!/answer key|answers|worked solutions/i.test(normalized)) missing.push("answer key and worked solutions");
+          }
+          if (missing.length) {
+            throw new Error("Part " + part + " was rejected because the AI response did not teach all required topics: " + missing.join(", ") + ". This section has not been marked complete. Generate again after the AI service is corrected.");
+          }
+        }
         if (isLinearEquationsChapter && part === 1) {
           const lines = textAnswer.split("\n");
           const first = (lines[0] || "").trim();
