@@ -812,6 +812,28 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           }
 
           const lower = textAnswer.toLowerCase();
+          // Strict full-body scope checks: headings alone are insufficient because generated
+          // models sometimes place later lessons under an allowed heading.
+          if (part === 1 && /\\b(substitution method|method of substitution|graphical method|graphical solution|determinants?|cramer'?s rule|equations reducible|reducible equations|word problems?)\\b/i.test(textAnswer)) {
+            failScope("Part 1 contains material assigned to Parts 2–4; keep this section to foundations and elimination only");
+          }
+          if (part === 2 && /\\b(cramer'?s rule|equations reducible|reducible equations|reciprocal substitution|word problems?)\\b/i.test(textAnswer)) {
+            failScope("Part 2 contains material assigned to Parts 3–4; keep it to substitution, graphical solutions and 2×2 determinants");
+          }
+          if (part === 3 && /\\b(introduction to linear equations|elimination method|equating coefficients|graphical method|graphical solution)\\b/i.test(textAnswer)) {
+            failScope("Part 3 repeats material assigned to Parts 1–2");
+          }
+          if (part === 4 && /\\b(introduction to linear equations|elimination method explained|substitution method explained|graphical method explained|cramer'?s rule explained)\\b/i.test(textAnswer)) {
+            failScope("Part 4 must be a revision and practice section, not another full lesson");
+          }
+          if (/\\\\begin\\s*\\{aligned\\}|\\\\end\\s*\\{aligned\\}|&=|\\\\text\\s*\\{/i.test(textAnswer)) {
+            failScope("raw or broken LaTeX detected; rewrite equations in valid Markdown math delimiters");
+          }
+          if (part === 4) {
+            require(/(?:^|\\n)\\s*#{1,4}\\s*(?:\\d+\\.?\\s*)?(?:consolidated )?revision/i.test(textAnswer), "a clearly labelled revision section");
+            require(/(?:^|\\n)\\s*#{1,4}\\s*(?:\\d+\\.?\\s*)?common mistakes/i.test(textAnswer), "a clearly labelled common mistakes section");
+            require(/(?:^|\\n)\\s*#{1,4}\\s*(?:\\d+\\.?\\s*)?(?:graded )?practice/i.test(textAnswer), "a clearly labelled practice section");
+          }
           const require = (condition, label) => { if (!condition) failScope("missing required coverage: " + label); };
           if (part === 1) {
             require(/linear equation in two variables/.test(lower), "definition of a linear equation in two variables");
