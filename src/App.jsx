@@ -2336,14 +2336,7 @@ Important:
               ["Digital Library", "Browse available academic resources.", "Digital Library"],
               ["AI Tutor", "Get guided explanations for study topics.", "AI Tutor"]
             ],
-            "Teacher Portal": [
-              ["B.Ed. Practical Hub", "Practical files, activities and teacher-training support."],
-              ["M.Ed. Practical Hub", "Research, internship and practical-training resources."],
-              ["Lesson Plans", "Create and organise structured lesson plans."],
-              ["Teaching Methodology", "Explore classroom methods and pedagogy."],
-              ["Teacher Assessments", "Teaching aptitude and subject-knowledge assessments."],
-              ["Professional Development", "Continuous learning and skill development."]
-            ],
+            "Teacher Portal": [],
             "Partner Portal": [
               ["Accounting", "Foundational and applied accounting courses."],
               ["Tally and GST", "Accounting software and GST learning modules."],
