@@ -530,6 +530,13 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   };
   const allPortals = ["student", "teacher", "parent", "school", "partner"];
   const allowedTypes = portalTypes[targetPortal] || portalTypes.student;
+  const maharashtraContentSubjects = [
+    ...subjects,
+    "Mathematics 1 (Algebra)",
+    "Mathematics 2 (Geometry)",
+    "Science and Technology Part 1",
+    "Science and Technology Part 2"
+  ];
 
   useEffect(() => {
     if (!allowedTypes.includes(resourceType)) setResourceType(allowedTypes[0]);
@@ -643,7 +650,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             </select>
             <label>Subject / area</label>
             <select style={styles.input} value={subject} onChange={e => setSubject(e.target.value)}>
-              {[...subjects, "B.Ed.", "M.Ed.", "Teaching Methodology", "Parent Education", "School Management", "Accounting", "Tally and GST", "Computer Skills", "Digital Marketing", "Business Management"].map(value => <option key={value}>{value}</option>)}
+              {[...(board === "Maharashtra State Board" && (className === "Class 9" || className === "Class 10") ? maharashtraContentSubjects : subjects), "B.Ed.", "M.Ed.", "Teaching Methodology", "Parent Education", "School Management", "Accounting", "Tally and GST", "Computer Skills", "Digital Marketing", "Business Management"].map(value => <option key={value}>{value}</option>)}
             </select>
             <label>Course / programme (optional)</label>
             <input style={styles.input} value={course} onChange={e => setCourse(e.target.value)} placeholder="Example: B.Ed. 2nd Year" />
@@ -916,9 +923,9 @@ export default function App() {
 
   const maharashtraSecondarySubjects = [
     "Mathematics 1 (Algebra)", "Mathematics 2 (Geometry)",
-    "Science and Technology", "History and Political Science",
-    "Geography", "English", "Marathi", "Hindi", "Sanskrit",
-    "Information Technology"
+    "Science and Technology Part 1", "Science and Technology Part 2",
+    "History and Political Science", "Geography", "English",
+    "Marathi", "Hindi", "Sanskrit", "Information Technology"
   ];
 
   // Chapter lists are based on the official Balbharati Mathematics Part-I
@@ -3061,6 +3068,8 @@ Important:
                         if (testSubject === "Mathematics 1 (Algebra)" ||
                             testSubject === "Mathematics 2 (Geometry)" ||
                             testSubject === "Science and Technology" ||
+                            testSubject === "Science and Technology Part 1" ||
+                            testSubject === "Science and Technology Part 2" ||
                             testSubject === "History and Political Science" ||
                             testSubject === "Book-Keeping and Accountancy" ||
                             testSubject === "Organisation of Commerce and Management" ||
