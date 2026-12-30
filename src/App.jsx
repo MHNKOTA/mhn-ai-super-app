@@ -493,6 +493,147 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
   );
 }
 
+
+// ======================================================
+// SHARED SCIENTIFIC CALCULATOR
+// Safe expression parser (no eval / Function execution).
+// ======================================================
+
+function evaluateScientificExpression(source, angleMode = "DEG") {
+  const tokens = String(source).match(/(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z]+|[()+\-*/^]/g) || [];
+  const compact = String(source).replace(/\s/g, "");
+  if (!tokens.length || tokens.join("") !== compact) throw new Error("Enter a valid mathematical expression.");
+
+  let position = 0;
+  const peek = () => tokens[position];
+  const take = () => tokens[position++];
+
+  function parsePrimary() {
+    const token = take();
+    if (token === undefined) throw new Error("Expression is incomplete.");
+    if (token === "+") return parsePrimary();
+    if (token === "-") return -parsePrimary();
+    if (token === "(") {
+      const value = parseAddSub();
+      if (take() !== ")") throw new Error("Please close the bracket.");
+      return value;
+    }
+    if (/^(?:\d|\.)/.test(token)) return Number(token);
+    if (/^[A-Za-z]+$/.test(token)) {
+      const name = token.toLowerCase();
+      if (name === "pi") return Math.PI;
+      if (name === "e") return Math.E;
+      if (take() !== "(") throw new Error("Use brackets after " + token + ".");
+      const value = parseAddSub();
+      if (take() !== ")") throw new Error("Please close the function bracket.");
+      const angle = angleMode === "DEG" ? value * Math.PI / 180 : value;
+      const functions = {
+        sin: Math.sin(angle), cos: Math.cos(angle), tan: Math.tan(angle),
+        asin: angleMode === "DEG" ? Math.asin(value) * 180 / Math.PI : Math.asin(value),
+        acos: angleMode === "DEG" ? Math.acos(value) * 180 / Math.PI : Math.acos(value),
+        atan: angleMode === "DEG" ? Math.atan(value) * 180 / Math.PI : Math.atan(value),
+        sqrt: Math.sqrt(value), log: Math.log10(value), ln: Math.log(value),
+        abs: Math.abs(value)
+      };
+      if (!(name in functions)) throw new Error("Unsupported function: " + token);
+      return functions[name];
+    }
+    throw new Error("Unexpected token: " + token);
+  }
+
+  function parsePower() {
+    const left = parsePrimary();
+    if (peek() === "^") {
+      take();
+      return Math.pow(left, parsePower());
+    }
+    return left;
+  }
+  function parseMultiply() {
+    let value = parsePower();
+    while (peek() === "*" || peek() === "/") {
+      const operator = take();
+      const right = parsePower();
+      value = operator === "*" ? value * right : value / right;
+    }
+    return value;
+  }
+  function parseAddSub() {
+    let value = parseMultiply();
+    while (peek() === "+" || peek() === "-") {
+      const operator = take();
+      const right = parseMultiply();
+      value = operator === "+" ? value + right : value - right;
+    }
+    return value;
+  }
+
+  const result = parseAddSub();
+  if (position !== tokens.length) throw new Error("Check the expression near " + tokens[position] + ".");
+  if (!Number.isFinite(result)) throw new Error("The result is not a finite real number.");
+  return result;
+}
+
+function ScientificCalculator({ styles, onInsert }) {
+  const [expression, setExpression] = useState("");
+  const [result, setResult] = useState("");
+  const [error, setError] = useState("");
+  const [angleMode, setAngleMode] = useState("DEG");
+
+  function append(value) {
+    setExpression(current => current + value);
+    setError("");
+  }
+  function calculate() {
+    try {
+      const answer = evaluateScientificExpression(expression, angleMode);
+      setResult(String(Number(answer.toPrecision(12))));
+      setError("");
+    } catch (problem) {
+      setResult("");
+      setError(problem.message || "Unable to calculate this expression.");
+    }
+  }
+  function insertResult() {
+    if (result !== "") onInsert?.(result);
+  }
+
+  const keys = [
+    ["sin(", "cos(", "tan(", "log("],
+    ["ln(", "sqrt(", "abs(", "^"],
+    ["(", ")", "pi", "e"],
+    ["7", "8", "9", "/"],
+    ["4", "5", "6", "*"],
+    ["1", "2", "3", "-"],
+    ["0", ".", "DEL", "+"]
+  ];
+
+  return (
+    <div style={{ ...styles.panel, marginTop: 16, border: "1px solid #dce5fb", boxShadow: "none" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+        <h3 style={{ margin: 0, fontSize: 17 }}>Scientific Calculator</h3>
+        <button type="button" onClick={() => setAngleMode(mode => mode === "DEG" ? "RAD" : "DEG")} style={{ ...styles.button, padding: "8px 12px", background: "#eaf0ff", color: "#2448b9" }}>{angleMode}</button>
+      </div>
+      <input aria-label="Calculator expression" style={{ ...styles.input, marginTop: 14, marginBottom: 8, fontSize: 18 }} value={expression} onChange={event => { setExpression(event.target.value); setError(""); }} placeholder="Example: sin(30)+sqrt(25)" />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 7 }}>
+        {keys.flat().map(key => (
+          <button key={key} type="button" onClick={() => key === "DEL" ? setExpression(current => current.slice(0, -1)) : append(key)} style={{ ...styles.button, justifyContent: "center", padding: "11px 5px", background: ["DEL", "/", "*", "-", "+"].includes(key) ? "#eaf0ff" : "#f3f6fb", color: "#20345e", border: "1px solid #dce5f2" }}>{key}</button>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+        <button type="button" onClick={calculate} style={styles.button}>= Calculate</button>
+        <button type="button" onClick={() => { setExpression(""); setResult(""); setError(""); }} style={{ ...styles.button, background: "#64748b" }}>Clear</button>
+      </div>
+      {error && <p role="alert" style={{ color: "#b42318", fontSize: 13 }}>{error}</p>}
+      {result !== "" && <div style={{ marginTop: 12, padding: 12, borderRadius: 8, background: "#f3f6ff" }}>
+        <strong>Result: {result}</strong>
+        {onInsert && <button type="button" onClick={insertResult} style={{ ...styles.button, marginLeft: 10, padding: "7px 10px" }}>Insert into question</button>}
+      </div>}
+      <p style={{ color: "#68748b", fontSize: 11, marginBottom: 0 }}>Supports +, −, ×, ÷, powers, brackets, sin, cos, tan, inverse trig, log, ln, square root, absolute value, π and e. Trigonometry uses {angleMode === "DEG" ? "degrees" : "radians"}.</p>
+    </div>
+  );
+}
+
 const styles = {
   app: {
     display: "flex",
@@ -3476,6 +3617,7 @@ Important:
                   placeholder="Type or speak your question. Example: Explain Newton's Second Law of Motion..."
                   rows={4}
                 />
+                <ScientificCalculator styles={styles} onInsert={value => setSearchQuery(current => [current.trim(), value].filter(Boolean).join(" "))} />
 
                 <button
                   style={styles.button}
@@ -3687,6 +3829,7 @@ Important:
                   placeholder="Type or speak your question. Example: Explain Newton's laws of motion with examples..."
                   rows={5}
                 />
+                <ScientificCalculator styles={styles} onInsert={value => setTutorQuestion(current => [current.trim(), value].filter(Boolean).join(" "))} />
 
                 <button
                   style={styles.button}
@@ -3788,17 +3931,15 @@ Important:
 
                 <label>Mathematical problem</label>
 
-                <textarea
-                  style={{
-                    ...styles.input,
-                    minHeight: 120,
-                    resize: "vertical"
-                  }}
+                <VoiceQuestionInput
                   value={solverEquation}
-                  onChange={e => setSolverEquation(e.target.value)}
-                  placeholder="Example: Solve 2x + 5 = 15"
-                  required
+                  onChange={setSolverEquation}
+                  language={solverLanguage === "Marathi" ? "mr-IN" : solverLanguage === "Hindi" ? "hi-IN" : "en-IN"}
+                  style={{ ...styles.input, minHeight: 120, resize: "vertical" }}
+                  placeholder="Type or speak a mathematical problem. Example: Solve 2x + 5 = 15"
+                  rows={5}
                 />
+                <ScientificCalculator styles={styles} onInsert={value => setSolverEquation(current => [current.trim(), value].filter(Boolean).join(" "))} />
 
                 <div style={{
                   background: "#f3f6ff",
