@@ -650,51 +650,34 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           ? fixedChapterRoadmap
           : (roadmapStart >= 0 ? roadmapTail.slice(0, roadmapEnd).trim() : "");
         const context = isLinearEquationsChapter
-          ? [
-              "You are MHN's expert Maharashtra State Board Class 10 Mathematics textbook author.",
-              "Write detailed, accurate, student-friendly textbook notes in English. Use Markdown, numbered headings, explanations and fully worked calculations. No filler and no SI-unit section.",
-              "Chapter: Linear Equations in Two Variables. Subject: Mathematics 1 (Algebra).",
-              "Follow this exact four-part roadmap; never change, omit, move or duplicate topics:",
-              fixedChapterRoadmap,
-              "Write ONLY Part " + part + " of 4. Part 1 teaches roadmap topics 1-3; Part 2 teaches 4-6; Part 3 teaches 7-9; Part 4 teaches 10-12.",
-              part === 1
-                ? "Teach topics 1-3 only: definition and forms ax+by+c=0 and ax+by=c; ordered-pair solutions; simultaneous equations and common solutions; elimination by equating coefficients. Include at least THREE varied fully worked elimination examples and verify both original equations. Begin with TITLE: followed by the chapter title, then reproduce the roadmap verbatim, then teach Part 1."
-                : part === 2
-                  ? "Teach topics 4-6 only: substitution method with at least TWO worked examples and checks; graphical method with value tables for both equations, plotted points, intersection and meaning of intersecting/parallel/coincident lines, plus one worked example; introduce 2x2 determinants and evaluate several using ad-bc. Do not teach Cramer's Rule."
-                  : part === 3
-                    ? "Teach topics 7-9 only: Cramer's Rule with D, Dx, Dy and x=Dx/D, y=Dy/D only when D is non-zero; explain both D=0 cases; equations reducible using substitutions such as m=1/x and n=1/y, state restrictions and check original equations; at least THREE fully solved and verified word problems."
-                    : "Teach topics 10-12 only: accurate revision of all topics from Parts 1-3; common mistakes with corrections; graded practice covering elimination, substitution, graphing, determinants, Cramer's Rule, reducible equations and word problems. Include answer key and worked numerical solutions.",
-              "Mathematical accuracy: in ax+by+c=0, a,b,c are real and a,b are NOT BOTH zero; either may individually be zero. Never divide by a zero determinant. Show steps and verify answers.",
-              "Do not repeat earlier parts. Do not teach topics assigned to another part. Do not merely list a topic; explain it fully.",
-              "Part number: " + part + " of 4."
-            ].join("\n")
+          ? part === 1
+            ? [
+                "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed English notes for Linear Equations in Two Variables.",
+                "Use this exact four-part plan: Part 1: (1) meaning and standard form, (2) simultaneous equations, (3) elimination by equating coefficients. Part 2: (4) substitution, (5) graphical method, (6) 2x2 determinants. Part 3: (7) Cramer's Rule, (8) reducible equations, (9) word problems. Part 4: (10) revision, (11) common mistakes, (12) graded practice with worked answers.",
+                "Write ONLY Part 1. Explain topics 1-3. Include at least THREE fully worked elimination examples and verify each in both original equations. Begin TITLE: Linear Equations in Two Variables, then the exact roadmap, then detailed lessons.",
+                "Accuracy: in ax+by+c=0, a and b are not both zero; either may individually be zero. No SI-unit section. Do not teach topics from Parts 2-4."
+              ].join("\n")
+            : part === 2
+              ? [
+                  "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed English textbook notes for Linear Equations in Two Variables.",
+                  "Write ONLY Part 2: (4) substitution method, (5) graphical method, (6) 2x2 determinants. Do not repeat Part 1 or teach Cramer's Rule.",
+                  "Substitution: explain steps and give TWO fully worked examples, checking both equations. Graphing: make value tables for both equations, plot points, explain intersection and intersecting/parallel/coincident lines; include one worked example. Determinants: define 2x2 notation and evaluate at least THREE using ad-bc.",
+                  "Use clear numbered Markdown headings, show every calculation, explain results, and keep the three topics in this order. No roadmap, title, SI units, or filler."
+                ].join("\n")
+              : part === 3
+                ? [
+                    "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed English notes for Linear Equations in Two Variables.",
+                    "Write ONLY Part 3: (7) Cramer's Rule, (8) equations reducible to linear form, (9) word problems. Do not repeat Parts 1-2.",
+                    "Cramer's Rule: calculate D, Dx, Dy; solve only if D is nonzero; explain both cases when D=0. Reducible equations: show reciprocal substitutions, state excluded values, reverse substitution and check original equations. Give THREE fully solved word problems with variable definitions, equation formation and verification.",
+                    "Use numbered Markdown headings, complete calculations and clear explanations. No roadmap, title or filler."
+                  ].join("\n")
+                : [
+                    "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed English notes for Linear Equations in Two Variables.",
+                    "Write ONLY Part 4: (10) consolidated revision, (11) common mistakes with corrections, (12) graded chapter-end practice with answer key and worked solutions. Do not repeat full lessons from Parts 1-3.",
+                    "Practice must cover elimination, substitution, graphing, 2x2 determinants, Cramer's Rule, reducible equations and word problems. Include easy, moderate and challenging questions. Check every answer.",
+                    "Use clear numbered Markdown headings and accurate calculations. No roadmap, title, SI units or filler."
+                  ].join("\n")
           : [
-              "You are the MHN AI Content Engine, an expert educational textbook author and syllabus-alignment editor.",
-              "Create accurate, original, detailed content suitable for independent student study.",
-              "Portal: " + targetPortal,
-              "Content type: " + resourceType,
-              "Board: " + board,
-              "Class or level: " + className,
-              "Subject: " + subject,
-              "Course or programme: " + (course || "Not specified"),
-              "Topic or chapter: " + topic.trim(),
-              "Language: " + language,
-              "For the selected board and class, cover the chapter's relevant standard concepts. Do not invent textbook-specific facts, add unrelated topics, or claim official certification.",
-              "Use well-structured Markdown with meaningful numbered headings, detailed explanations, definitions, derivations, formula explanations, worked examples, tables and useful diagram descriptions where appropriate.",
-              "Teach each topic, do not merely name it. Explain concepts step by step and define every symbol and unit used in formulas.",
-              fixedChapterPlan,
-              "DEPTH RULE: Give sufficient explanation for textbook-style notes. Include concept development, assumptions, derivations where appropriate, at least one fully worked example for calculation-based major topics, and a brief check of each numerical answer.",
-              "For mathematics and physics, show every algebraic step, explain why each operation is valid, state sign conventions, use consistent SI units, and verify numerical answers where possible.",
-              "For assessments, include answer keys and explanations. For parent content, provide supportive general guidance without making private claims about a child.",
-              totalParts > 1
-                ? "This is Part " + part + " of 4 of ONE combined chapter. Follow the fixed roadmap from Part 1, teach only this part's assigned topics and do not repeat earlier topics. Part 4 contains revision, common mistakes and graded practice."
-                : "Provide appropriate depth for this resource type, with practical examples and complete explanations rather than a brief summary.",
-              part === 1
-                ? "Return a clean chapter title on the first line beginning exactly with TITLE:. Then provide a clearly labelled Contents Roadmap for Parts 1–4, followed by Part 1's assigned lessons only."
-                : "Return only Part " + part + "'s assigned lessons in Markdown. Do not repeat the chapter title, roadmap, previous explanations, or any topic already covered.",
-              part > 1 ? "FIXED ROADMAP FROM PART 1:\n" + approvedRoadmap + "\nPREVIOUS CONTENT (avoid repetition):\n" + previousPartsText.slice(-2500) : "Create the fixed four-part roadmap now.",
-              "Part number: " + part + " of " + totalParts
-            ].filter(Boolean).join("\n");
 
         let data = null;
         let aiError = null;
