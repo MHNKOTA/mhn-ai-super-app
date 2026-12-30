@@ -575,6 +575,7 @@ function evaluateScientificExpression(source, angleMode = "DEG") {
 }
 
 function ScientificCalculator({ styles, onInsert }) {
+  const [isOpen, setIsOpen] = useState(false);
   const [expression, setExpression] = useState("");
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
@@ -609,7 +610,11 @@ function ScientificCalculator({ styles, onInsert }) {
   ];
 
   return (
-    <div style={{ ...styles.panel, marginTop: 16, border: "1px solid #dce5fb", boxShadow: "none" }}>
+    <div style={{ marginTop: 12 }}>
+      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(open => !open)} style={{ ...styles.button, background: isOpen ? "#eaf0ff" : "#315efb", color: isOpen ? "#2448b9" : "#ffffff" }}>
+        <Calculator size={16} /> {isOpen ? "Close Scientific Calculator" : "Open Scientific Calculator"}
+      </button>
+      {isOpen && <div style={{ ...styles.panel, marginTop: 10, border: "1px solid #dce5fb", boxShadow: "none" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <h3 style={{ margin: 0, fontSize: 17 }}>Scientific Calculator</h3>
         <button type="button" onClick={() => setAngleMode(mode => mode === "DEG" ? "RAD" : "DEG")} style={{ ...styles.button, padding: "8px 12px", background: "#eaf0ff", color: "#2448b9" }}>{angleMode}</button>
@@ -630,6 +635,7 @@ function ScientificCalculator({ styles, onInsert }) {
         {onInsert && <button type="button" onClick={insertResult} style={{ ...styles.button, marginLeft: 10, padding: "7px 10px" }}>Insert into question</button>}
       </div>}
       <p style={{ color: "#68748b", fontSize: 11, marginBottom: 0 }}>Supports +, −, ×, ÷, powers, brackets, sin, cos, tan, inverse trig, log, ln, square root, absolute value, π and e. Trigonometry uses {angleMode === "DEG" ? "degrees" : "radians"}.</p>
+      </div>}
     </div>
   );
 }
