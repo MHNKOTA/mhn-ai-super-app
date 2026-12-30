@@ -805,7 +805,7 @@ export default function App() {
     setLoading(true);
 
     try {
-      const cleanFullName = fullName.trim().replace(/\\s+/g, " ");
+      const cleanFullName = fullName.trim().replace(/\s+/g, " ");
       if (cleanFullName.length < 2) {
         setMessage("Please enter the student’s full name.");
         setLoading(false);
@@ -1422,7 +1422,7 @@ Important:
 
   async function saveSelectedStudentName() {
     if (!isAdmin || !selectedStudentId) return;
-    const cleanName = studentNameDraft.trim().replace(/\\s+/g, " ");
+    const cleanName = studentNameDraft.trim().replace(/\s+/g, " ");
     if (cleanName.length < 2) {
       setStudentReportError("Enter a valid student full name.");
       return;
