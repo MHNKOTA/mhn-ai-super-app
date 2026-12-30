@@ -525,6 +525,7 @@ export default function App() {
 
   // AUTHENTICATION
   const [session, setSession] = useState(null);
+  const [sessionLoading, setSessionLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminAnalytics, setAdminAnalytics] = useState([]);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
@@ -666,11 +667,13 @@ export default function App() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
       if (!error) setSession(data.session);
-    });
+      setSessionLoading(false);
+    }).catch(() => setSessionLoading(false));
 
     const { data: listener } =
       supabase.auth.onAuthStateChange((event, newSession) => {
         setSession(newSession);
+        setSessionLoading(false);
 
         if (event === "PASSWORD_RECOVERY") {
           setPassword("");
@@ -1559,8 +1562,13 @@ Important:
   function Sidebar() {
     return (
       <aside style={styles.sidebar}>
-        <div style={styles.logo}>MHN AI</div>
-        <div style={styles.muted}>SUPER APP · LEARNING PLATFORM</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <img src="/icons/mhn-icon.svg" alt="MHN AI logo" width="42" height="42" style={{ borderRadius: 10 }} />
+          <div>
+            <div style={styles.logo}>MHN AI</div>
+            <div style={styles.muted}>SUPER APP · LEARNING PLATFORM</div>
+          </div>
+        </div>
 
         <div style={{
           marginTop: 35,
@@ -1811,6 +1819,34 @@ Important:
   // APPLICATION DISPLAY
   // ====================================================
 
+  if (sessionLoading) {
+    return (
+      <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#080d1b", color: "white", fontFamily: "Arial,sans-serif" }}>
+        <div style={{ textAlign: "center" }}>
+          <img src="/icons/mhn-icon.svg" alt="MHN AI logo" width="76" height="76" style={{ borderRadius: 18 }} />
+          <h2 style={{ marginBottom: 6 }}>MHN AI SUPER APP</h2>
+          <p style={{ color: "#9ba9c4" }}>Loading your secure learning space...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 20, boxSizing: "border-box", background: "linear-gradient(135deg,#080d1b,#14264b)", fontFamily: "Arial,sans-serif" }}>
+        <div style={{ width: "100%", maxWidth: 470, color: "#172033" }}>
+          <div style={{ textAlign: "center", color: "white", marginBottom: 22 }}>
+            <img src="/icons/mhn-icon.svg" alt="MHN AI logo" width="82" height="82" style={{ borderRadius: 20 }} />
+            <h1 style={{ margin: "12px 0 6px", fontSize: 27 }}>MHN AI SUPER APP</h1>
+            <p style={{ margin: 0, color: "#c3cce0" }}>Sign in or create your account to continue</p>
+          </div>
+          {renderLoginForm({ heading: "Student / User Login" })}
+          <p style={{ color: "#9ba9c4", textAlign: "center", fontSize: 12, marginTop: 18 }}>MHN Institute of Science · Learning without limits.</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={styles.app}>
       <div className="desktop-sidebar">
@@ -1842,10 +1878,11 @@ Important:
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
 
-            <div>
-              <strong>MHN AI SUPER APP</strong>
-              <div style={styles.muted}>
-                Your digital learning destination
+            <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+              <img src="/icons/mhn-icon.svg" alt="MHN AI logo" width="36" height="36" style={{ borderRadius: 9 }} />
+              <div>
+                <strong>MHN AI SUPER APP</strong>
+                <div style={styles.muted}>Your digital learning destination</div>
               </div>
             </div>
           </div>
