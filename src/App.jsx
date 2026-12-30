@@ -521,6 +521,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   const [resources, setResources] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [previewMode, setPreviewMode] = useState(false);
@@ -729,6 +730,30 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   async function saveDraft() { return saveResource("draft"); }
   async function approveAndPublish() { return saveResource("published"); }
 
+  async function deleteDraftResource(id) {
+    if (!isAdmin) return;
+    const item = resources.find(resource => resource.id === id);
+    if (!item || item.status !== "draft") {
+      setError("Only draft resources can be deleted here.");
+      return;
+    }
+    if (!window.confirm("Permanently delete this draft: \"" + item.title + "\"? This cannot be undone.")) return;
+    setDeletingId(id);
+    setError("");
+    setNotice("");
+    const { error: deleteError } = await supabase
+      .from("mhn_ai_study_resources")
+      .delete()
+      .eq("id", id)
+      .eq("status", "draft");
+    if (deleteError) setError(deleteError.message);
+    else {
+      setResources(current => current.filter(resource => resource.id !== id));
+      setNotice("Draft deleted successfully.");
+    }
+    setDeletingId(null);
+  }
+
   async function publishResource(id, status) {
     if (!isAdmin) return;
     const selectedResource = resources.find(item => item.id === id);
@@ -867,7 +892,10 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             </div>
             <p style={{ color: "#68748b", fontSize: 13 }}>{item.resource_type} · {item.board} · {item.class_name} · {item.subject}{item.course ? " · " + item.course : ""}</p>
             <div className="tutor-answer"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{item.content}</ReactMarkdown></div>
-            {isAdmin && <button style={{ ...styles.button, marginTop: 10, background: item.status === "published" ? "#a16207" : "#16834a" }} onClick={() => publishResource(item.id, item.status === "published" ? "draft" : "published")}>{item.status === "published" ? "Unpublish" : "Publish"}</button>}
+            {isAdmin && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+              <button style={{ ...styles.button, background: item.status === "published" ? "#a16207" : "#16834a" }} onClick={() => publishResource(item.id, item.status === "published" ? "draft" : "published")}>{item.status === "published" ? "Unpublish" : "Publish"}</button>
+              {item.status === "draft" && <button type="button" style={{ ...styles.button, background: "#b42318" }} onClick={() => deleteDraftResource(item.id)} disabled={deletingId === item.id}>{deletingId === item.id ? "Deleting..." : "Delete Draft"}</button>}
+            </div> }
           </div>
         ))}
       </div>
