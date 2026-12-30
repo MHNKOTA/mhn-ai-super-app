@@ -677,7 +677,11 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
                     "Practice must cover elimination, substitution, graphing, 2x2 determinants, Cramer's Rule, reducible equations and word problems. Include easy, moderate and challenging questions. Check every answer.",
                     "Use clear numbered Markdown headings and accurate calculations. No roadmap, title, SI units or filler."
                   ].join("\n")
-          : context;
+          : [
+              "Create a high-quality MHN learning resource for the selected portal.",
+              "Portal: " + targetPortal + ". Resource type: " + resourceType + ". Board: " + board + ". Class/level: " + className + ". Subject/area: " + subject + ". Course: " + course + ". Topic: " + topic + ". Language: " + language + ".",
+              "Write complete, accurate, clearly structured content appropriate for the stated audience and level. Use Markdown headings, definitions, explanations, practical examples and exercises where suitable. Avoid unsupported claims, repetition and filler. Begin with TITLE: followed by a concise title."
+            ].join("\n");
 
         // Keep each Edge Function question small. Part 2 is split into three
         // focused calls so it cannot exceed the tutor's question-length limit.
