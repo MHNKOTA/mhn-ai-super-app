@@ -812,6 +812,10 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               !/elimination method|elimination by equating coefficients|equating coefficients/i.test(body)) {
             throw new Error("Part 1 was not accepted: required lessons on simultaneous equations and elimination are still missing. Generate Part 1 again; incomplete sections will not be marked complete.");
           }
+          const eliminationExamples = (body.match(/worked example|example\s+\d+/gi) || []).length;
+          if (eliminationExamples < 3 || !/verification|substitut(?:e|ing)\s+(?:the\s+)?values/i.test(body)) {
+            throw new Error("Part 1 was not accepted: it must contain at least three worked elimination examples and verification in both original equations. Incomplete sections will not be marked complete.");
+          }
           const correctedCondition = "\n\n**Important coefficient condition:** In ax + by + c = 0, a, b and c are real constants, and a and b are **not both zero**. Either a or b may individually be zero. Equivalently, a² + b² ≠ 0.\n";
           body = body.replace(/(?:a\s*≠\s*0\s*and\s*b\s*≠\s*0|a\s*and\s*b\s*(?:are|required to be)\s*non.?zero)/gi, "a and b are not both zero");
           generatedParts.push("## Part 1 of 4\n\n" + fixedChapterRoadmap + correctedCondition + "\n" + body);
