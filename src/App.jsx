@@ -800,7 +800,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             <button type="button" style={{ ...styles.button, background: previewMode ? "#315efb" : "#64748b" }} onClick={() => setPreviewMode(false)}>Edit</button>
             <button type="button" style={{ ...styles.button, background: previewMode ? "#64748b" : "#315efb" }} onClick={() => setPreviewMode(true)}>Preview</button>
             <button type="button" style={{ ...styles.button, background: "#0f766e" }} disabled={qualityLoading || !content.trim()} onClick={async () => {
-              setQualityLoading(true); setQualityReport(""); setError("");
+              setQualityLoading(true); setQualityReport(""); setQualityApproved(false); setError("");
               try {
                 const reviewPrompt = [
                   "Act as a strict academic publication auditor. Do not praise incomplete work or assume a topic is covered merely because its name appears in the roadmap.",
