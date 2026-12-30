@@ -517,6 +517,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   const [content, setContent] = useState("");
   const [completedParts, setCompletedParts] = useState([]);
   const [resumeKey, setResumeKey] = useState("");
+  const [generationComplete, setGenerationComplete] = useState(false);
   const [resources, setResources] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -584,6 +585,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     setLoading(true);
     setError("");
     setNotice("");
+    setGenerationComplete(false);
     if (!canResume) {
       setContent("");
       setTitle("");
@@ -611,11 +613,16 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           "For Maharashtra State Board, follow the standard level and scope of the specified class and subject. Do not invent textbook chapter facts or claim official certification.",
           "Use well-structured Markdown with numbered headings, detailed explanations, definitions, worked examples, formula explanations, tables and text descriptions of useful diagrams where appropriate.",
           "Explain every important subtopic step by step. Avoid shallow summaries, repeated filler and unexplained formulas.",
+          "Before writing, identify the actual subtopics required for this chapter and distribute them across the four parts in a logical sequence. Do not invent syllabus topics or textbook-specific claims.",
+          "Part 1 must include a chapter roadmap with the planned topics for Parts 1–4. Each later part must cover its assigned topics in depth without repeating explanations already given.",
+          "For mathematics, show every algebraic step, explain why each operation is valid, verify final answers by substitution where possible, and include varied examples with different values and difficulty levels.",
+          "Across the complete chapter include concept explanations, worked examples, common mistakes, practice questions and answers. Put the consolidated revision summary and chapter-end practice set in Part 4.",
+          "Do not include irrelevant headings such as SI Unit for a purely mathematical topic. Do not repeat the same example or word problem in different parts.",
           "For assessments, include answer keys and explanations. For parent content, provide supportive general guidance without making private claims about a child.",
           totalParts > 1
-            ? "This is part " + part + " of " + totalParts + " of one comprehensive chapter. Write a substantial, textbook-style section equivalent to about 4–5 A4 pages, with enough detail for independent study. Part 1 should introduce the chapter and map its subtopics. Divide the chapter logically across all four parts, avoid repeating earlier sections, and do not write a conclusion until the final part. Finish this part with a short 'Next part covers' line."
+            ? "This is part " + part + " of " + totalParts + " of one comprehensive chapter. Write a substantial, textbook-style section with enough detail for independent study. Part 1 must begin with the chapter title and a clear four-part contents roadmap. Follow that roadmap consistently. Parts 2 and 3 must continue with new topics only. Part 4 must finish all remaining topics and include a consolidated revision summary, common mistakes, and a graded chapter-end practice set with answers. Do not call any individual part a complete chapter. Avoid repetition and filler."
             : "Provide appropriate depth for this resource type, with practical examples and complete explanations rather than a brief summary.",
-          part === 1 ? "Return a concise descriptive title on the first line beginning exactly with TITLE:. Then provide this part in Markdown." : "Return only the next section in Markdown. Do not repeat the title or earlier parts.",
+          part === 1 ? "Return a clean chapter title on the first line beginning exactly with TITLE:. The title must be only the chapter name, without words such as Part 1 of 4, Draft, or Published. Then provide the contents roadmap and Part 1 in Markdown." : "Return only the next section in Markdown. Do not repeat the title, contents roadmap, or earlier parts.",
           "Part number: " + part + " of " + totalParts
         ].join("\n");
 
@@ -661,9 +668,11 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
       setContent(generatedParts.filter(Boolean).join("\n\n"));
       setCompletedParts([]);
       setResumeKey("");
-      setNotice(totalParts > 1 ? "All 4 detailed sections generated. Review the complete chapter before saving." : "Draft generated. Review it carefully before saving.");
+      setGenerationComplete(true);
+      setNotice(totalParts > 1 ? "All 4 sections generated. Review the complete chapter and its contents roadmap before saving." : "Draft generated. Review it carefully before saving.");
     } catch (err) {
       setError(err.message || "Unable to generate this resource.");
+      setGenerationComplete(false);
       if (generatedParts.length) {
         setContent(generatedParts.filter(Boolean).join("\n\n"));
         setTitle(generatedTitle);
@@ -676,6 +685,10 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
 
   async function saveResource(status = "draft") {
     if (!isAdmin || !title.trim() || !content.trim()) return;
+    if (status === "published" && resourceType === "Chapter Notes" && !generationComplete) {
+      setError("This chapter is incomplete. Generate all four sections successfully before publishing. You may save the available content as a draft.");
+      return;
+    }
     if (status === "published" && !window.confirm("Approve and publish this resource to the " + targetPortal + " portal?")) return;
     setSaving(true); setError(""); setNotice("");
     const { error: saveError } = await supabase.from("mhn_ai_study_resources").insert({
@@ -706,6 +719,11 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
 
   async function publishResource(id, status) {
     if (!isAdmin) return;
+    const selectedResource = resources.find(item => item.id === id);
+    if (status === "published" && selectedResource?.resource_type === "Chapter Notes" && /part\s*[1-3]\s*of\s*4/i.test(selectedResource.title || "")) {
+      setError("This appears to be an individual chapter section, not a complete chapter. Combine and review all four sections before publishing.");
+      return;
+    }
     const { error: updateError } = await supabase.from("mhn_ai_study_resources").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
     if (updateError) setError(updateError.message);
     else { setNotice(status === "published" ? "Resource published." : "Resource moved back to draft."); await loadResources(); }
