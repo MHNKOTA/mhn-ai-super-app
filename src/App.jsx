@@ -1049,8 +1049,9 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
       // from topic-scope checks so roadmap labels do not count as taught lessons.
       sectionBodies[0] = sectionBodies[0].replace(/Contents Roadmap[\\s\\S]*?(?=\\*\\*Important coefficient condition:|$)/i, "").trim();
       const headingText = body => body.split("\\n")
-        .map(line => line.trim().replace(/^#{1,6}\\s*/, "").replace(/^\\d+(?:\\.\\d+)*[.)]?\\s*/, "").toLowerCase())
-        .filter(line => line.length > 2 && line.length < 140)
+        .map(line => line.trim())
+        .filter(line => /^#{1,6}\\s/.test(line) || /^\\d+(?:\\.\\d+)*[.)]?\\s+[A-Z]/.test(line) || (line.length > 2 && line.length < 100 && /^[A-Z][A-Za-z0-9 ,:'’()&-]+$/.test(line)))
+        .map(line => line.replace(/^#{1,6}\\s*/, "").replace(/^\\d+(?:\\.\\d+)*[.)]?\\s*/, "").toLowerCase())
         .join("\\n");
       const partOneHeadings = headingText(sectionBodies[0]);
       const partTwoHeadings = headingText(sectionBodies[1]);
