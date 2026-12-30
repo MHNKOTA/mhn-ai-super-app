@@ -1033,6 +1033,44 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         setError("Publishing is blocked: generate all four sections and keep them together in one combined chapter draft.");
         return;
       }
+      const sectionStarts = [1, 2, 3, 4].map(part =>
+        content.search(new RegExp("^##\\s*Part\\s*" + part + "\\s+of\\s+4\\s*$", "im"))
+      );
+      if (sectionStarts.some(index => index < 0) || sectionStarts.some((index, i) => i > 0 && index <= sectionStarts[i - 1])) {
+        setError("Publishing is blocked: the four chapter parts must be present once each and in the correct order.");
+        return;
+      }
+      const sectionBodies = [1, 2, 3, 4].map((part, index) => {
+        const start = sectionStarts[index];
+        const next = sectionStarts[index + 1] ?? content.length;
+        return content.slice(start, next).replace(/^##\\s*Part\\s*\\d+\\s+of\\s+4\\s*$/im, "").trim();
+      });
+      // The approved roadmap is intentionally stored in Part 1; exclude it
+      // from topic-scope checks so roadmap labels do not count as taught lessons.
+      sectionBodies[0] = sectionBodies[0].replace(/Contents Roadmap[\\s\\S]*?(?=\\*\\*Important coefficient condition:|$)/i, "").trim();
+      const headingText = body => body.split("\\n")
+        .map(line => line.trim().replace(/^#{1,6}\\s*/, "").replace(/^\\d+(?:\\.\\d+)*[.)]?\\s*/, "").toLowerCase())
+        .filter(line => line.length > 2 && line.length < 140)
+        .join("\\n");
+      const partOneHeadings = headingText(sectionBodies[0]);
+      const partTwoHeadings = headingText(sectionBodies[1]);
+      const partThreeHeadings = headingText(sectionBodies[2]);
+      const partFourHeadings = headingText(sectionBodies[3]);
+      if (/\\b(substitution method|graphical method|determinants?|cramer'?s rule|reducible equations|word problems?)\\b/i.test(partOneHeadings) ||
+          /\\b(introduction to linear equations|standard form|simultaneous linear equations|elimination method|cramer'?s rule|reducible equations|word problems?)\\b/i.test(partTwoHeadings) ||
+          /\\b(introduction to linear equations|standard form|elimination method|graphical method|substitution method)\\b/i.test(partThreeHeadings) ||
+          /\\b(introduction to linear equations|standard form of a linear equation|method of elimination|elimination method|method of substitution|substitution method|graphical method|cramer'?s rule explained|determinants? explained)\\b/i.test(partFourHeadings)) {
+        setError("Publishing is blocked: one or more parts contain a lesson heading assigned to another part. Correct the scope and run AI Quality Check again.");
+        return;
+      }
+      if (!/revision|summary/i.test(sectionBodies[3]) ||
+          !/common mistakes|mistakes to avoid/i.test(sectionBodies[3]) ||
+          !/graded practice|practice set|chapter.end practice/i.test(sectionBodies[3]) ||
+          !/answer key|worked solutions|solutions to the practice/i.test(sectionBodies[3]) ||
+          (sectionBodies[3].match(/^\\s*(?:Q(?:uestion)?\\s*)?\\d{1,2}[.)]\\s+/gim) || []).length < 12) {
+        setError("Publishing is blocked: Part 4 must include revision, common mistakes, at least 12 graded practice questions and a worked answer key.");
+        return;
+      }
       if (!qualityReport.trim() || !qualityApproved) {
         setError("The complete chapter must pass AI Quality Check before publishing. If the review reports FAIL, correct the chapter and run the check again.");
         return;
