@@ -697,7 +697,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           let data = null;
           let aiError = null;
           for (let attempt = 1; attempt <= 5; attempt++) {
-            const result = await supabase.functions.invoke("mhn-ai-tutor", {
+            const result = await supabase.functions.invoke(resourceType === "Chapter Notes" ? "mhn-chapter-generator" : "mhn-ai-tutor", {
               body: { question: requestContexts[requestIndex], board, className, subject, language }
             });
             data = result.data;
@@ -800,7 +800,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               "State correctly: in ax+by+c=0, a and b are not both zero; either may individually be zero. Use clear Markdown and no roadmap or introduction.",
               "Return only these missing lessons."
             ].join("\n");
-            const supplement = await supabase.functions.invoke("mhn-ai-tutor", {
+            const supplement = await supabase.functions.invoke(resourceType === "Chapter Notes" ? "mhn-chapter-generator" : "mhn-ai-tutor", {
               body: { question: supplementPrompt, board, className, subject, language }
             });
             if (supplement.error) throw new Error("Part 1 is incomplete: the AI omitted simultaneous equations or elimination, and the focused repair request failed. " + supplement.error.message);
