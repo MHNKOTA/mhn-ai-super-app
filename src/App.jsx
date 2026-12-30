@@ -573,39 +573,59 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     if (!isAdmin) return;
     if (!topic.trim()) { setError("Enter a topic or chapter first."); return; }
     setLoading(true); setError(""); setNotice(""); setContent(""); setTitle("");
-    const context = [
-      "You are the MHN AI Content Engine, an expert educational content developer.",
-      "Create accurate, original, well-structured content suitable for the selected audience.",
-      "Portal: " + targetPortal,
-      "Content type: " + resourceType,
-      "Board: " + board,
-      "Class or level: " + className,
-      "Subject: " + subject,
-      "Course or programme: " + (course || "Not specified"),
-      "Topic or chapter: " + topic.trim(),
-      "Language: " + language,
-      "Use clear headings, explanations, examples and practical activities where appropriate.",
-      "For assessments, include an answer key and explanations. Do not invent official affiliations, policies or examination claims.",
-      "For parent content, give supportive learning guidance without making private claims about a child.",
-      "Return a concise descriptive title on the first line beginning exactly with TITLE:.",
-      "Then provide the full content in Markdown."
-    ].join("\n");
+    const totalParts = resourceType === "Chapter Notes" ? 4 : 1;
+    const generatedParts = [];
+    let generatedTitle = topic.trim() + " — " + resourceType;
     try {
-      const { data, error: aiError } = await supabase.functions.invoke("mhn-ai-tutor", {
-        body: { question: context, board, className, subject, language }
-      });
-      if (aiError) throw new Error(aiError.message || "AI generation failed.");
-      const answer = data?.answer || data?.response || data?.message;
-      if (!answer) throw new Error(data?.error || "The AI returned empty content.");
-      const lines = String(answer).split("\n");
-      const first = (lines[0] || "").trim();
-      const generatedTitle = first.startsWith("TITLE:") ? first.slice(6).trim() : topic.trim() + " — " + resourceType;
-      const body = first.startsWith("TITLE:") ? lines.slice(1).join("\n").trim() : String(answer).trim();
-      setTitle(generatedTitle || topic.trim());
-      setContent(body);
-      setNotice("Draft generated. Review it carefully before saving.");
+      for (let part = 1; part <= totalParts; part++) {
+        setNotice(totalParts > 1 ? "Generating detailed chapter notes: part " + part + " of " + totalParts + "..." : "Generating resource...");
+        const context = [
+          "You are the MHN AI Content Engine, an expert educational content developer.",
+          "Create accurate, original, detailed content suitable for the selected audience.",
+          "Portal: " + targetPortal,
+          "Content type: " + resourceType,
+          "Board: " + board,
+          "Class or level: " + className,
+          "Subject: " + subject,
+          "Course or programme: " + (course || "Not specified"),
+          "Topic or chapter: " + topic.trim(),
+          "Language: " + language,
+          "For Maharashtra State Board, follow the standard level and scope of the specified class and subject. Do not invent textbook chapter facts or claim official certification.",
+          "Use well-structured Markdown with numbered headings, detailed explanations, definitions, worked examples, formula explanations, tables and text descriptions of useful diagrams where appropriate.",
+          "Explain every important subtopic step by step. Avoid shallow summaries, repeated filler and unexplained formulas.",
+          "For assessments, include answer keys and explanations. For parent content, provide supportive general guidance without making private claims about a child.",
+          totalParts > 1
+            ? "This is part " + part + " of " + totalParts + " of one comprehensive chapter. Write a substantial, textbook-style section equivalent to about 4–5 A4 pages, with enough detail for independent study. Part 1 should introduce the chapter and map its subtopics. Divide the chapter logically across all four parts, avoid repeating earlier sections, and do not write a conclusion until the final part. Finish this part with a short 'Next part covers' line."
+            : "Provide appropriate depth for this resource type, with practical examples and complete explanations rather than a brief summary.",
+          part === 1 ? "Return a concise descriptive title on the first line beginning exactly with TITLE:. Then provide this part in Markdown." : "Return only the next section in Markdown. Do not repeat the title or earlier parts.",
+          "Part number: " + part + " of " + totalParts
+        ].join("\n");
+        const { data, error: aiError } = await supabase.functions.invoke("mhn-ai-tutor", {
+          body: { question: context, board, className, subject, language }
+        });
+        if (aiError) throw new Error("Part " + part + " failed: " + (aiError.message || "AI generation failed."));
+        const answer = data?.answer || data?.response || data?.message;
+        if (!answer) throw new Error(data?.error || "The AI returned empty content for part " + part + ".");
+        const textAnswer = String(answer).trim();
+        if (part === 1) {
+          const lines = textAnswer.split("\n");
+          const first = (lines[0] || "").trim();
+          if (first.startsWith("TITLE:")) {
+            generatedTitle = first.slice(6).trim() || generatedTitle;
+            generatedParts.push(lines.slice(1).join("\n").trim());
+          } else generatedParts.push(textAnswer);
+        } else generatedParts.push("## Part " + part + "\n\n" + textAnswer);
+      }
+      setTitle(generatedTitle);
+      setContent(generatedParts.filter(Boolean).join("\n\n"));
+      setNotice(totalParts > 1 ? "All 4 detailed sections generated. Review the complete chapter before saving." : "Draft generated. Review it carefully before saving.");
     } catch (err) {
       setError(err.message || "Unable to generate this resource.");
+      if (generatedParts.length) {
+        setContent(generatedParts.join("\n\n"));
+        setTitle(generatedTitle);
+        setNotice("Some content was generated before an error. Review it, then retry if sections are missing.");
+      }
     } finally { setLoading(false); }
   }
 
