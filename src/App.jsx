@@ -775,6 +775,20 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           const missing = [];
           const workedExamples = (textAnswer.match(/worked example|example\s+\d+/gi) || []).length;
           if (/revised problem|let'?s refine the problem|wait, this gives|let'?s adjust|recalculating:/i.test(textAnswer)) missing.push("clean textbook wording without AI drafting notes or changed questions");
+          // Reject cross-part topic leakage and repeated chapter introductions.
+          const headings = textAnswer.split("\n").filter(line => /^\\s*#{1,4}\\s+/.test(line)).join("\n").toLowerCase();
+          if (part >= 2 && /introduction to linear equations|general form of a linear equation|meaning of linear equations in two variables|simultaneous linear equations/.test(headings)) {
+            missing.push("a fresh part without repeating the chapter introduction or Part 1 lessons");
+          }
+          if (part === 2 && /cramer'?s rule|equations reducible|reciprocal substitution|word problems?/.test(headings)) {
+            missing.push("Part 2 restricted to substitution, graphical method and 2x2 determinants");
+          }
+          if (part === 3 && /method of substitution|substitution method|graphical method|graphical solution|elimination method/.test(headings)) {
+            missing.push("Part 3 restricted to Cramer's Rule, reducible equations and applications");
+          }
+          if (part === 4 && /worked example|method of elimination|method of substitution|graphical method|cramer'?s rule|determinants and cramer/.test(headings)) {
+            missing.push("Part 4 written as revision and graded practice, not repeated full lessons");
+          }
           if (part === 2) {
             if (!/substitution method|method of substitution/i.test(normalized)) missing.push("substitution method");
             if (!/graphical method|graphical solution/i.test(normalized)) missing.push("graphical method");
@@ -790,7 +804,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             if (!/d\s*=\s*0/i.test(normalized) || !/no solution|infinitely many solutions/i.test(normalized)) missing.push("the possible outcomes when D = 0");
             if (!/reciprocal substitution|let\s+1\s*\/\s*x|1\s*\/\s*x/i.test(normalized) || !/x\s*≠\s*0/i.test(normalized) || !/y\s*≠\s*0/i.test(normalized)) missing.push("reciprocal substitutions and domain restrictions");
             const wordProblemCount = (normalized.match(/word problem\s*(?:\d|—|:)|worked example[^\n]*word problem|application\s*(?:\d|—|:)/g) || []).length;
-            if (!/word problem|application/i.test(normalized) || wordProblemCount < 2) missing.push("at least two separately identified word problems");
+            if (!/word problem|application/i.test(normalized) || wordProblemCount < 3) missing.push("at least three separately identified word problems");
             if (workedExamples < 3) missing.push("at least three worked examples");
           } else if (part === 4) {
             if (!/revision|summary/i.test(normalized)) missing.push("consolidated revision");
@@ -799,6 +813,9 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             if (!/answer key|answers|worked solutions/i.test(normalized)) missing.push("answer key and worked solutions");
             if (!/elimination/i.test(normalized) || !/substitution/i.test(normalized) || !/graphical/i.test(normalized) || !/determinant/i.test(normalized) || !/cramer/i.test(normalized) || !/reducible/i.test(normalized) || !/word problem/i.test(normalized)) missing.push("practice coverage of all major chapter topics");
             if (!/solution|working|\bsteps?\b/i.test(normalized)) missing.push("worked solution steps");
+            const exerciseQuestionCount = (textAnswer.match(/^\s*\d+[.)]\s+/gm) || []).length;
+            if (exerciseQuestionCount < 12) missing.push("at least 12 numbered graded practice questions");
+            if (!/answer key|answers|worked solutions/i.test(normalized) || !/1[.)][\s\S]{0,1800}(?:answer|solution)/i.test(textAnswer)) missing.push("a clearly separated answer key with worked answers");
           }
           if (missing.length) {
             throw new Error("Part " + part + " was rejected by the chapter quality gate: " + missing.join("; ") + ". It is not marked complete. Generate again; earlier completed parts are retained.");
