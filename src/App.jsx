@@ -663,7 +663,9 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           "For the selected board and class, cover the chapter's relevant standard concepts. Do not invent textbook-specific facts, add unrelated topics, or claim official certification.",
           "Use well-structured Markdown with meaningful numbered headings, detailed explanations, definitions, derivations, formula explanations, worked examples, tables and useful diagram descriptions where appropriate.",
           "Teach each topic, do not merely name it. Explain concepts step by step and define every symbol and unit used in formulas.",
-          "CHAPTER PLANNING RULE: Part 1 must create a specific, complete four-part roadmap. Assign every major chapter topic to exactly one part. Keep the order logical. Do not place the same teaching topic in multiple parts. Reserve revision, common mistakes and the graded chapter-end practice set for Part 4.",
+          isLinearEquationsChapter
+            ? "FIXED ROADMAP OVERRIDES ALL GENERAL PLANNING INSTRUCTIONS: Do NOT invent, reorganize, rename, move, merge or omit any roadmap topic. The application supplies the exact roadmap. Part 1 must teach topics 1–3, Part 2 topics 4–6, Part 3 topics 7–9, and Part 4 topics 10–12 exactly as specified below."
+            : "CHAPTER PLANNING RULE: Part 1 must create a specific, complete four-part roadmap. Assign every major chapter topic to exactly one part. Keep the order logical. Do not place the same teaching topic in multiple parts. Reserve revision, common mistakes and the graded chapter-end practice set for Part 4.",
           "STRICT PART CONTROL: Each part must teach ONLY the topics assigned to that part in the fixed plan. Do not move a later topic forward, postpone an assigned topic, replace it with a related topic, or use Part 4 to compensate for omitted teaching. Do not repeat earlier lessons under a new heading. Before finishing, silently verify that every assigned topic is explained with the required examples. In the visible output, include all assigned topics with explanations and examples.",
           fixedChapterPlan,
           "CONTINUITY RULE: For Parts 2–4, the Part 1 roadmap supplied below is the fixed plan. Follow it exactly. Do not create a new roadmap, change the topic allocation, repeat a topic already taught, or skip a promised topic. Start with the next uncovered roadmap item.",
@@ -675,21 +677,25 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           "Do not add irrelevant headings such as SI Unit for a purely mathematical topic. Do not repeat the same example, derivation or word problem in different parts.",
           "For assessments, include answer keys and explanations. For parent content, provide supportive general guidance without making private claims about a child.",
           totalParts > 1
-            ? "This is Part " + part + " of 4 of ONE combined chapter. Part 1 creates the roadmap and teaches only its assigned topics. Parts 2 and 3 teach only their own assigned roadmap topics, with no duplication. Part 4 completes the remaining roadmap topics if any, then provides the consolidated revision, common mistakes and graded practice set. Do not label an individual part as a complete chapter."
+            ? (isLinearEquationsChapter
+                ? "This is Part " + part + " of 4 of ONE combined chapter. The exact fixed roadmap and exact topic allocation are authoritative. Part 1 teaches topics 1–3 only; Part 2 teaches topics 4–6 only; Part 3 teaches topics 7–9 only; Part 4 teaches topics 10–12 only. Do not create or modify a roadmap. Do not substitute other topics. Never claim a topic is covered unless you actually teach it."
+                : "This is Part " + part + " of 4 of ONE combined chapter. Part 1 creates the roadmap and teaches only its assigned topics. Parts 2 and 3 teach only their own assigned roadmap topics, with no duplication. Part 4 provides revision, common mistakes and graded practice. Do not label an individual part as a complete chapter.")
             : "Provide appropriate depth for this resource type, with practical examples and complete explanations rather than a brief summary.",
           part === 1
             ? (isLinearEquationsChapter
                 ? "Return a clean chapter title on the first line beginning exactly with TITLE:. Then reproduce this fixed Contents Roadmap VERBATIM, followed by Part 1 topics 1–3 only. Do not change topic allocation or add later-part topics.\n" + fixedChapterRoadmap
                 : "Return a clean chapter title on the first line beginning exactly with TITLE:. Then provide a clearly labelled Contents Roadmap for Parts 1–4, followed by Part 1's assigned lessons only. Make roadmap headings specific enough to audit later.")
             : "Return only Part " + part + "'s assigned lessons in Markdown. Do not repeat the chapter title, roadmap, previous explanations, or any topic already covered. Start with the first topic assigned to Part " + part + " in the fixed roadmap and finish every assigned topic before ending.",
-          part > 1 ? "FIXED ROADMAP FROM PART 1:\n" + approvedRoadmap : "Create the fixed four-part roadmap now.",
+          isLinearEquationsChapter
+            ? "MANDATORY FIXED ROADMAP — reproduce this verbatim in Part 1; for later parts, follow it without repeating it:\n" + fixedChapterRoadmap
+            : (part > 1 ? "FIXED ROADMAP FROM PART 1:\n" + approvedRoadmap : "Create the fixed four-part roadmap now."),
           part > 1 ? "PREVIOUSLY GENERATED CHAPTER CONTENT — use this to avoid duplication and continue the next uncovered topic:\n" + previousPartsText.slice(-14000) : "",
           "Part number: " + part + " of " + totalParts
         ].filter(Boolean).join("\n");
 
         let data = null;
         let aiError = null;
-        for (let attempt = 1; attempt <= 3; attempt++) {
+        for (let attempt = 1; attempt <= 5; attempt++) {
           const result = await supabase.functions.invoke("mhn-ai-tutor", {
             body: { question: context, board, className, subject, language }
           });
@@ -698,12 +704,14 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           if (!aiError) break;
           const status = aiError.context?.status || aiError.status || 0;
           const message = String(aiError.message || "").toLowerCase();
-          const retryable = [408, 429, 500, 502, 503, 504].includes(status) ||
+          const retryable = status === 0 || [408, 425, 429, 500, 502, 503, 504].includes(status) ||
             message.includes("fetch") || message.includes("network") ||
-            message.includes("temporarily") || message.includes("unavailable");
-          if (!retryable || attempt === 3) break;
-          setNotice("Temporary AI service issue on part " + part + ". Retrying (" + (attempt + 1) + "/3)...");
-          await wait(attempt * 2000);
+            message.includes("temporarily") || message.includes("unavailable") ||
+            message.includes("non-2xx") || message.includes("non 2xx");
+          if (!retryable || attempt === 5) break;
+          const delayMs = Math.min(20000, 3000 * Math.pow(2, attempt - 1));
+          setNotice("Temporary AI service issue on part " + part + ". Retrying (" + (attempt + 1) + "/5)...");
+          await wait(delayMs);
         }
 
         if (aiError) throw new Error("Part " + part + " failed after automatic retries: " + (aiError.message || "AI generation failed."));
