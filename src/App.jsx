@@ -605,14 +605,35 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
       className === "Class 10" &&
       /linear equations in two variables/i.test(topic) &&
       /mathematics/i.test(subject);
+    const fixedChapterRoadmap = [
+      "Contents Roadmap for Chapter 1: Linear Equations in Two Variables",
+      "Part 1:",
+      "1. Introduction to Linear Equations in Two Variables",
+      "2. Simultaneous Linear Equations",
+      "3. Method of Elimination by Equating Coefficients",
+      "Part 2:",
+      "4. Method of Substitution",
+      "5. Graphical Method of Solving Linear Equations in Two Variables",
+      "6. Determinants (Introduction and Evaluation of 2 x 2 Determinants)",
+      "Part 3:",
+      "7. Cramer's Rule for Solving Simultaneous Equations",
+      "8. Equations Reducible to Linear Form in Two Variables",
+      "9. Application of Simultaneous Linear Equations (Word Problems)",
+      "Part 4:",
+      "10. Consolidated Revision Summary",
+      "11. Common Mistakes to Avoid",
+      "12. Graded Chapter-End Practice Set with Answers"
+    ].join("\n");
     const fixedChapterPlan = isLinearEquationsChapter
       ? [
-          "FIXED MAHARASHTRA CLASS 10 MATHEMATICS CHAPTER PLAN — FOLLOW EXACTLY:",
-          "Part 1: Meaning and definition of a linear equation in two variables; correct general/standard forms; condition that a and b are NOT BOTH zero (either coefficient may individually be zero); solutions as ordered pairs; constructing a value table and plotting the straight-line graph; meaning of a pair of linear equations; graphical interpretation of intersecting, parallel and coincident lines; consistency and number of solutions.",
-          "Part 2: Algebraic methods for solving a pair of linear equations: substitution method and elimination method. Teach each method step by step with at least two fully worked examples, verify each solution in both original equations, and explain when each method is convenient. Do NOT teach determinants or Cramer's Rule in Part 2.",
-          "Part 3: Determinants of order two and their evaluation; determinant notation and calculation; Cramer's Rule for a pair of linear equations, including D, Dx and Dy and the cases D not equal to zero, D=0 with Dx=Dy=0, and D=0 with at least one of Dx,Dy non-zero; reducible equations that can be transformed into linear equations in two variables (including suitable reciprocal/fraction forms), with domain restrictions and checking. Do NOT repeat the substitution/elimination lessons.",
-          "Part 4: Chapter-based word problems with clearly defined variables and equations; fully worked solutions and checks; consolidated revision of ALL topics from Parts 1–3; common mistakes; graded practice questions with answer key and worked solutions. Do not introduce a new method here.",
-          "Accuracy rule: For ax + by + c = 0, a, b, c are real constants and a and b are NOT BOTH zero. Do not state that both a and b must individually be non-zero. A graph of a linear equation in two variables is a straight line."
+          "FIXED MAHARASHTRA CLASS 10 MATHEMATICS CHAPTER PLAN — FOLLOW THE ROADMAP EXACTLY:",
+          "Part 1 teaches ONLY roadmap topics 1–3: define linear equations in two variables; explain ax+by+c=0 and ax+by=c with a,b not both zero; ordered-pair solutions; explain simultaneous equations and common solutions; teach elimination by equating coefficients step by step with at least THREE fully worked examples of varied difficulty, including verification in BOTH original equations. Do not teach substitution, graphing, determinants, Cramer's Rule, reducible equations or word-problem applications in this part.",
+          "Part 2 teaches ONLY roadmap topics 4–6: teach substitution method step by step with at least TWO worked examples and checks; teach graphical method including value tables for BOTH equations, plotting points, intersection and interpretation of intersecting/parallel/coincident lines with at least one fully worked example; introduce 2x2 determinants, explain notation and evaluate several determinants using ad-bc. Do not teach Cramer's Rule or reducible equations here.",
+          "Part 3 teaches ONLY roadmap topics 7–9: teach Cramer's Rule with D, Dx, Dy, determinant calculations, x=Dx/D and y=Dy/D when D is non-zero, and explain both D=0 cases; teach reducible equations with reciprocal substitutions such as m=1/x and n=1/y, domain restrictions x≠0 and y≠0, reversal of substitution and checking in original equations; teach at least THREE varied word problems with clear variable definitions, equation formation, complete solutions and verification. Do not merely list these topics.",
+          "Part 4 teaches ONLY roadmap topics 10–12: accurate consolidated revision of all previously taught topics; common mistakes with corrections; graded practice covering EVERY major topic from Parts 1–3, including elimination, substitution, graphing, determinant evaluation, Cramer's Rule, reducible equations and word problems. Include an answer key and worked solutions. Do not introduce a new method or silently change a question after solving it.",
+          "MATHEMATICAL ACCURACY: For ax+by+c=0, a,b,c are real constants and a and b are NOT BOTH zero. Either a or b may individually be zero. For Cramer's Rule, division by D is allowed only when D≠0. For reducible equations, state all excluded values before taking reciprocals.",
+          "WORD-PROBLEM INTEGRITY: Never alter the question's numbers or equations after beginning a solution. If a chosen question produces fractions, retain and solve the exact fractions. Recheck every final answer in the original equations.",
+          "DEPTH: Each assigned roadmap topic must be actually taught in its own part, not merely named. Provide clear explanations and sufficient worked examples. Do not pad with repeated definitions, generic headings such as SI Unit, or duplicated examples."
         ].join("\n")
       : "";
     try {
@@ -625,9 +646,9 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         const roadmapEnd = partOneMarkers.length > 1
           ? partOneMarkers[1].index
           : roadmapTail.length;
-        const approvedRoadmap = roadmapStart >= 0
-          ? roadmapTail.slice(0, roadmapEnd).trim()
-          : "";
+        const approvedRoadmap = isLinearEquationsChapter
+          ? fixedChapterRoadmap
+          : (roadmapStart >= 0 ? roadmapTail.slice(0, roadmapEnd).trim() : "");
         const context = [
           "You are the MHN AI Content Engine, an expert educational textbook author and syllabus-alignment editor.",
           "Create accurate, original, detailed content suitable for independent student study.",
@@ -643,7 +664,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           "Use well-structured Markdown with meaningful numbered headings, detailed explanations, definitions, derivations, formula explanations, worked examples, tables and useful diagram descriptions where appropriate.",
           "Teach each topic, do not merely name it. Explain concepts step by step and define every symbol and unit used in formulas.",
           "CHAPTER PLANNING RULE: Part 1 must create a specific, complete four-part roadmap. Assign every major chapter topic to exactly one part. Keep the order logical. Do not place the same teaching topic in multiple parts. Reserve revision, common mistakes and the graded chapter-end practice set for Part 4.",
-          "STRICT PART CONTROL: Each part must teach ONLY the topics assigned to that part in the fixed plan. Do not move a later topic forward, postpone an assigned topic, replace it with a related topic, or use Part 4 to compensate for omitted teaching. Before finishing a part, include a short internal coverage checklist in your reasoning, but do not print hidden reasoning. In the visible output, include all assigned topics with explanations and examples.",
+          "STRICT PART CONTROL: Each part must teach ONLY the topics assigned to that part in the fixed plan. Do not move a later topic forward, postpone an assigned topic, replace it with a related topic, or use Part 4 to compensate for omitted teaching. Do not repeat earlier lessons under a new heading. Before finishing, silently verify that every assigned topic is explained with the required examples. In the visible output, include all assigned topics with explanations and examples.",
           fixedChapterPlan,
           "CONTINUITY RULE: For Parts 2–4, the Part 1 roadmap supplied below is the fixed plan. Follow it exactly. Do not create a new roadmap, change the topic allocation, repeat a topic already taught, or skip a promised topic. Start with the next uncovered roadmap item.",
           "NUMBERING RULE: Use continuous section numbering across the whole chapter. Do not restart at section 1 in later parts. Do not repeat a heading or lesson already present in earlier parts.",
@@ -657,8 +678,10 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             ? "This is Part " + part + " of 4 of ONE combined chapter. Part 1 creates the roadmap and teaches only its assigned topics. Parts 2 and 3 teach only their own assigned roadmap topics, with no duplication. Part 4 completes the remaining roadmap topics if any, then provides the consolidated revision, common mistakes and graded practice set. Do not label an individual part as a complete chapter."
             : "Provide appropriate depth for this resource type, with practical examples and complete explanations rather than a brief summary.",
           part === 1
-            ? "Return a clean chapter title on the first line beginning exactly with TITLE:. Then provide a clearly labelled Contents Roadmap for Parts 1–4, followed by Part 1's assigned lessons only. Make roadmap headings specific enough to audit later."
-            : "Return only Part " + part + "'s assigned lessons in Markdown. Do not repeat the chapter title, roadmap, previous explanations, or any topic already covered.",
+            ? (isLinearEquationsChapter
+                ? "Return a clean chapter title on the first line beginning exactly with TITLE:. Then reproduce this fixed Contents Roadmap VERBATIM, followed by Part 1 topics 1–3 only. Do not change topic allocation or add later-part topics.\n" + fixedChapterRoadmap
+                : "Return a clean chapter title on the first line beginning exactly with TITLE:. Then provide a clearly labelled Contents Roadmap for Parts 1–4, followed by Part 1's assigned lessons only. Make roadmap headings specific enough to audit later.")
+            : "Return only Part " + part + "'s assigned lessons in Markdown. Do not repeat the chapter title, roadmap, previous explanations, or any topic already covered. Start with the first topic assigned to Part " + part + " in the fixed roadmap and finish every assigned topic before ending.",
           part > 1 ? "FIXED ROADMAP FROM PART 1:\n" + approvedRoadmap : "Create the fixed four-part roadmap now.",
           part > 1 ? "PREVIOUSLY GENERATED CHAPTER CONTENT — use this to avoid duplication and continue the next uncovered topic:\n" + previousPartsText.slice(-14000) : "",
           "Part number: " + part + " of " + totalParts
@@ -864,7 +887,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
                 const reviewPrompt = [
                   "Act as a strict academic publication auditor. Do not praise incomplete work or assume a topic is covered merely because its name appears in the roadmap.",
                   resourceType === "Chapter Notes"
-                    ? "Audit this as ONE complete four-part chapter. For Class 10 Maharashtra State Board Mathematics chapter Linear Equations in Two Variables, use this mandatory coverage checklist: Part 1 must teach definition and correct coefficient condition (a and b not both zero), standard forms, ordered-pair solutions, value table/graph plotting, graphical meaning of intersecting/parallel/coincident lines and consistency; Part 2 must teach BOTH substitution and elimination methods with worked examples and checks; Part 3 must teach order-two determinants, Cramer's Rule and all determinant cases, plus reducible equations with restrictions and checks; Part 4 must teach word problems, full revision, common mistakes and graded practice with answers. Mark any item Missing if it is only named, listed, or deferred to the practice section. Do not treat a practice question as a substitute for teaching the method. Verify the body of the assigned part, not merely headings or roadmap. The coefficient condition is that a and b are NOT BOTH zero, not that both must individually be non-zero. First extract every numbered topic and subtopic from the Part 1 contents roadmap. For EACH roadmap item, inspect the relevant later body section and decide whether it is actually taught with an explanation, not merely named or listed. Check the body after each Part heading, not just the roadmap. Verify all four parts are present and in order; every promised topic is taught; definitions, concepts, formulas and units are correct; worked examples show valid steps and checked answers; numerical questions are unambiguous; there is no substantial repetition; and Part 4 revision/practice covers the topics actually taught. Flag missing or shallow topics, incorrect science, formula/unit errors, calculation errors, unsupported claims, and topics appearing in the roadmap but not explained."
+                    ? "Audit this as ONE complete four-part chapter against this exact allocation: Part 1: (1) Introduction/definition and standard forms, ordered-pair solutions; (2) simultaneous linear equations; (3) elimination by equating coefficients with at least THREE fully worked examples and checks. Part 2: (4) substitution method with at least TWO worked examples; (5) graphical method with value tables, plotting and line-intersection interpretation plus a worked example; (6) introduction and evaluation of 2x2 determinants. Part 3: (7) Cramer's Rule, D/Dx/Dy and all determinant cases; (8) reducible equations with reciprocal substitutions, domain restrictions, reversal and checks; (9) at least THREE fully worked word problems with verification. Part 4: (10) revision; (11) common mistakes; (12) graded practice covering all major methods and topics with correct answer keys and worked solutions. Check that each item is taught in its assigned part. Mark Missing if only named, listed, summarized, or deferred to practice. A practice question does not replace teaching. Check exact mathematical calculations independently. The coefficient condition is a and b NOT BOTH zero. Cramer's formulas require D≠0. For reducible equations, verify reciprocal substitutions and original-variable restrictions. For word problems, flag any solution that changes the stated numbers or equations mid-solution; the question and solved equations must remain identical. Verify the roadmap itself matches this exact allocation, all four sections are present and ordered, no major repetition occurs, and every worked numerical answer is checked in the original equations."
                     : "Check factual consistency, topic relevance, clarity, completeness, age/level suitability, and formatting.",
                   "Publication decision rule: return the exact first line PUBLICATION READINESS: PASS only if all required checks pass with no major syllabus gaps or factual/calculation errors. Otherwise the exact first line must be PUBLICATION READINESS: FAIL. Never return PASS for a chapter with missing roadmap topics, repeated filler, or unresolved major errors.",
                   "Identify specific corrections and missing sections. Do not claim that the content is officially syllabus-certified.",
