@@ -12,7 +12,7 @@ import {
   Globe, Menu, X, ArrowRight, FileText, Library,
   Home, ClipboardList, User, Filter, Upload,
   LogOut, Download, Send, MessageCircle, ExternalLink,
-  CheckCircle, XCircle, RotateCcw
+  CheckCircle, XCircle, RotateCcw, Mic, MicOff
 } from "lucide-react";
 
 import { supabase } from "./supabase";
@@ -363,6 +363,85 @@ function TutorAnswerView({ content }) {
 // ======================================================
 // APPLICATION STYLES
 // ======================================================
+
+
+function VoiceQuestionInput({ value, onChange, placeholder, style, language = "en-IN", rows = 4 }) {
+  const [listening, setListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+  const recognitionRef = React.useRef(null);
+
+  function toggleVoiceInput() {
+    if (listening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceError("Voice typing is not supported in this browser. Please use the keyboard or try a supported browser.");
+      return;
+    }
+    setVoiceError("");
+    const recognition = new SpeechRecognition();
+    recognition.lang = language;
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onstart = () => setListening(true);
+    recognition.onresult = event => {
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+      if (transcript) onChange([String(value || "").trim(), transcript].filter(Boolean).join(" "));
+    };
+    recognition.onerror = event => {
+      const messages = {
+        "not-allowed": "Microphone permission was blocked. Allow microphone access in your browser settings.",
+        "no-speech": "No speech was detected. Please try again.",
+        "audio-capture": "No microphone was detected. Check your device microphone."
+      };
+      setVoiceError(messages[event.error] || "Voice input could not start. Please try again.");
+      setListening(false);
+    };
+    recognition.onend = () => setListening(false);
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+    } catch {
+      setListening(false);
+      setVoiceError("Voice input could not start. Please try again.");
+    }
+  }
+
+  useEffect(() => () => {
+    try { recognitionRef.current?.abort(); } catch { /* Ignore cleanup errors. */ }
+  }, []);
+
+  return (
+    <div>
+      <textarea
+        style={style}
+        rows={rows}
+        value={value}
+        onChange={event => onChange(event.target.value)}
+        placeholder={placeholder}
+        required
+      />
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 2, marginBottom: 12 }}>
+        <button
+          type="button"
+          onClick={toggleVoiceInput}
+          style={{ ...styles.button, background: listening ? "#b42318" : "#eaf0ff", color: listening ? "white" : "#2448b9", border: "1px solid #cbd7ff" }}
+          aria-label={listening ? "Stop voice input" : "Start voice input"}
+        >
+          {listening ? <MicOff size={16} /> : <Mic size={16} />}
+          {listening ? "Stop listening" : "Speak your question"}
+        </button>
+        <span style={{ color: "#68748b", fontSize: 12 }}>
+          {listening ? "Listening… speak clearly." : "You can edit recognized text before submitting."}
+        </span>
+      </div>
+      {voiceError && <p role="status" style={{ color: "#b42318", fontSize: 12, marginTop: 0 }}>{voiceError}</p>}
+    </div>
+  );
+}
 
 const styles = {
   app: {
@@ -1494,6 +1573,7 @@ export default function App() {
   const [searchBoard, setSearchBoard] = useState("CBSE");
   const [searchClass, setSearchClass] = useState("Class 10");
   const [searchSubject, setSearchSubject] = useState("Mathematics");
+  const [searchVoiceLanguage, setSearchVoiceLanguage] = useState("en-IN");
   const [searchAnswer, setSearchAnswer] = useState("");
   const [searchLibraryResults, setSearchLibraryResults] = useState([]);
   const [searchSources, setSearchSources] = useState([]);
@@ -1629,6 +1709,30 @@ export default function App() {
         ? maharashtraJuniorCollegeSubjects[testStream]
         : subjects
     : subjects;
+
+  const searchSubjectOptions =
+    searchBoard === "Maharashtra State Board" &&
+    (searchClass === "Class 9" || searchClass === "Class 10")
+      ? maharashtraSecondarySubjects
+      : subjects;
+
+  const tutorSubjectOptions =
+    tutorBoard === "Maharashtra State Board" &&
+    (tutorClass === "Class 9" || tutorClass === "Class 10")
+      ? maharashtraSecondarySubjects
+      : subjects;
+
+  useEffect(() => {
+    if (!searchSubjectOptions.includes(searchSubject)) {
+      setSearchSubject(searchSubjectOptions[0] || "Mathematics");
+    }
+  }, [searchBoard, searchClass]);
+
+  useEffect(() => {
+    if (!tutorSubjectOptions.includes(tutorSubject)) {
+      setTutorSubject(tutorSubjectOptions[0] || "Mathematics");
+    }
+  }, [tutorBoard, tutorClass]);
 
   const practiceTestChapters =
     testBoard === "Maharashtra State Board" &&
@@ -3300,20 +3404,27 @@ Important:
                   onChange={e => setSearchSubject(e.target.value)}
                 >
                   <option value="All">All Subjects</option>
-                  {subjects.map(v => <option key={v}>{v}</option>)}
+                  {searchSubjectOptions.map(v => <option key={v}>{v}</option>)}
                 </select>
 
                 <label>What do you want to learn?</label>
-                <textarea
-                  style={{
-                    ...styles.input,
-                    minHeight: 110,
-                    resize: "vertical"
-                  }}
+                <label style={{ display: "block", fontSize: 12, color: "#68748b", marginBottom: 6 }}>Voice input language</label>
+                <select
+                  style={styles.input}
+                  value={searchVoiceLanguage}
+                  onChange={e => setSearchVoiceLanguage(e.target.value)}
+                >
+                  <option value="en-IN">English (India)</option>
+                  <option value="mr-IN">Marathi</option>
+                  <option value="hi-IN">Hindi</option>
+                </select>
+                <VoiceQuestionInput
                   value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Example: Explain Newton's Second Law of Motion..."
-                  required
+                  onChange={setSearchQuery}
+                  language={searchVoiceLanguage}
+                  style={{ ...styles.input, minHeight: 110, resize: "vertical" }}
+                  placeholder="Type or speak your question. Example: Explain Newton's Second Law of Motion..."
+                  rows={4}
                 />
 
                 <button
@@ -3503,7 +3614,7 @@ Important:
                   value={tutorSubject}
                   onChange={e => setTutorSubject(e.target.value)}
                 >
-                  {subjects.map(v => <option key={v}>{v}</option>)}
+                  {tutorSubjectOptions.map(v => <option key={v}>{v}</option>)}
                 </select>
 
                 <label>Answer language</label>
@@ -3518,16 +3629,13 @@ Important:
                 </select>
 
                 <label>Your question</label>
-                <textarea
-                  style={{
-                    ...styles.input,
-                    minHeight: 130,
-                    resize: "vertical"
-                  }}
+                <VoiceQuestionInput
                   value={tutorQuestion}
-                  onChange={e => setTutorQuestion(e.target.value)}
-                  placeholder="Example: Explain Newton's laws of motion with examples..."
-                  required
+                  onChange={setTutorQuestion}
+                  language={tutorLanguage === "Marathi" ? "mr-IN" : tutorLanguage === "Hindi" ? "hi-IN" : "en-IN"}
+                  style={{ ...styles.input, minHeight: 130, resize: "vertical" }}
+                  placeholder="Type or speak your question. Example: Explain Newton's laws of motion with examples..."
+                  rows={5}
                 />
 
                 <button
