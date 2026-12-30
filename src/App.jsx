@@ -782,18 +782,38 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             );
           }
         }
-        if (isLinearEquationsChapter && part >= 1 && part <= 3) {
-          const headings = textAnswer.split("\n").filter(line =>
-            /^\s*(?:#{1,6}\s*)?(?:\d+(?:\.\d+)*[.)]?\s+)?[A-Z][^\n]{2,100}\s*$/.test(line.trim())
-          );
-          const forbiddenByPart = part === 1
-            ? /\b(substitution method|graphical method|determinants?|cramer'?s rule|reducible equations|word problems?)\b/i
-            : part === 2
-              ? /\b(cramer'?s rule|reducible equations|word problems?)\b/i
-              : /\b(substitution method|graphical method|elimination method|equating coefficients)\b/i;
-          const leakedHeading = headings.find(line => forbiddenByPart.test(line));
-          if (leakedHeading) {
-            throw new Error("Part " + part + " was rejected because it contains a topic assigned to another part: " + leakedHeading.trim() + ". The section was not marked complete. Generate it again.");
+        if (isLinearEquationsChapter) {
+          // Inspect normalized headings, not just Markdown headings. Models often
+          // return plain numbered headings, which previously slipped through.
+          const headingLines = textAnswer.split("\n")
+            .map(line => line.trim().replace(/^\s{0,3}#{1,6}\s*/, "").replace(/^\d+(?:\.\d+)*[.)]?\s*/, "").trim())
+            .filter(line => line.length >= 3 && line.length <= 120 && /^[A-Z]/.test(line));
+          const headingText = headingLines.join("\n").toLowerCase();
+          const failScope = (reason) => {
+            throw new Error("Part " + part + " was rejected: " + reason + ". This part has not been marked complete. Generate it again.");
+          };
+
+          if (part === 1) {
+            const leaked = headingLines.find(line => /\b(substitution method|method of substitution|graphical method|graphical solution|determinants?|cramer'?s rule|reducible equations|word problems?)\b/i.test(line));
+            if (leaked) failScope("later-part topic found in a Part 1 heading: " + leaked);
+          }
+          if (part === 2) {
+            const leaked = headingLines.find(line => /\b(introduction to linear equations|meaning of linear equations|standard form|simultaneous linear equations|elimination method|equating coefficients|cramer'?s rule|reducible equations|word problems?)\b/i.test(line));
+            if (leaked) failScope("Part 2 repeats Part 1 or includes a Part 3 topic: " + leaked);
+          }
+          if (part === 3) {
+            const leaked = headingLines.find(line => /\b(introduction to linear equations|meaning of linear equations|standard form|simultaneous linear equations|elimination method|equating coefficients|graphical method|graphical solution|method of substitution|substitution method)\b/i.test(line));
+            if (leaked) failScope("Part 3 repeats an earlier lesson instead of teaching only its assigned topics: " + leaked);
+          }
+          if (part === 4) {
+            const leaked = headingLines.find(line => /\b(introduction to linear equations|meaning of linear equations|standard form of a linear equation|method of elimination|elimination method|method of substitution|substitution method|graphical method|graphical solution|cramer'?s rule explained|determinants? explained)\b/i.test(line));
+            if (leaked) failScope("Part 4 repeats a full lesson instead of providing revision, mistakes and graded practice: " + leaked);
+          }
+
+          // Detect copied chapter introductions even when the model disguises
+          // them under a different heading.
+          if (part >= 2 && /this chapter (?:deals with|introduces|explores) linear equations in two variables|a linear equation in two variables is an equation/i.test(textAnswer)) {
+            failScope("repeated chapter introduction detected");
           }
         }
 
