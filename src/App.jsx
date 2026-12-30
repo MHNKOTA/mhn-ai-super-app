@@ -869,6 +869,25 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           }
         }
         if (isLinearEquationsChapter && part === 1) {
+          // Part 1 must be complete and must not teach material assigned to Parts 2–4.
+          const partOneText = textAnswer.toLowerCase();
+          const partOneMissing = [];
+          if (!/linear equation in two variables/.test(partOneText)) partOneMissing.push("definition of a linear equation in two variables");
+          if (!/ax\s*\+\s*by\s*\+\s*c\s*=\s*0|ax\s*\+\s*by\s*=\s*c/.test(partOneText)) partOneMissing.push("standard form and its equivalent form");
+          if (!/a\s*(?:and|,)\s*b\s*(?:are )?not both zero|a\s*≠\s*0[\s\S]{0,100}b\s*≠\s*0|a\^?2\s*\+\s*b\^?2\s*≠\s*0/.test(partOneText)) partOneMissing.push("the condition that a and b are not both zero");
+          if (!/ordered pair|\(x\s*,\s*y\)/.test(partOneText)) partOneMissing.push("ordered-pair solutions");
+          if (!/simultaneous linear equations|simultaneous equations/.test(partOneText)) partOneMissing.push("simultaneous equations and common solutions");
+          if (!/elimination by equating coefficients|equating coefficients/.test(partOneText)) partOneMissing.push("elimination by equating coefficients");
+          const partOneExamples = (textAnswer.match(/worked example|example\s*\d+/gi) || []).length;
+          if (partOneExamples < 3) partOneMissing.push("at least three worked elimination examples");
+          if (partOneMissing.length) {
+            throw new Error("Part 1 was rejected: missing " + partOneMissing.join(", ") + ". It is not marked complete. Generate Part 1 again.");
+          }
+          const forbiddenPartOne = /\b(substitution method|method of substitution|graphical method|graphical solution|determinant|cramer'?s rule|reducible equations|word problems?)\b/i;
+          const forbiddenMatch = textAnswer.match(forbiddenPartOne);
+          if (forbiddenMatch) {
+            throw new Error("Part 1 was rejected because it contains a later-part topic (" + forbiddenMatch[0] + "). It is not marked complete. Generate Part 1 again.");
+          }
           const lines = textAnswer.split("\n");
           const first = (lines[0] || "").trim();
           if (first.startsWith("TITLE:")) generatedTitle = first.slice(6).trim() || generatedTitle;
