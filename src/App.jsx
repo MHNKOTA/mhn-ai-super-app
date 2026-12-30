@@ -496,10 +496,11 @@ const features = [
 ];
 
 const portals = [
-  { name: "Student Portal", icon: GraduationCap },
-  { name: "Teacher Portal", icon: User },
-  { name: "School Portal", icon: School },
-  { name: "Parent Portal", icon: Users }
+  { name: "Student Portal", role: "student", icon: GraduationCap, detail: "Lessons, notes, practice tests, results and learning progress." },
+  { name: "Teacher Portal", role: "teacher", icon: User, detail: "B.Ed. and M.Ed. practical training, lesson plans and teaching development." },
+  { name: "Partner Portal", role: "partner", icon: Globe, detail: "Accounting, Tally, GST, computers and professional skill courses." },
+  { name: "School Portal", role: "school", icon: School, detail: "Teacher qualification tests, subject assessments and school reports." },
+  { name: "Parent Portal", role: "parent", icon: Users, detail: "Child's learning progress, attendance, test results and updates." }
 ];
 
 // ======================================================
@@ -527,6 +528,8 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [userRoles, setUserRoles] = useState([]);
+  const [rolesLoading, setRolesLoading] = useState(false);
   const [adminAnalytics, setAdminAnalytics] = useState([]);
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [studentProfiles, setStudentProfiles] = useState({});
@@ -718,6 +721,38 @@ export default function App() {
     return () => {
       cancelled = true;
     };
+  }, [session]);
+
+  // LOAD ROLE PERMISSIONS FOR THE SIGNED-IN USER
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadUserRoles() {
+      setUserRoles([]);
+      if (!session?.user?.id) {
+        setRolesLoading(false);
+        return;
+      }
+
+      setRolesLoading(true);
+      const { data, error } = await supabase
+        .from("mhn_user_roles")
+        .select("role")
+        .eq("user_id", session.user.id);
+
+      if (!cancelled) {
+        if (error) {
+          console.error("Unable to load portal roles:", error.message);
+          setUserRoles([]);
+        } else {
+          setUserRoles((data || []).map(item => item.role));
+        }
+        setRolesLoading(false);
+      }
+    }
+
+    loadUserRoles();
+    return () => { cancelled = true; };
   }, [session]);
 
   // LOAD DIGITAL LIBRARY
@@ -2152,21 +2187,96 @@ Important:
               <div style={{ ...styles.grid, marginTop: 18 }}>
                 {portals.map(portal => {
                   const Icon = portal.icon;
+                  const hasAccess = portal.role === "student" || userRoles.includes(portal.role) || isAdmin;
 
                   return (
-                    <div key={portal.name} style={styles.panel}>
+                    <div key={portal.name} style={{ ...styles.panel, border: "1px solid #e5eaf2" }}>
                       <Icon size={26} color="#315efb" />
                       <div style={styles.cardTitle}>{portal.name}</div>
-                      <div style={{ color: "#68748b", fontSize: 13 }}>
-                        Learning and education portal
+                      <div style={{ color: "#68748b", fontSize: 13, lineHeight: 1.6, minHeight: 62 }}>
+                        {portal.detail}
                       </div>
+                      <button
+                        style={{ ...styles.button, marginTop: 14 }}
+                        onClick={() => goTo(portal.name)}
+                      >
+                        {hasAccess ? "Open Portal" : "Request Access"} <ArrowRight size={14} />
+                      </button>
                     </div>
                   );
                 })}
+                {rolesLoading && <p style={{ color: "#68748b", fontSize: 13 }}>Checking portal permissions...</p>}
               </div>
             </section>
           </>
         )}
+
+        {/* ROLE-BASED PORTAL DASHBOARDS */}
+        {portals.some(portal => portal.name === active) && (() => {
+          const portal = portals.find(item => item.name === active);
+          const hasAccess = portal.role === "student" || userRoles.includes(portal.role) || isAdmin;
+          const moduleGroups = {
+            "Student Portal": [
+              ["Study Resources", "Open notes and learning materials.", "Study Resources"],
+              ["Practice Tests", "Attempt practice questions and review results.", "Practice Tests"],
+              ["Digital Library", "Browse available academic resources.", "Digital Library"],
+              ["AI Tutor", "Get guided explanations for study topics.", "AI Tutor"]
+            ],
+            "Teacher Portal": [
+              ["B.Ed. Practical Hub", "Practical files, activities and teacher-training support."],
+              ["M.Ed. Practical Hub", "Research, internship and practical-training resources."],
+              ["Lesson Plans", "Create and organise structured lesson plans."],
+              ["Teaching Methodology", "Explore classroom methods and pedagogy."],
+              ["Teacher Assessments", "Teaching aptitude and subject-knowledge assessments."],
+              ["Professional Development", "Continuous learning and skill development."]
+            ],
+            "Partner Portal": [
+              ["Accounting", "Foundational and applied accounting courses."],
+              ["Tally and GST", "Accounting software and GST learning modules."],
+              ["Computer Courses", "Digital literacy and computer applications."],
+              ["Business Management", "Business operations and management skills."],
+              ["Digital Marketing", "Marketing concepts and digital skills."],
+              ["Office Administration", "Workplace and office administration skills."]
+            ],
+            "School Portal": [
+              ["Teacher Quality Test", "Assess teaching aptitude and professional knowledge."],
+              ["Subject Knowledge Tests", "Review subject-wise teacher knowledge."],
+              ["Recruitment Assessments", "Support structured teacher recruitment assessments."],
+              ["Teacher Performance Reports", "Review assessment-based teacher reports."],
+              ["School Academic Reports", "View school-level academic summaries."]
+            ],
+            "Parent Portal": [
+              ["Child's Progress", "Review learning progress and academic development."],
+              ["Attendance", "Attendance information (integration pending)."],
+              ["Test Results", "Review available practice-test results."],
+              ["School Updates", "Important school communications (integration pending)."]
+            ]
+          };
+          return (
+            <section style={styles.panel}>
+              <button style={{ ...styles.button, background: "#e8edff", color: "#315efb", marginBottom: 18 }} onClick={() => goTo("Home")}>← Back to Home</button>
+              <h1 style={styles.heading}>{portal.name}</h1>
+              <p style={{ color: "#68748b", lineHeight: 1.7 }}>{portal.detail}</p>
+              {!session && <div style={{ ...styles.panel, background: "#f5f7fb", marginTop: 16 }}>Please sign in to access this portal.</div>}
+              {session && !hasAccess && <div style={{ ...styles.panel, background: "#fff8e8", marginTop: 16 }}><strong>Access approval required</strong><p style={{ marginBottom: 0, color: "#68748b" }}>This portal is restricted. Please contact MHN Admin to have the appropriate role assigned to your account.</p></div>}
+              {session && hasAccess && (
+                <>
+                  {portal.role === "student" && <p style={{ color: "#16834a", fontSize: 13 }}>Student access is available with your existing MHN account.</p>}
+                  <div style={{ ...styles.grid, marginTop: 18 }}>
+                    {(moduleGroups[portal.name] || []).map(([name, detail, destination]) => (
+                      <div key={name} style={{ ...styles.panel, border: "1px solid #e5eaf2", boxShadow: "none" }}>
+                        <h3 style={{ margin: "0 0 8px", fontSize: 16 }}>{name}</h3>
+                        <p style={{ color: "#68748b", fontSize: 13, lineHeight: 1.6 }}>{detail}</p>
+                        {destination ? <button style={styles.button} onClick={() => goTo(destination)}>Open <ArrowRight size={14} /></button> : <span style={{ color: "#68748b", fontSize: 12 }}>Module setup pending</span>}
+                      </div>
+                    ))}
+                  </div>
+                  {portal.role !== "student" && <p style={{ color: "#68748b", fontSize: 12, marginTop: 18 }}>This is the portal foundation. Individual course content, assessments, reports and workflows will be connected in the next development stages.</p>}
+                </>
+              )}
+            </section>
+          );
+        })()}
 
         {/* AI SEARCH */}
         {active === "AI Search" && (
@@ -3693,6 +3803,7 @@ Important:
 
         {/* OTHER SECTIONS */}
         {active !== "Home" &&
+          !portals.some(portal => portal.name === active) &&
           active !== "Equation Solver" &&
           active !== "Digital Library" &&
           active !== "Study Resources" &&
