@@ -529,6 +529,9 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminAnalytics, setAdminAnalytics] = useState([]);
   const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [studentReportRows, setStudentReportRows] = useState([]);
+  const [studentReportLoading, setStudentReportLoading] = useState(false);
+  const [studentReportError, setStudentReportError] = useState("");
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [analyticsError, setAnalyticsError] = useState("");
   const [email, setEmail] = useState("");
@@ -1313,7 +1316,7 @@ Important:
     try {
       const { data, error } = await supabase
         .from("mhn_practice_test_results")
-        .select("id,user_id,board,class_name,stream,subject,chapter_name,difficulty,language,total_questions,correct_answers,percentage,duration_seconds,answers,created_at")
+        .select("id,user_id,board,class_name,stream,subject,chapter_name,total_questions,correct_answers,percentage,duration_seconds,created_at")
         .order("created_at", { ascending: false })
         .limit(5000);
       if (error) throw error;
@@ -1331,6 +1334,45 @@ Important:
       loadAdminAnalytics();
     }
   }, [isAdmin, active, session?.user?.id]);
+
+  // Load detailed answers only for the selected student to keep admin analytics lightweight.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadSelectedStudentReport() {
+      if (!isAdmin || !session?.user?.id || !selectedStudentId) {
+        setStudentReportRows([]);
+        setStudentReportError("");
+        setStudentReportLoading(false);
+        return;
+      }
+
+      setStudentReportLoading(true);
+      setStudentReportError("");
+
+      try {
+        const { data, error } = await supabase
+          .from("mhn_practice_test_results")
+          .select("id,user_id,board,class_name,stream,subject,chapter_name,difficulty,language,total_questions,correct_answers,percentage,duration_seconds,answers,created_at")
+          .eq("user_id", selectedStudentId)
+          .order("created_at", { ascending: false })
+          .limit(500);
+
+        if (error) throw error;
+        if (!cancelled) setStudentReportRows(data || []);
+      } catch (error) {
+        if (!cancelled) {
+          setStudentReportRows([]);
+          setStudentReportError(error?.message || "Could not load this student report.");
+        }
+      } finally {
+        if (!cancelled) setStudentReportLoading(false);
+      }
+    }
+
+    loadSelectedStudentReport();
+    return () => { cancelled = true; };
+  }, [isAdmin, selectedStudentId, session?.user?.id]);
 
   function exportAdminAnalyticsCSV() {
     if (!adminAnalytics.length) return;
@@ -3265,7 +3307,7 @@ Important:
               (() => {
                 const summary = getAnalyticsSummary(adminAnalytics);
                 const studentOptions = Array.from(new Set(adminAnalytics.map(row => row.user_id).filter(Boolean)));
-                const studentRows = selectedStudentId ? adminAnalytics.filter(row => row.user_id === selectedStudentId) : [];
+                const studentRows = selectedStudentId ? studentReportRows : [];
                 const studentTests = studentRows.length;
                 const studentAverage = studentTests ? studentRows.reduce((sum, row) => sum + (Number(row.percentage) || 0), 0) / studentTests : 0;
                 const highestScore = studentTests ? Math.max(...studentRows.map(row => Number(row.percentage) || 0)) : 0;
@@ -3339,7 +3381,9 @@ Important:
                       </select>
 
                       {!studentOptions.length && <p style={{ color: "#68748b" }}>No student test records are available yet.</p>}
-                      {selectedStudentId && !studentRows.length && <p style={{ color: "#68748b" }}>No test records found for this student.</p>}
+                      {studentReportLoading && <p style={{ color: "#68748b" }}>Loading individual student report...</p>}
+                      {studentReportError && <p style={{ color: "#b42318" }}>Unable to load student report: {studentReportError}</p>}
+                      {selectedStudentId && !studentReportLoading && !studentReportError && !studentRows.length && <p style={{ color: "#68748b" }}>No test records found for this student.</p>}
 
                       {studentRows.length > 0 && (
                         <div id="mhn-individual-student-report">
