@@ -529,6 +529,9 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminAnalytics, setAdminAnalytics] = useState([]);
   const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [studentProfiles, setStudentProfiles] = useState({});
+  const [studentNameDraft, setStudentNameDraft] = useState("");
+  const [fullName, setFullName] = useState("");
   const [studentReportRows, setStudentReportRows] = useState([]);
   const [studentReportLoading, setStudentReportLoading] = useState(false);
   const [studentReportError, setStudentReportError] = useState("");
@@ -786,11 +789,19 @@ export default function App() {
     setLoading(true);
 
     try {
+      const cleanFullName = fullName.trim().replace(/\\s+/g, " ");
+      if (cleanFullName.length < 2) {
+        setMessage("Please enter the student’s full name.");
+        setLoading(false);
+        return;
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
         options: {
-          emailRedirectTo: window.location.origin
+          emailRedirectTo: window.location.origin,
+          data: { full_name: cleanFullName }
         }
       });
 
@@ -799,7 +810,12 @@ export default function App() {
       setPassword("");
       setConfirmPassword("");
 
-      if (data?.session) {
+      if (data?.session && data?.user?.id) {
+        const { error: profileError } = await supabase.from("mhn_student_profiles").upsert(
+          { user_id: data.user.id, full_name: cleanFullName, updated_at: new Date().toISOString() },
+          { onConflict: "user_id" }
+        );
+        if (profileError) console.error("Student profile save failed:", profileError.message);
         setAuthMode("signin");
         setMessage("Your account has been created and you are signed in.");
       } else {
@@ -1321,6 +1337,19 @@ Important:
         .limit(5000);
       if (error) throw error;
       setAdminAnalytics(data || []);
+      const userIds = Array.from(new Set((data || []).map(row => row.user_id).filter(Boolean)));
+      if (userIds.length) {
+        const { data: profiles, error: profilesError } = await supabase
+          .from("mhn_student_profiles")
+          .select("user_id,full_name")
+          .in("user_id", userIds);
+        if (profilesError) throw profilesError;
+        const profileMap = {};
+        (profiles || []).forEach(profile => { profileMap[profile.user_id] = profile.full_name; });
+        setStudentProfiles(profileMap);
+      } else {
+        setStudentProfiles({});
+      }
     } catch (error) {
       setAnalyticsError(error?.message || "Could not load analytics.");
       setAdminAnalytics([]);
@@ -1374,6 +1403,26 @@ Important:
     loadSelectedStudentReport();
     return () => { cancelled = true; };
   }, [isAdmin, selectedStudentId, session?.user?.id]);
+
+  async function saveSelectedStudentName() {
+    if (!isAdmin || !selectedStudentId) return;
+    const cleanName = studentNameDraft.trim().replace(/\\s+/g, " ");
+    if (cleanName.length < 2) {
+      setStudentReportError("Enter a valid student full name.");
+      return;
+    }
+    setStudentReportError("");
+    const { error } = await supabase.from("mhn_student_profiles").upsert(
+      { user_id: selectedStudentId, full_name: cleanName, updated_at: new Date().toISOString() },
+      { onConflict: "user_id" }
+    );
+    if (error) {
+      setStudentReportError(error.message);
+      return;
+    }
+    setStudentProfiles(previous => ({ ...previous, [selectedStudentId]: cleanName }));
+    setStudentNameDraft(cleanName);
+  }
 
   function exportAdminAnalyticsCSV() {
     if (!adminAnalytics.length) return;
@@ -1760,6 +1809,21 @@ Important:
           </form>
         ) : (
           <form onSubmit={isSigningUp ? handleSignUp : handleLogin}>
+            {isSigningUp && (
+              <>
+                <label>Student full name</label>
+                <input
+                  style={styles.input}
+                  type="text"
+                  placeholder="Enter your full name"
+                  value={fullName}
+                  onChange={e => setFullName(e.target.value)}
+                  autoComplete="name"
+                  maxLength={120}
+                  required
+                />
+              </>
+            )}
             <label>Email address</label>
             <input
               style={styles.input}
@@ -3377,7 +3441,7 @@ Important:
                       <select id="mhn-student-report-select" style={{ ...styles.input, maxWidth: 520 }} value={selectedStudentId} onChange={event => setSelectedStudentId(event.target.value)}>
                         <option value="">Select a student</option>
                         {studentOptions.map(userId => (
-                          <option key={userId} value={userId}>Student {userId.slice(0, 8)} · {adminAnalytics.filter(row => row.user_id === userId).length} tests</option>
+                          <option key={userId} value={userId}>{studentProfiles[userId] || `Unnamed student ${userId.slice(0, 8)}`} · {adminAnalytics.filter(row => row.user_id === userId).length} tests</option>
                         ))}
                       </select>
 
@@ -3386,11 +3450,29 @@ Important:
                       {studentReportError && <p style={{ color: "#b42318" }}>Unable to load student report: {studentReportError}</p>}
                       {selectedStudentId && !studentReportLoading && !studentReportError && !studentRows.length && <p style={{ color: "#68748b" }}>No test records found for this student.</p>}
 
+                      {selectedStudentId && (
+                        <div style={{ ...styles.panel, marginTop: 14 }}>
+                          <label htmlFor="mhn-student-name">Student full name</label>
+                          <input
+                            id="mhn-student-name"
+                            style={styles.input}
+                            value={studentNameDraft}
+                            onChange={event => setStudentNameDraft(event.target.value)}
+                            placeholder="Enter or correct this student’s name"
+                            maxLength={120}
+                          />
+                          <button style={styles.button} onClick={saveSelectedStudentName} disabled={!studentNameDraft.trim()}>
+                            Save student name
+                          </button>
+                          <p style={{ color: "#68748b", fontSize: 12, marginBottom: 0 }}>This name is linked to the existing account. Existing test records are not changed.</p>
+                        </div>
+                      )}
+
                       {studentRows.length > 0 && (
                         <div id="mhn-individual-student-report">
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
                             <div>
-                              <h3 style={{ margin: "0 0 5px" }}>Student {selectedStudentId.slice(0, 8)}</h3>
+                              <h3 style={{ margin: "0 0 5px" }}>{studentProfiles[selectedStudentId] || `Student ${selectedStudentId.slice(0, 8)}`}</h3>
                               <p style={{ margin: 0, color: "#68748b", fontSize: 13 }}>Student reference: {selectedStudentId}</p>
                             </div>
                             <button style={styles.button} onClick={() => window.print()}>Print / Save as PDF</button>
