@@ -515,6 +515,8 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   const [language, setLanguage] = useState("English");
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [completedParts, setCompletedParts] = useState([]);
+  const [resumeKey, setResumeKey] = useState("");
   const [resources, setResources] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -572,12 +574,28 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     e.preventDefault();
     if (!isAdmin) return;
     if (!topic.trim()) { setError("Enter a topic or chapter first."); return; }
-    setLoading(true); setError(""); setNotice(""); setContent(""); setTitle("");
+
     const totalParts = resourceType === "Chapter Notes" ? 4 : 1;
-    const generatedParts = [];
-    let generatedTitle = topic.trim() + " — " + resourceType;
+    const requestKey = JSON.stringify([targetPortal, resourceType, board, className, subject, course, topic.trim(), language]);
+    const canResume = totalParts > 1 && resumeKey === requestKey && completedParts.length > 0;
+    const generatedParts = canResume ? [...completedParts] : [];
+    let generatedTitle = canResume && title.trim() ? title : topic.trim() + " — " + resourceType;
+
+    setLoading(true);
+    setError("");
+    setNotice("");
+    if (!canResume) {
+      setContent("");
+      setTitle("");
+      setCompletedParts([]);
+      setResumeKey(requestKey);
+    } else {
+      setNotice("Resuming from section " + (generatedParts.length + 1) + " of " + totalParts + ".");
+    }
+
+    const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
     try {
-      for (let part = 1; part <= totalParts; part++) {
+      for (let part = generatedParts.length + 1; part <= totalParts; part++) {
         setNotice(totalParts > 1 ? "Generating detailed chapter notes: part " + part + " of " + totalParts + "..." : "Generating resource...");
         const context = [
           "You are the MHN AI Content Engine, an expert educational content developer.",
@@ -600,10 +618,27 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           part === 1 ? "Return a concise descriptive title on the first line beginning exactly with TITLE:. Then provide this part in Markdown." : "Return only the next section in Markdown. Do not repeat the title or earlier parts.",
           "Part number: " + part + " of " + totalParts
         ].join("\n");
-        const { data, error: aiError } = await supabase.functions.invoke("mhn-ai-tutor", {
-          body: { question: context, board, className, subject, language }
-        });
-        if (aiError) throw new Error("Part " + part + " failed: " + (aiError.message || "AI generation failed."));
+
+        let data = null;
+        let aiError = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          const result = await supabase.functions.invoke("mhn-ai-tutor", {
+            body: { question: context, board, className, subject, language }
+          });
+          data = result.data;
+          aiError = result.error;
+          if (!aiError) break;
+          const status = aiError.context?.status || aiError.status || 0;
+          const message = String(aiError.message || "").toLowerCase();
+          const retryable = [408, 429, 500, 502, 503, 504].includes(status) ||
+            message.includes("fetch") || message.includes("network") ||
+            message.includes("temporarily") || message.includes("unavailable");
+          if (!retryable || attempt === 3) break;
+          setNotice("Temporary AI service issue on part " + part + ". Retrying (" + (attempt + 1) + "/3)...");
+          await wait(attempt * 2000);
+        }
+
+        if (aiError) throw new Error("Part " + part + " failed after automatic retries: " + (aiError.message || "AI generation failed."));
         const answer = data?.answer || data?.response || data?.message;
         if (!answer) throw new Error(data?.error || "The AI returned empty content for part " + part + ".");
         const textAnswer = String(answer).trim();
@@ -615,16 +650,26 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             generatedParts.push(lines.slice(1).join("\n").trim());
           } else generatedParts.push(textAnswer);
         } else generatedParts.push("## Part " + part + "\n\n" + textAnswer);
+
+        setTitle(generatedTitle);
+        setCompletedParts([...generatedParts]);
+        setResumeKey(requestKey);
+        setContent(generatedParts.filter(Boolean).join("\n\n"));
       }
+
       setTitle(generatedTitle);
       setContent(generatedParts.filter(Boolean).join("\n\n"));
+      setCompletedParts([]);
+      setResumeKey("");
       setNotice(totalParts > 1 ? "All 4 detailed sections generated. Review the complete chapter before saving." : "Draft generated. Review it carefully before saving.");
     } catch (err) {
       setError(err.message || "Unable to generate this resource.");
       if (generatedParts.length) {
-        setContent(generatedParts.join("\n\n"));
+        setContent(generatedParts.filter(Boolean).join("\n\n"));
         setTitle(generatedTitle);
-        setNotice("Some content was generated before an error. Review it, then retry if sections are missing.");
+        setCompletedParts([...generatedParts]);
+        setResumeKey(requestKey);
+        setNotice("Completed sections are saved in the editor. Select Generate AI Resource again to resume from the next missing section.");
       }
     } finally { setLoading(false); }
   }
