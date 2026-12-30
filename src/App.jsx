@@ -749,23 +749,23 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         if (isLinearEquationsChapter && part >= 2) {
           const normalized = textAnswer.toLowerCase();
           const missing = [];
-          const workedExamples = (textAnswer.match(/worked example|example\\s+\\d+/gi) || []).length;
+          const workedExamples = (textAnswer.match(/worked example|example\s+\d+/gi) || []).length;
           if (/revised problem|let'?s refine the problem|wait, this gives|let'?s adjust|recalculating:/i.test(textAnswer)) missing.push("clean textbook wording without AI drafting notes or changed questions");
           if (part === 2) {
             if (!/substitution method|method of substitution/i.test(normalized)) missing.push("substitution method");
             if (!/graphical method|graphical solution/i.test(normalized)) missing.push("graphical method");
-            if (!/determinant of order 2|2\\s*[×x]\\s*2 determinant|two by two determinant/i.test(normalized) || !/ad\\s*[-−]\\s*bc/i.test(normalized)) missing.push("2×2 determinant definition and ad − bc evaluation");
+            if (!/determinant of order 2|2\s*[×x]\s*2 determinant|two by two determinant/i.test(normalized) || !/ad\s*[-−]\s*bc/i.test(normalized)) missing.push("2×2 determinant definition and ad − bc evaluation");
             if (!/value table|table of values/i.test(normalized) || !/intersection/i.test(normalized)) missing.push("graph value tables and intersection interpretation");
             if (!/parallel lines/i.test(normalized) || !/coincident lines/i.test(normalized)) missing.push("parallel and coincident line cases");
-            if (!/substitution[\\s\\S]{0,1800}(worked example|example\\s+1)/i.test(textAnswer)) missing.push("a complete worked substitution example");
-            if (!/graphical[\\s\\S]{0,2200}(worked example|example\\s+\\d)/i.test(textAnswer)) missing.push("a complete worked graphical example");
+            if (!/substitution[\s\S]{0,1800}(worked example|example\s+1)/i.test(textAnswer)) missing.push("a complete worked substitution example");
+            if (!/graphical[\s\S]{0,2200}(worked example|example\s+\d)/i.test(textAnswer)) missing.push("a complete worked graphical example");
             if (workedExamples < 3) missing.push("at least three identified worked examples across the part");
           } else if (part === 3) {
             if (!/cramer'?s rule/i.test(normalized) || !/d_x|dx/i.test(normalized) || !/d_y|dy/i.test(normalized)) missing.push("Cramer's Rule with D, Dx and Dy");
-            if (!/d\\s*≠\\s*0|d\\s*!=\\s*0|d is non.?zero/i.test(normalized)) missing.push("the condition D ≠ 0");
-            if (!/d\\s*=\\s*0/i.test(normalized) || !/no solution|infinitely many solutions/i.test(normalized)) missing.push("the possible outcomes when D = 0");
-            if (!/reciprocal substitution|let\\s+1\\s*\\/\\s*x|1\\s*\\/\\s*x/i.test(normalized) || !/x\\s*≠\\s*0/i.test(normalized) || !/y\\s*≠\\s*0/i.test(normalized)) missing.push("reciprocal substitutions and domain restrictions");
-            const wordProblemCount = (normalized.match(/word problem\\s*(?:\\d|—|:)|worked example[^\\n]*word problem|application\\s*(?:\\d|—|:)/g) || []).length;
+            if (!/d\s*≠\s*0|d\s*!=\s*0|d is non.?zero/i.test(normalized)) missing.push("the condition D ≠ 0");
+            if (!/d\s*=\s*0/i.test(normalized) || !/no solution|infinitely many solutions/i.test(normalized)) missing.push("the possible outcomes when D = 0");
+            if (!/reciprocal substitution|let\s+1\s*\/\s*x|1\s*\/\s*x/i.test(normalized) || !/x\s*≠\s*0/i.test(normalized) || !/y\s*≠\s*0/i.test(normalized)) missing.push("reciprocal substitutions and domain restrictions");
+            const wordProblemCount = (normalized.match(/word problem\s*(?:\d|—|:)|worked example[^\n]*word problem|application\s*(?:\d|—|:)/g) || []).length;
             if (!/word problem|application/i.test(normalized) || wordProblemCount < 2) missing.push("at least two separately identified word problems");
             if (workedExamples < 3) missing.push("at least three worked examples");
           } else if (part === 4) {
@@ -774,7 +774,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             if (!/practice set|practice questions|chapter.end practice/i.test(normalized)) missing.push("graded practice set");
             if (!/answer key|answers|worked solutions/i.test(normalized)) missing.push("answer key and worked solutions");
             if (!/elimination/i.test(normalized) || !/substitution/i.test(normalized) || !/graphical/i.test(normalized) || !/determinant/i.test(normalized) || !/cramer/i.test(normalized) || !/reducible/i.test(normalized) || !/word problem/i.test(normalized)) missing.push("practice coverage of all major chapter topics");
-            if (!/solution|working|\\bsteps?\\b/i.test(normalized)) missing.push("worked solution steps");
+            if (!/solution|working|\bsteps?\b/i.test(normalized)) missing.push("worked solution steps");
           }
           if (missing.length) {
             throw new Error("Part " + part + " was rejected by the chapter quality gate: " + missing.join("; ") + ". It is not marked complete. Generate again; earlier completed parts are retained.");
