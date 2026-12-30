@@ -604,7 +604,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
       for (let part = generatedParts.length + 1; part <= totalParts; part++) {
         setNotice(totalParts > 1 ? "Generating detailed chapter notes: part " + part + " of " + totalParts + "..." : "Generating resource...");
         const previousPartsText = generatedParts.join("\n\n");
-        const roadmapMatch = previousPartsText.match(/Contents\\s+Roadmap[\\s\\S]*?(?=\\n\\s*Part\\s+1\\s*:)/i);
+        const roadmapMatch = previousPartsText.match(/Contents\s+Roadmap[\s\S]*?(?=\n\s*Part\s+1\s*:)/i);
         const approvedRoadmap = roadmapMatch ? roadmapMatch[0] : "";
         const context = [
           "You are the MHN AI Content Engine, an expert educational textbook author and syllabus-alignment editor.",
@@ -634,10 +634,10 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           part === 1
             ? "Return a clean chapter title on the first line beginning exactly with TITLE:. Then provide a clearly labelled Contents Roadmap for Parts 1–4, followed by Part 1's assigned lessons only. Make roadmap headings specific enough to audit later."
             : "Return only Part " + part + "'s assigned lessons in Markdown. Do not repeat the chapter title, roadmap, previous explanations, or any topic already covered.",
-          part > 1 ? "FIXED ROADMAP FROM PART 1:\\n" + approvedRoadmap : "Create the fixed four-part roadmap now.",
-          part > 1 ? "PREVIOUSLY GENERATED CHAPTER CONTENT — use this to avoid duplication and continue the next uncovered topic:\\n" + previousPartsText.slice(-14000) : "",
+          part > 1 ? "FIXED ROADMAP FROM PART 1:\n" + approvedRoadmap : "Create the fixed four-part roadmap now.",
+          part > 1 ? "PREVIOUSLY GENERATED CHAPTER CONTENT — use this to avoid duplication and continue the next uncovered topic:\n" + previousPartsText.slice(-14000) : "",
           "Part number: " + part + " of " + totalParts
-        ].filter(Boolean).join("\\n");
+        ].filter(Boolean).join("\n");
 
         let data = null;
         let aiError = null;
