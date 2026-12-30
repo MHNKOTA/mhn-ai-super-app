@@ -609,8 +609,9 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     } finally { setLoading(false); }
   }
 
-  async function saveDraft() {
+  async function saveResource(status = "draft") {
     if (!isAdmin || !title.trim() || !content.trim()) return;
+    if (status === "published" && !window.confirm("Approve and publish this resource to the " + targetPortal + " portal?")) return;
     setSaving(true); setError(""); setNotice("");
     const { error: saveError } = await supabase.from("mhn_ai_study_resources").insert({
       portal: targetPortal,
@@ -623,13 +624,20 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
       resource_type: resourceType,
       title: title.trim(),
       content: content.trim(),
-      status: "draft",
+      status,
       created_by: session.user.id
     });
     if (saveError) setError(saveError.message);
-    else { setNotice("Draft saved. It is not visible to portal users until you publish it."); setContent(""); setTitle(""); await loadResources(); }
+    else {
+      setNotice(status === "published" ? "Approved and published successfully." : "Draft saved. It is not visible to portal users until you publish it.");
+      setContent(""); setTitle(""); setQualityReport(""); setPreviewMode(false);
+      await loadResources();
+    }
     setSaving(false);
   }
+
+  async function saveDraft() { return saveResource("draft"); }
+  async function approveAndPublish() { return saveResource("published"); }
 
   async function publishResource(id, status) {
     if (!isAdmin) return;
@@ -730,7 +738,10 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             </div>
           )}
           <p style={{ color: "#68748b", fontSize: 12 }}>AI checks can miss errors. Admin should verify facts, calculations and syllabus alignment before publishing.</p>
-          <button style={styles.button} onClick={saveDraft} disabled={saving || !title.trim() || !content.trim()}>{saving ? "Saving..." : "Save as Draft"}</button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+            <button type="button" style={styles.button} onClick={saveDraft} disabled={saving || !title.trim() || !content.trim()}>{saving ? "Saving..." : "Save as Draft"}</button>
+            <button type="button" style={{ ...styles.button, background: "#16834a" }} onClick={approveAndPublish} disabled={saving || !title.trim() || !content.trim()}>{saving ? "Processing..." : "Approve & Publish"}</button>
+          </div>
         </div>
       )}
       <div style={{ ...styles.panel, marginTop: 16 }}>
