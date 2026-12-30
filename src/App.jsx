@@ -1043,33 +1043,93 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
       const sectionBodies = [1, 2, 3, 4].map((part, index) => {
         const start = sectionStarts[index];
         const next = sectionStarts[index + 1] ?? content.length;
-        return content.slice(start, next).replace(/^##\\s*Part\\s*\\d+\\s+of\\s+4\\s*$/im, "").trim();
+        return content.slice(start, next).replace(/^##\s*Part\s*\d+\s+of\s+4\s*$/im, "").trim();
       });
-      // The approved roadmap is intentionally stored in Part 1; exclude it
-      // from topic-scope checks so roadmap labels do not count as taught lessons.
-      sectionBodies[0] = sectionBodies[0].replace(/Contents Roadmap[\\s\\S]*?(?=\\*\\*Important coefficient condition:|$)/i, "").trim();
-      const headingText = body => body.split("\\n")
+      sectionBodies[0] = sectionBodies[0]
+        .replace(/Contents Roadmap[\s\S]*?(?=\*\*Important coefficient condition:|$)/i, "")
+        .trim();
+
+      const getHeadings = body => body
+        .replace(/([^\n])\s+(#{1,6}\s+)/g, "$1\n$2")
+        .split(/\r?\n/)
         .map(line => line.trim())
-        .filter(line => /^#{1,6}\\s/.test(line) || /^\\d+(?:\\.\\d+)*[.)]?\\s+[A-Z]/.test(line) || (line.length > 2 && line.length < 100 && /^[A-Z][A-Za-z0-9 ,:'’()&-]+$/.test(line)))
-        .map(line => line.replace(/^#{1,6}\\s*/, "").replace(/^\\d+(?:\\.\\d+)*[.)]?\\s*/, "").toLowerCase())
-        .join("\\n");
-      const partOneHeadings = headingText(sectionBodies[0]);
-      const partTwoHeadings = headingText(sectionBodies[1]);
-      const partThreeHeadings = headingText(sectionBodies[2]);
-      const partFourHeadings = headingText(sectionBodies[3]);
-      if (/\\b(substitution method|graphical method|determinants?|cramer'?s rule|reducible equations|word problems?)\\b/i.test(partOneHeadings) ||
-          /\\b(introduction to linear equations|standard form|simultaneous linear equations|elimination method|cramer'?s rule|reducible equations|word problems?)\\b/i.test(partTwoHeadings) ||
-          /\\b(introduction to linear equations|standard form|elimination method|graphical method|substitution method)\\b/i.test(partThreeHeadings) ||
-          /\\b(introduction to linear equations|standard form of a linear equation|method of elimination|elimination method|method of substitution|substitution method|graphical method|cramer'?s rule explained|determinants? explained)\\b/i.test(partFourHeadings)) {
-        setError("Publishing is blocked: one or more parts contain a lesson heading assigned to another part. Correct the scope and run AI Quality Check again.");
+        .filter(line => /^#{1,6}\s+/.test(line) || /^\d+(?:\.\d+)*[.)]?\s+[A-Z]/.test(line) || /^[A-Z][A-Za-z0-9 ,:'’()&-]{2,99}$/.test(line))
+        .map(line => line.replace(/^#{1,6}\s*/, "").replace(/^\d+(?:\.\d+)*[.)]?\s*/, "").toLowerCase());
+      const headings = sectionBodies.map(getHeadings);
+      const bodies = sectionBodies.map(body => body.toLowerCase());
+
+      const headingRules = [
+        /\b(substitution method|method of substitution|graphical method|graphical solution|determinants?|cramer'?s rule|reducible equations|word problems?)\b/i,
+        /\b(introduction to linear equations|meaning of linear equations|standard form of a linear equation|simultaneous linear equations|elimination method|equating coefficients|cramer'?s rule|reducible equations|reciprocal substitution|word problems?)\b/i,
+        /\b(introduction to linear equations|meaning of linear equations|standard form of a linear equation|elimination method|equating coefficients|graphical method|graphical solution|substitution method)\b/i,
+        /\b(introduction to linear equations|meaning of linear equations|standard form of a linear equation|method of elimination|elimination method|method of substitution|substitution method|graphical method|cramer'?s rule explained|determinants? explained)\b/i
+      ];
+      for (let index = 0; index < 4; index++) {
+        if (headings[index].some(heading => headingRules[index].test(heading))) {
+          setError("Publishing is blocked: Part " + (index + 1) + " contains a heading assigned to another part. Correct the chapter and run AI Quality Check again.");
+          return;
+        }
+      }
+
+      const requiredByPart = [
+        [
+          [/linear equation in two variables/, "definition"],
+          [/ax\s*\+\s*by\s*\+\s*c\s*=\s*0|ax\s*\+\s*by\s*=\s*c/, "standard form"],
+          [/not both zero|not simultaneously zero|a\^?2\s*\+\s*b\^?2\s*≠\s*0/, "coefficient condition"],
+          [/ordered pair|\(x\s*,\s*y\)/, "ordered-pair solutions"],
+          [/simultaneous linear equations|simultaneous equations/, "simultaneous equations"],
+          [/elimination by equating coefficients|equating coefficients/, "elimination method"]
+        ],
+        [
+          [/substitution method|method of substitution/, "substitution method"],
+          [/graphical method|graphical solution/, "graphical method"],
+          [/determinant of order 2|2\s*[×x]\s*2 determinant|two by two determinant/, "2×2 determinant definition"],
+          [/ad\s*[-−]\s*bc/, "determinant formula"],
+          [/value table|table of values/, "graphical value tables"],
+          [/intersection/, "graphical intersection"],
+          [/parallel lines/, "parallel lines"],
+          [/coincident lines/, "coincident lines"]
+        ],
+        [
+          [/cramer'?s rule/, "Cramer's Rule"],
+          [/\bd_x\b|\bdx\b/, "Dx determinant"],
+          [/\bd_y\b|\bdy\b/, "Dy determinant"],
+          [/d\s*≠\s*0|d\s*!=\s*0|d is non.?zero/, "D ≠ 0 condition"],
+          [/d\s*=\s*0/, "D = 0 cases"],
+          [/no solution/, "no-solution case"],
+          [/infinitely many solutions/, "infinitely-many-solutions case"],
+          [/reciprocal substitution|let\s+1\s*\/\s*x|1\s*\/\s*x/, "reciprocal substitution"],
+          [/x\s*≠\s*0/, "x domain restriction"],
+          [/y\s*≠\s*0/, "y domain restriction"],
+          [/word problem|application/, "word-problem applications"]
+        ],
+        [
+          [/consolidated revision|revision summary|revision notes/, "consolidated revision"],
+          [/common mistakes|mistakes to avoid/, "common mistakes"],
+          [/graded practice|chapter.end practice|practice set/, "graded practice"],
+          [/answer key|worked solutions|solutions to the practice/, "answer key"]
+        ]
+      ];
+      for (let index = 0; index < 4; index++) {
+        const missing = requiredByPart[index].filter(([pattern]) => !pattern.test(bodies[index])).map(([, label]) => label);
+        if (missing.length) {
+          setError("Publishing is blocked: Part " + (index + 1) + " is missing " + missing.join(", ") + ".");
+          return;
+        }
+      }
+
+      const practiceCount = (sectionBodies[3].match(/^\s*(?:Q(?:uestion)?\s*)?\d{1,2}[.)]\s+/gim) || []).length;
+      if (practiceCount < 12) {
+        setError("Publishing is blocked: Part 4 must contain at least 12 numbered practice questions.");
         return;
       }
-      if (!/revision|summary/i.test(sectionBodies[3]) ||
-          !/common mistakes|mistakes to avoid/i.test(sectionBodies[3]) ||
-          !/graded practice|practice set|chapter.end practice/i.test(sectionBodies[3]) ||
-          !/answer key|worked solutions|solutions to the practice/i.test(sectionBodies[3]) ||
-          (sectionBodies[3].match(/^\\s*(?:Q(?:uestion)?\\s*)?\\d{1,2}[.)]\\s+/gim) || []).length < 12) {
-        setError("Publishing is blocked: Part 4 must include revision, common mistakes, at least 12 graded practice questions and a worked answer key.");
+      const answerKeyIndex = bodies[3].search(/answer key|worked solutions|solutions to the practice/);
+      if (answerKeyIndex < 0 || !/\b(?:1|q1|question 1)[.)]?\b[\s\S]{0,1800}(?:answer|solution|=)/i.test(sectionBodies[3].slice(answerKeyIndex))) {
+        setError("Publishing is blocked: Part 4 needs a clearly separated answer key with worked answers.");
+        return;
+      }
+      if (sectionBodies.some(body => /wait, let us recheck|let'?s adjust the numbers|revised problem|recalculating:|as an ai language model/i.test(body))) {
+        setError("Publishing is blocked: remove AI drafting commentary and repair the affected worked example.");
         return;
       }
       if (!qualityReport.trim() || !qualityApproved) {
