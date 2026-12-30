@@ -628,9 +628,9 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
       ? [
           "FIXED MAHARASHTRA CLASS 10 MATHEMATICS CHAPTER PLAN — FOLLOW THE ROADMAP EXACTLY:",
           "Part 1 teaches ONLY roadmap topics 1–3: define linear equations in two variables; explain ax+by+c=0 and ax+by=c with a,b not both zero; ordered-pair solutions; explain simultaneous equations and common solutions; teach elimination by equating coefficients step by step with at least THREE fully worked examples of varied difficulty, including verification in BOTH original equations. Do not teach substitution, graphing, determinants, Cramer's Rule, reducible equations or word-problem applications in this part.",
-          "Part 2 teaches ONLY roadmap topics 4–6: teach substitution method step by step with at least TWO worked examples and checks; teach graphical method including value tables for BOTH equations, plotting points, intersection and interpretation of intersecting/parallel/coincident lines with at least one fully worked example; introduce 2x2 determinants, explain notation and evaluate several determinants using ad-bc. Do not teach Cramer's Rule or reducible equations here.",
-          "Part 3 teaches ONLY roadmap topics 7–9: teach Cramer's Rule with D, Dx, Dy, determinant calculations, x=Dx/D and y=Dy/D when D is non-zero, and explain both D=0 cases; teach reducible equations with reciprocal substitutions such as m=1/x and n=1/y, domain restrictions x≠0 and y≠0, reversal of substitution and checking in original equations; teach at least THREE varied word problems with clear variable definitions, equation formation, complete solutions and verification. Do not merely list these topics.",
-          "Part 4 teaches ONLY roadmap topics 10–12: accurate consolidated revision of all previously taught topics; common mistakes with corrections; graded practice covering EVERY major topic from Parts 1–3, including elimination, substitution, graphing, determinant evaluation, Cramer's Rule, reducible equations and word problems. Include an answer key and worked solutions. Do not introduce a new method or silently change a question after solving it.",
+          "Part 2 teaches ONLY roadmap topics 4–6: substitution method with at least TWO complete worked examples; graphical method with value tables for both equations, plotted coordinate pairs, a worked intersection example, and explanations of intersecting, parallel and coincident lines; then 2x2 determinant notation and at least THREE numerical evaluations using ad-bc. Use separate headings for all three topics. Do not teach Cramer's Rule, reciprocal substitutions or word-problem applications.",
+          "Part 3 teaches ONLY roadmap topics 7–9: Cramer's Rule with fully calculated D, Dx and Dy and a complete numerical example; explain D=0 outcomes (no solution or infinitely many solutions); reciprocal substitutions with x≠0 and y≠0, reverse substitution and original-equation checks; then at least THREE distinct word problems, each with its own question, variable definitions, two equations, complete solution and verification. Do not repeat elimination or substitution lessons.",
+          "Part 4 teaches ONLY roadmap topics 10–12: concise but complete revision of methods already taught; common mistakes paired with corrected working; then a graded exercise covering every major topic from Parts 1–3. Provide a separate answer key and worked solutions for every exercise question. Do not introduce a new method, invent contradictory conditions, alter a question mid-solution or include AI drafting commentary.",
           "MATHEMATICAL ACCURACY: For ax+by+c=0, a,b,c are real constants and a and b are NOT BOTH zero. Either a or b may individually be zero. For Cramer's Rule, division by D is allowed only when D≠0. For reducible equations, state all excluded values before taking reciprocals.",
           "WORD-PROBLEM INTEGRITY: Never alter the question's numbers or equations after beginning a solution. If a chosen question produces fractions, retain and solve the exact fractions. Recheck every final answer in the original equations.",
           "DEPTH: Each assigned roadmap topic must be actually taught in its own part, not merely named. Provide clear explanations and sufficient worked examples. Do not pad with repeated definitions, generic headings such as SI Unit, or duplicated examples."
@@ -749,26 +749,35 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         if (isLinearEquationsChapter && part >= 2) {
           const normalized = textAnswer.toLowerCase();
           const missing = [];
-          const workedExamples = (textAnswer.match(/worked example|example\s+\d+/gi) || []).length;
+          const workedExamples = (textAnswer.match(/worked example|example\\s+\\d+/gi) || []).length;
+          if (/revised problem|let'?s refine the problem|wait, this gives|let'?s adjust|recalculating:/i.test(textAnswer)) missing.push("clean textbook wording without AI drafting notes or changed questions");
           if (part === 2) {
             if (!/substitution method|method of substitution/i.test(normalized)) missing.push("substitution method");
-            if (!/graphical method|graphical solution|plot(?:ting)? points/i.test(normalized)) missing.push("graphical method");
-            if (!/determinant|ad\s*[-−]\s*bc/i.test(normalized)) missing.push("2×2 determinant evaluation");
-            if (!/value table|table of values|plot(?:ting)? points/i.test(normalized)) missing.push("graph value tables and plotting");
-            if (workedExamples < 2) missing.push("at least two worked examples");
+            if (!/graphical method|graphical solution/i.test(normalized)) missing.push("graphical method");
+            if (!/determinant of order 2|2\\s*[×x]\\s*2 determinant|two by two determinant/i.test(normalized) || !/ad\\s*[-−]\\s*bc/i.test(normalized)) missing.push("2×2 determinant definition and ad − bc evaluation");
+            if (!/value table|table of values/i.test(normalized) || !/intersection/i.test(normalized)) missing.push("graph value tables and intersection interpretation");
+            if (!/parallel lines/i.test(normalized) || !/coincident lines/i.test(normalized)) missing.push("parallel and coincident line cases");
+            if (!/substitution[\\s\\S]{0,1800}(worked example|example\\s+1)/i.test(textAnswer)) missing.push("a complete worked substitution example");
+            if (!/graphical[\\s\\S]{0,2200}(worked example|example\\s+\\d)/i.test(textAnswer)) missing.push("a complete worked graphical example");
+            if (workedExamples < 3) missing.push("at least three identified worked examples across the part");
           } else if (part === 3) {
-            if (!/cramer|d\s*=|determinant/i.test(normalized)) missing.push("Cramer's Rule and determinant calculations");
-            if (!/reducible|reciprocal substitution|1\s*\/\s*x/i.test(normalized)) missing.push("equations reducible to linear form");
-            if (!/word problem|application/i.test(normalized)) missing.push("fully solved word problems");
+            if (!/cramer'?s rule/i.test(normalized) || !/d_x|dx/i.test(normalized) || !/d_y|dy/i.test(normalized)) missing.push("Cramer's Rule with D, Dx and Dy");
+            if (!/d\\s*≠\\s*0|d\\s*!=\\s*0|d is non.?zero/i.test(normalized)) missing.push("the condition D ≠ 0");
+            if (!/d\\s*=\\s*0/i.test(normalized) || !/no solution|infinitely many solutions/i.test(normalized)) missing.push("the possible outcomes when D = 0");
+            if (!/reciprocal substitution|let\\s+1\\s*\\/\\s*x|1\\s*\\/\\s*x/i.test(normalized) || !/x\\s*≠\\s*0/i.test(normalized) || !/y\\s*≠\\s*0/i.test(normalized)) missing.push("reciprocal substitutions and domain restrictions");
+            const wordProblemCount = (normalized.match(/word problem\\s*(?:\\d|—|:)|worked example[^\\n]*word problem|application\\s*(?:\\d|—|:)/g) || []).length;
+            if (!/word problem|application/i.test(normalized) || wordProblemCount < 2) missing.push("at least two separately identified word problems");
             if (workedExamples < 3) missing.push("at least three worked examples");
           } else if (part === 4) {
             if (!/revision|summary/i.test(normalized)) missing.push("consolidated revision");
             if (!/common mistakes|mistakes to avoid/i.test(normalized)) missing.push("common mistakes and corrections");
             if (!/practice set|practice questions|chapter.end practice/i.test(normalized)) missing.push("graded practice set");
             if (!/answer key|answers|worked solutions/i.test(normalized)) missing.push("answer key and worked solutions");
+            if (!/elimination/i.test(normalized) || !/substitution/i.test(normalized) || !/graphical/i.test(normalized) || !/determinant/i.test(normalized) || !/cramer/i.test(normalized) || !/reducible/i.test(normalized) || !/word problem/i.test(normalized)) missing.push("practice coverage of all major chapter topics");
+            if (!/solution|working|\\bsteps?\\b/i.test(normalized)) missing.push("worked solution steps");
           }
           if (missing.length) {
-            throw new Error("Part " + part + " was rejected because the AI response did not teach all required topics: " + missing.join(", ") + ". This section has not been marked complete. Generate again after the AI service is corrected.");
+            throw new Error("Part " + part + " was rejected by the chapter quality gate: " + missing.join("; ") + ". It is not marked complete. Generate again; earlier completed parts are retained.");
           }
         }
         if (isLinearEquationsChapter && part === 1) {
