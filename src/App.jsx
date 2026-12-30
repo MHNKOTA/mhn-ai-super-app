@@ -1349,6 +1349,7 @@ Important:
 
       setStudentReportLoading(true);
       setStudentReportError("");
+      setStudentReportRows([]);
 
       try {
         const { data, error } = await supabase
