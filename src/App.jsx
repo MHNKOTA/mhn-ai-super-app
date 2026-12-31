@@ -2203,7 +2203,7 @@ function ChemistryLab({ styles }) {
       const rightCount=parsed.slice(left.length).reduce((sum,item,i)=>sum+Number(item[element]||0)*Number(coeffs[left.length+i]),0);
       return {element,left:leftCount,right:rightCount};
     });
-    const formatSide=(items,offset)=>items.map((formula,i)=>(coeffs[offset+i]===1n?"":String(coeffs[offset+i])+" ")+formula).join(" + ");
+    const formatSide=(items,offset)=>items.map((formula,i)=>(coeffs[offset+i]===1?"":String(coeffs[offset+i])+" ")+formula).join(" + ");
     return {
       left,right,coeffs:coeffs.map(Number),countRows,
       balanced:formatSide(left,0)+" → "+formatSide(right,left.length),
