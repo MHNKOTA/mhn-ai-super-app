@@ -2921,6 +2921,86 @@ function ElectrochemistryCellLab({ styles }) {
   );
 }
 
+
+function ChemicalKineticsLab({ styles }) {
+  const [concentration,setConcentration]=useState(1.0);
+  const [temperature,setTemperature]=useState(25);
+  const [catalyst,setCatalyst]=useState(false);
+  const [surface,setSurface]=useState(1);
+  const [stage,setStage]=useState(0);
+  const tempFactor=Math.exp((temperature-25)/35);
+  const k=0.08*tempFactor*(catalyst?2.2:1)*surface;
+  const initialRate=k*concentration;
+  const points=Array.from({length:41},(_,i)=>({t:i*0.25,c:concentration*Math.exp(-k*i*0.25)}));
+  const maxC=Math.max(1,concentration);
+  const path=points.map((p,i)=>(i===0?"M":"L")+(42+p.t/10*350).toFixed(1)+" "+(190-p.c/maxC*145).toFixed(1)).join(" ");
+  const stages=[
+    {title:"Reaction rate",detail:"Reaction rate describes how quickly reactant concentration decreases or product concentration increases over time."},
+    {title:"Concentration",detail:"For this simplified first-order model, increasing the starting concentration increases the initial rate in direct proportion."},
+    {title:"Temperature",detail:"Higher temperature generally increases the rate constant because a larger fraction of particles can overcome the activation-energy barrier."},
+    {title:"Catalysts and surface area",detail:"A catalyst provides an alternative pathway with lower activation energy. Greater exposed surface area can increase the rate of a suitable heterogeneous reaction."}
+  ];
+  const inputStyle={...styles.input,width:"100%",boxSizing:"border-box"};
+  return (
+    <div>
+      <h2 style={{marginTop:0}}>Chemical Kinetics & Reaction Rate Simulator</h2>
+      <p style={{color:"#68748b",lineHeight:1.6}}>Explore how concentration, temperature, catalysts and exposed surface area affect a simplified reaction-rate model. Adjust the controls and observe the concentration–time graph and calculated initial rate.</p>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
+        <label style={{display:"grid",gap:7,fontWeight:650}}>Initial concentration: {concentration.toFixed(1)} mol/L
+          <input aria-label="Initial concentration" type="range" min="0.2" max="2" step="0.1" value={concentration} onChange={e=>setConcentration(Number(e.target.value))}/>
+        </label>
+        <label style={{display:"grid",gap:7,fontWeight:650}}>Temperature: {temperature} °C
+          <input aria-label="Temperature" type="range" min="5" max="70" step="1" value={temperature} onChange={e=>setTemperature(Number(e.target.value))}/>
+        </label>
+        <label style={{display:"grid",gap:7,fontWeight:650}}>Relative surface area: {surface.toFixed(1)}×
+          <input aria-label="Relative surface area" type="range" min="0.5" max="2" step="0.1" value={surface} onChange={e=>setSurface(Number(e.target.value))}/>
+        </label>
+      </div>
+      <label style={{display:"flex",alignItems:"center",gap:9,padding:12,border:"1px solid #e1e8f5",borderRadius:10,marginTop:12}}>
+        <input type="checkbox" checked={catalyst} onChange={e=>setCatalyst(e.target.checked)}/>
+        <span><strong>Include catalyst</strong><span style={{display:"block",fontSize:12,color:"#68748b"}}>Compare a faster conceptual pathway.</span></span>
+      </label>
+      <div style={{background:"#101b36",borderRadius:14,padding:12,marginTop:14}}>
+        <div style={{color:"#dce8ff",fontWeight:700,fontSize:13,marginBottom:4}}>Reactant concentration vs time</div>
+        <svg viewBox="0 0 440 235" role="img" aria-label="Concentration decreases over time; curve updates with simulator controls" style={{width:"100%",display:"block"}}>
+          {[45,90,135,190].map(y=><line key={y} x1="42" y1={y} x2="405" y2={y} stroke="#344766" strokeDasharray="4 5"/>)}
+          <path d="M42 25 V190 H408" fill="none" stroke="#dce8ff" strokeWidth="2"/>
+          <path d={path} fill="none" stroke="#72d5ff" strokeWidth="4" strokeLinecap="round"/>
+          <text x="14" y="112" fill="#dce8ff" fontSize="10" transform="rotate(-90 14 112)" textAnchor="middle">Concentration (mol/L)</text>
+          <text x="225" y="222" fill="#dce8ff" fontSize="11" textAnchor="middle">Time (model units)</text>
+          <text x="44" y="17" fill="#9fc0ff" fontSize="10">Starting concentration: {concentration.toFixed(1)}</text>
+          <text x="405" y="17" fill="#8de6c6" fontSize="10" textAnchor="end">Updated curve</text>
+        </svg>
+        <div style={{color:"#bdcbe0",fontSize:11,textAlign:"center"}}>Illustrative first-order decay curve · not experimental data</div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:9,marginTop:12}}>
+        <div style={{padding:12,background:"#f3f6ff",borderRadius:10}}><div style={{fontSize:11,color:"#68748b"}}>Model rate constant (k)</div><strong>{k.toFixed(3)} time⁻¹</strong></div>
+        <div style={{padding:12,background:"#eaf8f3",borderRadius:10}}><div style={{fontSize:11,color:"#34765f"}}>Initial rate (k × [A]₀)</div><strong>{initialRate.toFixed(3)} mol/L·time</strong></div>
+        <div style={{padding:12,background:"#fff4e8",borderRadius:10}}><div style={{fontSize:11,color:"#8b6337"}}>Relative rate factor</div><strong>{(k/0.08).toFixed(2)}×</strong></div>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Rate calculation</h3>
+        <p style={{fontFamily:"monospace",overflowWrap:"anywhere"}}>k = 0.08 × temperature factor × catalyst factor × surface factor</p>
+        <p style={{fontFamily:"monospace",overflowWrap:"anywhere"}}>Initial rate = k × [A]₀</p>
+        <p style={{fontFamily:"monospace",overflowWrap:"anywhere"}}>= {k.toFixed(3)} × {concentration.toFixed(1)}</p>
+        <p style={{fontWeight:750,color:"#2456c5",fontSize:18,marginBottom:0}}>= {initialRate.toFixed(3)} mol/L·time</p>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Step-by-step learning guide</h3>
+        <div style={{fontSize:12,color:"#68748b"}}>Step {stage+1} of {stages.length}</div>
+        <div role="progressbar" aria-label="Reaction rate learning progress" aria-valuemin={1} aria-valuemax={stages.length} aria-valuenow={stage+1} style={{height:7,background:"#e7edf7",borderRadius:999,overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:(((stage+1)/stages.length)*100)+"%",background:"#315efb",transition:"width 250ms ease"}}/></div>
+        <h4 style={{marginBottom:5}}>{stages[stage].title}</h4>
+        <p style={{lineHeight:1.65,color:"#42516a"}}>{stages[stage].detail}</p>
+        <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+          <button type="button" disabled={stage===0} onClick={()=>setStage(v=>Math.max(0,v-1))} style={{...styles.button,padding:"8px 12px"}}>Previous</button>
+          <button type="button" onClick={()=>setStage(v=>v===stages.length-1?0:v+1)} style={{...styles.button,padding:"8px 12px"}}>{stage===stages.length-1?"Replay guide":"Next step"}</button>
+        </div>
+      </div>
+      <p style={{fontSize:11,color:"#68748b",lineHeight:1.5,marginBottom:0,marginTop:12}}>Educational model only. The rate equation and factors are illustrative, not a universal rate law for all reactions. No laboratory procedure or chemical handling is involved.</p>
+    </div>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -3110,7 +3190,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -3395,6 +3475,7 @@ function ChemistryLab({ styles }) {
       {tab === "Inorganic Chemistry" && <div style={card}><CoordinationChemistryLab styles={styles} /></div>}
 
       {tab === "Energy Profiles" && <div style={card}><ReactionEnergyProfileLab styles={styles} /></div>}
+      {tab === "Chemical Kinetics" && <div style={card}><ChemicalKineticsLab styles={styles} /></div>}
 
       {tab === "Electrochemistry" && <div style={card}><ElectrochemistryCellLab styles={styles} /></div>}
 
