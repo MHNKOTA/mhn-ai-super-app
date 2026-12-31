@@ -3261,6 +3261,86 @@ function ChemicalSolutionsLab({ styles }) {
   );
 }
 
+
+function ChemicalIsomerismLab({ styles }) {
+  const groups = [
+    {name:"Chain isomerism",description:"The atoms are connected in different carbon-chain arrangements, while the molecular formula stays the same.",items:[
+      {name:"Pentane",formula:"C₅H₁₂",structure:"CH₃–CH₂–CH₂–CH₂–CH₃",type:"Straight chain",detail:"Five carbon atoms form one continuous chain."},
+      {name:"2-Methylbutane",formula:"C₅H₁₂",structure:"CH₃–CH(CH₃)–CH₂–CH₃",type:"Branched chain",detail:"A four-carbon main chain has one methyl branch."},
+      {name:"2,2-Dimethylpropane",formula:"C₅H₁₂",structure:"C(CH₃)₄",type:"Highly branched",detail:"A central carbon is connected to four methyl groups."}
+    ]},
+    {name:"Position isomerism",description:"The same functional group is attached at different positions on the same carbon skeleton.",items:[
+      {name:"Propan-1-ol",formula:"C₃H₈O",structure:"CH₃–CH₂–CH₂–OH",type:"Hydroxyl at carbon 1",detail:"The –OH group is on an end carbon."},
+      {name:"Propan-2-ol",formula:"C₃H₈O",structure:"CH₃–CH(OH)–CH₃",type:"Hydroxyl at carbon 2",detail:"The –OH group is on the middle carbon."}
+    ]},
+    {name:"Functional isomerism",description:"Compounds have the same molecular formula but belong to different functional-group families.",items:[
+      {name:"Ethanol",formula:"C₂H₆O",structure:"CH₃–CH₂–OH",type:"Alcohol",detail:"Contains a hydroxyl (–OH) functional group."},
+      {name:"Methoxymethane",formula:"C₂H₆O",structure:"CH₃–O–CH₃",type:"Ether",detail:"Contains an oxygen atom between two carbon groups."}
+    ]}
+  ];
+  const [groupIndex,setGroupIndex]=useState(0);
+  const [itemIndex,setItemIndex]=useState(0);
+  const [stage,setStage]=useState(0);
+  const group=groups[groupIndex];
+  const item=group.items[itemIndex];
+  const chooseGroup=i=>{setGroupIndex(i);setItemIndex(0);};
+  const steps=[
+    {title:"Same molecular formula",detail:"Structural isomers have the same molecular formula but differ in how their atoms are connected."},
+    {title:"Compare the carbon skeleton",detail:"In chain isomerism, the carbon framework changes from a straight arrangement to one or more branched arrangements."},
+    {title:"Find the functional group position",detail:"In position isomerism, the carbon skeleton and functional group are the same, but the group is attached at a different position."},
+    {title:"Identify the functional family",detail:"In functional isomerism, the same molecular formula represents different functional groups, such as an alcohol and an ether."}
+  ];
+  return (
+    <div>
+      <h2 style={{marginTop:0}}>Chemical Structure & Isomerism Explorer</h2>
+      <p style={{color:"#68748b",lineHeight:1.6}}>Explore how compounds can share a molecular formula but have different atom connections, structures and functional groups.</p>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+        {groups.map((g,i)=><button key={g.name} type="button" onClick={()=>chooseGroup(i)} style={{...styles.button,padding:"8px 12px",background:groupIndex===i?"#315efb":"#edf2fa",color:groupIndex===i?"#fff":"#26364f"}}>{g.name}</button>)}
+      </div>
+      <p style={{color:"#42516a",lineHeight:1.6,marginTop:12}}>{group.description}</p>
+      <label style={{display:"grid",gap:6,fontWeight:650,maxWidth:420}}>Choose a structural isomer
+        <select value={itemIndex} onChange={e=>setItemIndex(Number(e.target.value))} style={{padding:10,border:"1px solid #d5deed",borderRadius:9,background:"white"}}>
+          {group.items.map((it,i)=><option key={it.name} value={i}>{it.name}</option>)}
+        </select>
+      </label>
+      <div style={{marginTop:14,padding:16,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",alignItems:"center"}}>
+          <h3 style={{margin:0}}>{item.name}</h3>
+          <span style={{padding:"5px 9px",borderRadius:8,background:"#eff4ff",fontSize:12,fontWeight:700}}>{item.formula}</span>
+        </div>
+        <div style={{marginTop:18,padding:18,borderRadius:12,background:"#101b36",textAlign:"center"}}>
+          <div style={{fontSize:11,color:"#bdcbe0",marginBottom:10}}>Simplified structural formula</div>
+          <div style={{fontSize:20,fontWeight:750,color:"#fff",letterSpacing:1.1,overflowWrap:"anywhere"}}>{item.structure}</div>
+          <div style={{fontSize:12,color:"#a9bddb",marginTop:12}}>{item.type}</div>
+        </div>
+        <p style={{lineHeight:1.65,color:"#42516a",marginBottom:0}}>{item.detail}</p>
+      </div>
+      <div style={{marginTop:14}}>
+        <h3>Compare the isomers</h3>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(175px,1fr))",gap:10}}>
+          {group.items.map((it,i)=><button key={it.name} type="button" onClick={()=>setItemIndex(i)} style={{textAlign:"left",padding:12,borderRadius:10,border:itemIndex===i?"2px solid #315efb":"1px solid #dce4f0",background:itemIndex===i?"#f1f5ff":"#fff",cursor:"pointer",color:"#24334c"}}>
+            <div style={{fontWeight:750}}>{it.name}</div>
+            <div style={{fontSize:12,color:"#68748b",marginTop:4}}>{it.formula}</div>
+            <div style={{fontSize:12,marginTop:8}}>{it.type}</div>
+          </button>)}
+        </div>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Step-by-step learning guide</h3>
+        <div style={{fontSize:12,color:"#68748b"}}>Step {stage+1} of {steps.length}</div>
+        <div role="progressbar" aria-label="Isomerism learning progress" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={stage+1} style={{height:7,background:"#e7edf7",borderRadius:999,overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:(((stage+1)/steps.length)*100)+"%",background:"#315efb",transition:"width 250ms ease"}}/></div>
+        <h4 style={{marginBottom:5}}>{steps[stage].title}</h4>
+        <p style={{lineHeight:1.65,color:"#42516a"}}>{steps[stage].detail}</p>
+        <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+          <button type="button" disabled={stage===0} onClick={()=>setStage(v=>Math.max(0,v-1))} style={{...styles.button,padding:"8px 12px"}}>Previous</button>
+          <button type="button" onClick={()=>setStage(v=>v===steps.length-1?0:v+1)} style={{...styles.button,padding:"8px 12px"}}>{stage===steps.length-1?"Replay guide":"Next step"}</button>
+        </div>
+      </div>
+      <p style={{fontSize:11,color:"#68748b",lineHeight:1.5,marginBottom:0,marginTop:12}}>Educational structural models. Displayed condensed formulas are simplified 2D representations and do not show exact bond angles or three-dimensional geometry.</p>
+    </div>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -3450,7 +3530,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics", "Chemical Equilibrium", "Thermochemistry", "Chemical Solutions"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics", "Chemical Equilibrium", "Thermochemistry", "Chemical Solutions", "Isomerism Explorer"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -3739,6 +3819,7 @@ function ChemistryLab({ styles }) {
       {tab === "Chemical Equilibrium" && <div style={card}><ChemicalEquilibriumLab styles={styles} /></div>}
       {tab === "Thermochemistry" && <div style={card}><ThermochemistryLab styles={styles} /></div>}
       {tab === "Chemical Solutions" && <div style={card}><ChemicalSolutionsLab styles={styles} /></div>}
+      {tab === "Isomerism Explorer" && <div style={card}><ChemicalIsomerismLab styles={styles} /></div>}
 
       {tab === "Electrochemistry" && <div style={card}><ElectrochemistryCellLab styles={styles} /></div>}
 
