@@ -2278,20 +2278,47 @@ function ChemistryLab({ styles }) {
 
       {tab === "pH Simulator" && (
         <div style={card}>
-          <h2 style={{ marginTop: 0 }}>pH Scale Simulator</h2>
-          <p style={muted}>Move the slider to explore the pH scale. This is a digital model; it does not test or mix real substances.</p>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#52627a" }}><span>Acidic</span><span>Neutral</span><span>Basic / alkaline</span></div>
-          <input aria-label="Simulated pH value" type="range" min="0" max="14" step="1" value={ph} onChange={event => setPh(Number(event.target.value))} style={{ width: "100%", margin: "20px 0" }} />
-          <div style={{ textAlign: "center", padding: 22, borderRadius: 14, background: ph < 7 ? "#fff1e8" : ph === 7 ? "#eaf2ff" : "#eef9ef", border: "1px solid #d9e2f0" }}>
-            <div style={{ fontSize: 13, color: "#52627a" }}>Simulated pH</div>
-            <div style={{ fontSize: 44, fontWeight: 800, color: "#173b87" }}>{ph}</div>
-            <strong>{ph < 7 ? "Acidic" : ph === 7 ? "Neutral" : "Basic (alkaline)"}</strong>
-            <p style={{ ...muted, marginBottom: 0 }}>{ph < 7 ? "A pH below 7 is acidic. Lower values indicate greater acidity." : ph === 7 ? "A pH of 7 is neutral in the usual school-level model." : "A pH above 7 is basic. Higher values indicate greater alkalinity."}</p>
+          <h2 style={{ marginTop: 0 }}>Interactive pH & Indicator Lab</h2>
+          <p style={muted}>Adjust the pH and observe how a universal-indicator colour scale responds. This is a digital learning simulation, not a test of real liquids.</p>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(210px,.7fr)", gap: 14, alignItems: "center" }}>
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#52627a" }}><span>Acidic</span><span>Neutral</span><span>Alkaline</span></div>
+              <input aria-label="Simulated pH value" type="range" min="0" max="14" step="0.1" value={ph} onChange={event => setPh(Number(event.target.value))} style={{ width: "100%", margin: "18px 0 8px", accentColor: "#315efb", cursor: "pointer" }} />
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#68748b" }}><span>0</span><span>7</span><span>14</span></div>
+              <div style={{ marginTop: 15, display: "flex", flexWrap: "wrap", gap: 7 }}>
+                {[["Lemon juice",2],["Vinegar",2.5],["Pure water",7],["Baking soda solution",8.3],["Soap solution",10]].map(([name,value])=>(
+                  <button key={name} type="button" onClick={()=>setPh(value)} style={{ ...smallButton, background: Math.abs(ph-value)<0.05 ? "#315efb" : "#edf1fa", color: Math.abs(ph-value)<0.05 ? "#fff" : "#24324b" }}>{name}</button>
+                ))}
+              </div>
+              <p style={{ ...muted, fontSize: 11, marginBottom: 0 }}>Example values are approximate teaching references; actual pH varies with concentration and formulation.</p>
+            </div>
+            <div style={{ textAlign: "center", padding: 18, borderRadius: 14, background: "#f8faff", border: "1px solid #d9e2f0" }}>
+              <div style={{ fontSize: 12, color: "#52627a" }}>Current simulated pH</div>
+              <div style={{ fontSize: 48, lineHeight: 1.15, fontWeight: 800, color: "#173b87", fontVariantNumeric: "tabular-nums" }}>{ph.toFixed(1)}</div>
+              <strong style={{ color: ph < 7 ? "#b42318" : ph > 7 ? "#175cd3" : "#16803c" }}>{ph < 7 ? "Acidic" : ph > 7 ? "Alkaline (basic)" : "Neutral"}</strong>
+              <div style={{ margin: "13px auto 0", width: "100%", maxWidth: 170, height: 76, borderRadius: 12, background: ph < 3 ? "#e5484d" : ph < 5 ? "#f28c28" : ph < 6.5 ? "#f5d547" : ph < 7.5 ? "#39a96b" : ph < 9 ? "#278bd2" : ph < 11 ? "#3454c5" : "#7541b8", border: "3px solid white", boxShadow: "0 2px 10px #00000018", transition: "background 450ms ease" }} aria-label={`Simulated indicator colour for pH ${ph.toFixed(1)}`} />
+              <div style={{ fontSize: 11, color: "#52627a", marginTop: 7 }}>Universal indicator (illustrative colour)</div>
+            </div>
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, color: "#68748b", fontSize: 12 }}><span>0 · Strongly acidic</span><span>14 · Strongly basic</span></div>
+          <div style={{ marginTop: 18 }}>
+            <h3 style={{ margin: "0 0 9px", fontSize: 15 }}>Universal indicator colour scale</h3>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(7,minmax(0,1fr))", gap: 3 }}>
+              {["#e5484d","#f28c28","#f5d547","#39a96b","#278bd2","#3454c5","#7541b8"].map((color,index)=>(
+                <div key={color} style={{ minWidth: 0, textAlign: "center" }}>
+                  <div style={{ height: 20, background: color, borderRadius: 5, outline: ph >= index*2 && ph <= index*2+2 ? "2px solid #172b4d" : "none", outlineOffset: 1 }} />
+                  <span style={{ fontSize: 10, color: "#68748b" }}>{index*2}{index===6?"+":""}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "#f7f9fd", border: "1px solid #e1e8f5" }}>
+            <strong>What does this pH value mean?</strong>
+            <p style={{ ...muted, margin: "6px 0" }}>{ph < 7 ? `A pH of ${ph.toFixed(1)} is acidic. The lower the pH, the greater the acidity in the usual aqueous pH model.` : ph > 7 ? `A pH of ${ph.toFixed(1)} is alkaline (basic). The higher the pH, the greater the alkalinity in the usual aqueous pH model.` : "A pH of 7 is neutral in the usual school-level model at about 25°C."}</p>
+            <p style={{ ...muted, margin: 0, fontSize: 12 }}>Each change of one pH unit represents a tenfold change in hydrogen-ion activity. The pH scale is logarithmic, not linear.</p>
+          </div>
+          <p style={{ ...muted, fontSize: 11, marginBottom: 0, marginTop: 12 }}>Safety note: this lab uses only a computer-generated model. Do not taste, handle or mix household or laboratory chemicals as part of this activity.</p>
         </div>
       )}
-
       {tab === "Equation Balancer" && (
         <div style={card}>
           <h2 style={{ marginTop: 0 }}>Chemical Equation Balancer</h2>
