@@ -535,7 +535,49 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
         .mhn-question-input .mhn-question-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
         .mhn-math-dialog-backdrop { position: fixed; inset: 0; z-index: 10000; background: rgba(12,22,42,.62); display: flex; align-items: center; justify-content: center; padding: 14px; box-sizing: border-box; }
         .mhn-math-dialog-panel { width: min(760px, 100%); max-height: min(88dvh, 760px); overflow-y: auto; overscroll-behavior: contain; background: white; border-radius: 16px; padding: 18px; box-shadow: 0 20px 70px rgba(0,0,0,.28); box-sizing: border-box; }
-        .mhn-math-dialog-field { display: block; width: 100%; min-height: 104px; padding: 14px; border: 1px solid #b9c8e2; border-radius: 10px; font-size: 1.45rem; background: #fbfcff; box-sizing: border-box; }
+        .mhn-math-dialog-field {
+          display: block !important;
+          width: 100% !important;
+          height: 132px !important;
+          min-height: 132px !important;
+          max-width: 100%;
+          margin: 10px 0 12px;
+          padding: 16px;
+          border: 2px solid #9aafd0 !important;
+          border-radius: 12px;
+          color: #172b55 !important;
+          background: #fbfcff !important;
+          font-size: 1.5rem;
+          line-height: 1.5;
+          box-sizing: border-box;
+          overflow: auto;
+          --primary: #2858bd;
+          --caret-color: #2858bd;
+        }
+        .mhn-math-dialog-field:focus {
+          outline: 3px solid rgba(40,88,189,.16);
+          border-color: #2858bd !important;
+        }
+        .mhn-math-dialog-field::part(virtual-keyboard-toggle),
+        .mhn-math-dialog-field::part(menu-toggle) { display: none !important; }
+        .mhn-math-dialog-field::part(content) { color: #172b55; }
+        @media (max-width: 700px) {
+          body {
+            --keycap-height: 52px;
+            --keycap-font-size: 22px;
+            --keycap-gap: 5px;
+            --keyboard-toolbar-font-size: 17px;
+            --keyboard-padding-horizontal: 10px;
+            --keyboard-padding-top: 9px;
+            --keyboard-padding-bottom: 9px;
+          }
+          .mhn-math-dialog-field {
+            height: 112px !important;
+            min-height: 112px !important;
+            font-size: 1.3rem;
+            padding: 12px;
+          }
+        }
         .mhn-math-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
         @media (max-width: 600px) {
           .mhn-question-input textarea { min-height: 150px; padding: 13px; font-size: 16px; }
@@ -597,7 +639,9 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
               </div>
               <button type="button" aria-label="Close math editor" onClick={() => setMathEditorOpen(false)} style={{ border: "1px solid #d7e0ef", borderRadius: 9, background: "#f4f7fc", padding: "8px 12px", cursor: "pointer" }}>✕</button>
             </div>
-            <math-field ref={mathFieldRef} smart-fence virtual-keyboard-mode="manual" aria-label="Enter a mathematical expression"
+            <math-field ref={mathFieldRef} smart-fence virtual-keyboard-mode="manual"
+              placeholder="\\text{Tap here and enter your equation}"
+              aria-label="Enter a mathematical expression"
               className="mhn-math-dialog-field" />
             <div className="mhn-math-dialog-actions">
               <button type="button" onClick={() => { const field = mathFieldRef.current; if (!field) return; if (window.mathVirtualKeyboard) { window.mathVirtualKeyboard.layouts = [{ label: "MHN Math", tooltip: "Powers, fractions, roots, symbols and functions", rows: [["#@^{2}", "#@^{n}", "\\sqrt{#0}", "\\frac{#@}{#?}"], ["\\pi", "\\theta", "\\leq", "\\geq"], ["\\neq", "\\pm", "\\times", "\\div"], ["\\sin(#0)", "\\cos(#0)", "\\tan(#0)", "\\log(#0)", "\\ln(#0)"]] }, "numeric", "symbols", "alphabetic", "greek"]; window.mathVirtualKeyboard.container = document.body; } field.focus(); window.mathVirtualKeyboard?.show(); }} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9" }}>Show math keyboard</button>
