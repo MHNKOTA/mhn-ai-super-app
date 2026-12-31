@@ -372,6 +372,14 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
   const keepListeningRef = React.useRef(false);
   const valueRef = React.useRef(value || "");
 
+  function insertMathToken(token) {
+    const current = valueRef.current || "";
+    const needsSpace = current.length > 0 && !/\\s$/.test(current) && !/[([{]$/.test(current);
+    const updated = current + (needsSpace ? " " : "") + token;
+    valueRef.current = updated;
+    onChange(updated);
+  }
+
   useEffect(() => {
     valueRef.current = value || "";
   }, [value]);
@@ -474,6 +482,19 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
         placeholder={placeholder}
         required
       />
+      <div style={{ marginTop: 8, marginBottom: 10 }}>
+        <div style={{ color: "#68748b", fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Math symbols – tap to insert</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: 6 }}>
+          {[
+            ["x²", "x^2"], ["xⁿ", "x^n"], ["√", "sqrt()"], ["a/b", "()/()"], ["π", "pi"], ["θ", "theta"],
+            ["≤", "<="], ["≥", ">="], ["≠", "!="], ["±", "+/-"], ["×", "*"], ["÷", "/"],
+            ["sin", "sin()"], ["cos", "cos()"], ["tan", "tan()"], ["log", "log()"], ["ln", "ln()"], ["( )", "()"]
+          ].map(([label, token]) => (
+            <button key={label} type="button" onClick={() => insertMathToken(token)} style={{ minWidth: 0, minHeight: 36, padding: "6px 3px", border: "1px solid #d7e0ef", borderRadius: 8, background: "#f4f7fc", color: "#20345e", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>{label}</button>
+          ))}
+        </div>
+        <div style={{ color: "#68748b", fontSize: 11, marginTop: 5 }}>Use the blank brackets to enter values, for example sqrt(25) or sin(30).</div>
+      </div>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 2, marginBottom: 12 }}>
         <button
           type="button"
