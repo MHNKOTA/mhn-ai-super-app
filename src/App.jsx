@@ -532,12 +532,43 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
           .mhn-primary-submit { width: 100%; min-height: 50px; font-size: 15px; padding: 12px 14px; }
           .mhn-question-input .mhn-mic-row { display: grid !important; grid-template-columns: minmax(0,1fr); gap: 7px !important; }
           .mhn-question-input .mhn-mic-help { line-height: 1.4; padding: 0 2px; }
-          .mhn-math-dialog-backdrop { align-items: flex-start; padding: 8px; }
-          .mhn-math-dialog-panel { width: 100%; max-height: 58dvh; padding: 12px; border-radius: 12px; }
+          .mhn-math-dialog-backdrop {
+            align-items: flex-start;
+            justify-content: center;
+            padding: max(8px, env(safe-area-inset-top)) 8px 8px;
+            overflow: hidden;
+          }
+          .mhn-math-dialog-panel {
+            width: 100%;
+            max-width: 100%;
+            max-height: min(44dvh, 360px);
+            padding: 12px;
+            border-radius: 12px;
+            overflow-x: hidden;
+            overflow-y: auto;
+            margin: 0 auto;
+          }
           .mhn-math-dialog-panel h3 { font-size: 18px; }
-          .mhn-math-dialog-field { min-height: 76px; padding: 10px; font-size: 1.2rem; }
-          .mhn-math-dialog-actions { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
-          .mhn-math-dialog-actions button { width: 100%; min-height: 44px; }
+          .mhn-math-dialog-panel p { overflow-wrap: anywhere; }
+          .mhn-math-dialog-field {
+            width: 100%;
+            min-width: 0;
+            min-height: 68px;
+            padding: 9px;
+            font-size: 1.1rem;
+          }
+          .mhn-math-dialog-actions {
+            display: grid;
+            grid-template-columns: minmax(0,1fr);
+            gap: 7px;
+          }
+          .mhn-math-dialog-actions button {
+            width: 100%;
+            min-width: 0;
+            min-height: 42px;
+            padding: 10px 12px;
+            font-size: 14px;
+          }
         }
       `}</style>
       <textarea
