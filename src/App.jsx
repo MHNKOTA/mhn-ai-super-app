@@ -3085,6 +3085,104 @@ function ChemicalEquilibriumLab({ styles }) {
   );
 }
 
+
+function ThermochemistryLab({ styles }) {
+  const reactions = [
+    {name:"Combustion model",equation:"Fuel + O₂ → CO₂ + H₂O",dh:-890,activation:75,kind:"Exothermic",note:"The products are at lower enthalpy than the reactants; energy is released."},
+    {name:"Neutralisation model",equation:"H⁺ + OH⁻ → H₂O",dh:-57,activation:35,kind:"Exothermic",note:"The model represents heat released when an acid and a base form water."},
+    {name:"Thermal decomposition model",equation:"AB → A + B",dh:120,activation:95,kind:"Endothermic",note:"The products are at higher enthalpy; energy must be absorbed."},
+    {name:"Generic endothermic change",equation:"A + energy → B",dh:65,activation:50,kind:"Endothermic",note:"The system absorbs energy and its enthalpy increases."}
+  ];
+  const [reactionIndex,setReactionIndex]=useState(0);
+  const [amount,setAmount]=useState(1);
+  const [mass,setMass]=useState(100);
+  const [specificHeat,setSpecificHeat]=useState(4.18);
+  const [deltaT,setDeltaT]=useState(10);
+  const [stage,setStage]=useState(0);
+  const reaction=reactions[reactionIndex];
+  const totalEnthalpy=reaction.dh*amount;
+  const qCal=mass*specificHeat*deltaT/1000;
+  const startY=154;
+  const endY=startY-(reaction.dh/2.2);
+  const peakY=Math.min(startY,endY)-reaction.activation*0.62;
+  const steps=[
+    {title:"Enthalpy (H)",detail:"Enthalpy is a measure of the energy content of a system at constant pressure. A reaction's enthalpy change is written ΔH."},
+    {title:"Exothermic reactions",detail:"For an exothermic reaction, ΔH is negative. The products have lower enthalpy than the reactants and energy is released to the surroundings."},
+    {title:"Endothermic reactions",detail:"For an endothermic reaction, ΔH is positive. The products have higher enthalpy than the reactants and energy is absorbed from the surroundings."},
+    {title:"Calorimetry",detail:"A simplified heat calculation uses q = mcΔT, where m is mass, c is specific heat capacity and ΔT is temperature change. Units must be consistent."}
+  ];
+  return (
+    <div>
+      <h2 style={{marginTop:0}}>Thermochemistry & Enthalpy Simulator</h2>
+      <p style={{color:"#68748b",lineHeight:1.6}}>Explore heat changes, enthalpy and energy profiles with conceptual reaction models and a simple calorimetry calculator.</p>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12}}>
+        <label style={{display:"grid",gap:6,fontWeight:650}}>Choose a reaction model
+          <select value={reactionIndex} onChange={e=>setReactionIndex(Number(e.target.value))} style={{padding:10,border:"1px solid #d5deed",borderRadius:9,background:"white"}}>
+            {reactions.map((r,i)=><option key={r.name} value={i}>{r.name}</option>)}
+          </select>
+        </label>
+        <label style={{display:"grid",gap:6,fontWeight:650}}>Reaction amount: {amount.toFixed(1)} mol
+          <input aria-label="Reaction amount" type="range" min="0.5" max="3" step="0.5" value={amount} onChange={e=>setAmount(Number(e.target.value))}/>
+        </label>
+      </div>
+      <div style={{marginTop:12,padding:13,background:"#f3f6ff",borderRadius:12,textAlign:"center"}}>
+        <div style={{fontSize:12,color:"#68748b"}}>Conceptual reaction equation</div>
+        <div style={{fontSize:19,fontWeight:750,marginTop:5}}>{reaction.equation}</div>
+        <div style={{fontSize:12,color:"#68748b",marginTop:5}}>{reaction.note}</div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:9,marginTop:12}}>
+        <div style={{padding:12,borderRadius:10,background:reaction.dh<0?"#eaf8f1":"#fff3e8"}}><div style={{fontSize:11,color:"#68748b"}}>Reaction type</div><strong>{reaction.kind}</strong></div>
+        <div style={{padding:12,borderRadius:10,background:"#eff4ff"}}><div style={{fontSize:11,color:"#68748b"}}>Molar enthalpy change</div><strong>ΔH = {reaction.dh>0?"+":""}{reaction.dh} kJ/mol</strong></div>
+        <div style={{padding:12,borderRadius:10,background:"#f4f0ff"}}><div style={{fontSize:11,color:"#68748b"}}>Total enthalpy change</div><strong>{totalEnthalpy>0?"+":""}{totalEnthalpy.toFixed(1)} kJ</strong></div>
+      </div>
+      <div style={{background:"#101b36",borderRadius:14,padding:12,marginTop:14}}>
+        <div style={{color:"#dce8ff",fontWeight:700,fontSize:13}}>Reaction energy profile</div>
+        <svg viewBox="0 0 440 235" role="img" aria-label={reaction.kind+" enthalpy profile"} style={{width:"100%",display:"block"}}>
+          {[55,105,155,205].map(y=><line key={y} x1="42" y1={y} x2="408" y2={y} stroke="#344766" strokeDasharray="4 5"/>)}
+          <path d="M42 20 V205 H410" fill="none" stroke="#dce8ff" strokeWidth="2"/>
+          <path d={"M58 "+startY+" C110 "+startY+" 120 "+peakY+" 205 "+peakY+" S300 "+endY+" 380 "+endY} fill="none" stroke="#80d9ff" strokeWidth="4" strokeLinecap="round"/>
+          <line x1="58" y1={startY} x2="380" y2={startY} stroke="#80d9ff" strokeDasharray="3 5" opacity=".35"/>
+          <line x1="58" y1={endY} x2="380" y2={endY} stroke="#8de6c6" strokeDasharray="3 5" opacity=".55"/>
+          <text x="60" y={startY-10} fill="#80d9ff" fontSize="11">Reactants</text>
+          <text x="378" y={endY-10} fill="#8de6c6" fontSize="11" textAnchor="end">Products</text>
+          <text x="218" y="224" fill="#dce8ff" fontSize="11" textAnchor="middle">Reaction progress</text>
+          <text x="16" y="116" fill="#dce8ff" fontSize="10" transform="rotate(-90 16 116)">Enthalpy</text>
+          <text x="220" y={Math.max(16,peakY-10)} fill="#ffce83" fontSize="10" textAnchor="middle">Activation energy peak</text>
+          <path d={reaction.dh<0?"M390 154 V"+endY+" m-5 6 l5 -6 l5 6":"M390 "+endY+" V154 m-5 -6 l5 6 l5 -6"} stroke="#ffce83" strokeWidth="2" fill="none"/>
+        </svg>
+        <div style={{fontSize:11,color:"#bdcbe0",textAlign:"center"}}>Conceptual profile; vertical scale is illustrative, not to scale.</div>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Calorimetry calculator</h3>
+        <p style={{fontSize:12,color:"#68748b"}}>Use q = mcΔT. This calculates heat gained or lost by the sample in the simplified model.</p>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:12}}>
+          <label style={{display:"grid",gap:6,fontWeight:650}}>Mass: {mass} g<input aria-label="Sample mass in grams" type="range" min="20" max="500" step="10" value={mass} onChange={e=>setMass(Number(e.target.value))}/></label>
+          <label style={{display:"grid",gap:6,fontWeight:650}}>Specific heat: {specificHeat.toFixed(2)} J/g°C<input aria-label="Specific heat capacity" type="range" min="1" max="5" step="0.01" value={specificHeat} onChange={e=>setSpecificHeat(Number(e.target.value))}/></label>
+          <label style={{display:"grid",gap:6,fontWeight:650}}>Temperature change: {deltaT} °C<input aria-label="Temperature change" type="range" min="-30" max="30" step="1" value={deltaT} onChange={e=>setDeltaT(Number(e.target.value))}/></label>
+        </div>
+        <div style={{marginTop:12,padding:12,background:"#f3f6ff",borderRadius:10}}>
+          <div style={{fontSize:12,color:"#68748b"}}>Calculated heat, q = mcΔT</div>
+          <strong style={{fontSize:22}}>{qCal.toFixed(3)} kJ</strong>
+          <div style={{fontSize:12,color:"#68748b"}}>{qCal>0?"Positive q: the sample gains heat.":qCal<0?"Negative q: the sample loses heat.":"Zero q: no temperature change in this model."}</div>
+          <div style={{fontSize:11,color:"#68748b",marginTop:5}}>{mass} × {specificHeat.toFixed(2)} × ({deltaT}) ÷ 1000 = {qCal.toFixed(3)} kJ</div>
+        </div>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Step-by-step learning guide</h3>
+        <div style={{fontSize:12,color:"#68748b"}}>Step {stage+1} of {steps.length}</div>
+        <div role="progressbar" aria-label="Thermochemistry learning progress" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={stage+1} style={{height:7,background:"#e7edf7",borderRadius:999,overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:(((stage+1)/steps.length)*100)+"%",background:"#315efb",transition:"width 250ms ease"}}/></div>
+        <h4 style={{marginBottom:5}}>{steps[stage].title}</h4>
+        <p style={{lineHeight:1.65,color:"#42516a"}}>{steps[stage].detail}</p>
+        <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+          <button type="button" disabled={stage===0} onClick={()=>setStage(v=>Math.max(0,v-1))} style={{...styles.button,padding:"8px 12px"}}>Previous</button>
+          <button type="button" onClick={()=>setStage(v=>v===steps.length-1?0:v+1)} style={{...styles.button,padding:"8px 12px"}}>{stage===steps.length-1?"Replay guide":"Next step"}</button>
+        </div>
+      </div>
+      <p style={{fontSize:11,color:"#68748b",lineHeight:1.5,marginBottom:0,marginTop:12}}>Educational simulation only. Reaction enthalpy values are simplified reference examples; this is not an experimental procedure or a prediction for carrying out a real reaction.</p>
+    </div>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -3274,7 +3372,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics", "Chemical Equilibrium"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics", "Chemical Equilibrium", "Thermochemistry"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -3561,6 +3659,7 @@ function ChemistryLab({ styles }) {
       {tab === "Energy Profiles" && <div style={card}><ReactionEnergyProfileLab styles={styles} /></div>}
       {tab === "Chemical Kinetics" && <div style={card}><ChemicalKineticsLab styles={styles} /></div>}
       {tab === "Chemical Equilibrium" && <div style={card}><ChemicalEquilibriumLab styles={styles} /></div>}
+      {tab === "Thermochemistry" && <div style={card}><ThermochemistryLab styles={styles} /></div>}
 
       {tab === "Electrochemistry" && <div style={card}><ElectrochemistryCellLab styles={styles} /></div>}
 
