@@ -2753,6 +2753,89 @@ function ReactionEnergyProfileLab({ styles }) {
   );
 }
 
+
+function ElectrochemistryCellLab({ styles }) {
+  const cells = [
+    {id:"daniell",name:"Daniell cell",anode:"Zn",cathode:"Cu",anodeIon:"Zn²⁺",cathodeIon:"Cu²⁺",oxidation:"Zn(s) → Zn²⁺(aq) + 2e⁻",reduction:"Cu²⁺(aq) + 2e⁻ → Cu(s)",notation:"Zn(s) | Zn²⁺(aq) || Cu²⁺(aq) | Cu(s)",potential:"+1.10 V",explain:"Zinc is oxidised at the anode. Copper(II) ions are reduced at the cathode. Electrons travel through the external circuit from zinc to copper."},
+    {id:"magnesium",name:"Magnesium–copper cell",anode:"Mg",cathode:"Cu",anodeIon:"Mg²⁺",cathodeIon:"Cu²⁺",oxidation:"Mg(s) → Mg²⁺(aq) + 2e⁻",reduction:"Cu²⁺(aq) + 2e⁻ → Cu(s)",notation:"Mg(s) | Mg²⁺(aq) || Cu²⁺(aq) | Cu(s)",potential:"+2.71 V",explain:"Magnesium has the greater tendency to oxidise in this standard-cell model. Copper(II) ions accept electrons at the cathode."},
+    {id:"iron",name:"Iron–copper cell",anode:"Fe",cathode:"Cu",anodeIon:"Fe²⁺",cathodeIon:"Cu²⁺",oxidation:"Fe(s) → Fe²⁺(aq) + 2e⁻",reduction:"Cu²⁺(aq) + 2e⁻ → Cu(s)",notation:"Fe(s) | Fe²⁺(aq) || Cu²⁺(aq) | Cu(s)",potential:"+0.78 V",explain:"Iron is oxidised at the anode, while copper(II) ions are reduced at the cathode in this standard-cell model."}
+  ];
+  const [cellId,setCellId]=useState("daniell");
+  const [stage,setStage]=useState(0);
+  const [showHalf,setShowHalf]=useState("both");
+  const cell=cells.find(item=>item.id===cellId)||cells[0];
+  const stages=[
+    {title:"Identify the electrodes",detail:"The anode is where oxidation occurs. The cathode is where reduction occurs. In this galvanic cell model, the anode is negative and the cathode is positive."},
+    {title:"Follow electron flow",detail:"Electrons move through the external wire from the anode to the cathode. Conventional current is defined in the opposite direction."},
+    {title:"Understand the salt bridge",detail:"The salt bridge completes the internal ionic circuit and helps maintain electrical neutrality. It is represented schematically here."},
+    {title:"Calculate the cell potential",detail:"Under standard conditions, E°cell = E°cathode − E°anode. A positive value indicates a spontaneous galvanic-cell reaction as written."}
+  ];
+  return (
+    <div>
+      <h2 style={{marginTop:0}}>Electrochemistry & Galvanic Cell Simulator</h2>
+      <p style={{color:"#68748b",lineHeight:1.6}}>Explore oxidation, reduction, electrode roles, electron flow, salt-bridge function and standard cell potential through a conceptual digital model.</p>
+      <label style={{display:"grid",gap:7,maxWidth:440,fontWeight:650}}>
+        Select a galvanic cell
+        <select value={cellId} onChange={event=>{setCellId(event.target.value);setStage(0);}} style={styles.input}>
+          {cells.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </label>
+      <div style={{background:"#101b36",borderRadius:14,padding:12,marginTop:14}}>
+        <svg viewBox="0 0 460 300" role="img" aria-label={cell.name+" schematic galvanic cell. Electrons flow from "+cell.anode+" anode to "+cell.cathode+" cathode."} style={{width:"100%",display:"block"}}>
+          <defs>
+            <marker id="mhn-cell-electron" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#7bd8ff" strokeWidth="1.5"/></marker>
+          </defs>
+          <path d="M105 95 V215 Q105 235 125 235 H190 Q210 235 210 215 V95" fill="none" stroke="#a8bad5" strokeWidth="3"/>
+          <path d="M250 95 V215 Q250 235 270 235 H335 Q355 235 355 215 V95" fill="none" stroke="#a8bad5" strokeWidth="3"/>
+          <path d="M108 145 H207 V215 Q207 232 190 232 H125 Q108 232 108 215Z" fill="#6f9ed5" opacity=".32"/>
+          <path d="M253 145 H352 V215 Q352 232 335 232 H270 Q253 232 253 215Z" fill="#55c9ae" opacity=".28"/>
+          <path d="M150 55 V175" stroke="#d8dfe9" strokeWidth="12" strokeLinecap="round"/>
+          <path d="M305 55 V175" stroke="#d8dfe9" strokeWidth="12" strokeLinecap="round"/>
+          <path d="M150 55 V28 H305 V55" fill="none" stroke="#dce8ff" strokeWidth="3"/>
+          <path d="M180 28 H278" fill="none" stroke="#7bd8ff" strokeWidth="3" markerEnd="url(#mhn-cell-electron)"/>
+          <text x="230" y="17" textAnchor="middle" fill="#7bd8ff" fontSize="11" fontWeight="700">Electron flow</text>
+          <path d="M207 128 Q230 92 253 128" fill="none" stroke="#e9c36a" strokeWidth="12" strokeLinecap="round"/>
+          <text x="230" y="87" textAnchor="middle" fill="#f6d98d" fontSize="10">Salt bridge</text>
+          <text x="150" y="48" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">{cell.anode}</text>
+          <text x="305" y="48" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">{cell.cathode}</text>
+          <text x="150" y="258" textAnchor="middle" fill="#ffca85" fontSize="12" fontWeight="700">Anode (−)</text>
+          <text x="305" y="258" textAnchor="middle" fill="#8de6c6" fontSize="12" fontWeight="700">Cathode (+)</text>
+          <text x="150" y="178" textAnchor="middle" fill="#dce8ff" fontSize="11">{cell.anodeIon}</text>
+          <text x="305" y="178" textAnchor="middle" fill="#dce8ff" fontSize="11">{cell.cathodeIon}</text>
+          <text x="230" y="288" textAnchor="middle" fill="#aabbd5" fontSize="10">Conceptual schematic · not to scale</text>
+        </svg>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:9,marginTop:12}}>
+        <div style={{padding:12,background:"#fff4e8",borderRadius:10}}><div style={{fontSize:11,color:"#8b6337"}}>Anode · oxidation</div><strong>{cell.anode} (−)</strong><p style={{fontSize:12,marginBottom:0}}>Electrons are released.</p></div>
+        <div style={{padding:12,background:"#eaf8f3",borderRadius:10}}><div style={{fontSize:11,color:"#34765f"}}>Cathode · reduction</div><strong>{cell.cathode} (+)</strong><p style={{fontSize:12,marginBottom:0}}>Electrons are accepted.</p></div>
+        <div style={{padding:12,background:"#f3f6ff",borderRadius:10}}><div style={{fontSize:11,color:"#68748b"}}>Standard cell potential</div><strong>{cell.potential}</strong><p style={{fontSize:12,marginBottom:0}}>For the reaction as written.</p></div>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Half-reaction explorer</h3>
+        <div style={{display:"flex",gap:7,flexWrap:"wrap",marginBottom:10}}>
+          {["both","oxidation","reduction"].map(mode=><button key={mode} type="button" onClick={()=>setShowHalf(mode)} style={{...styles.button,padding:"7px 11px",background:showHalf===mode?"#315efb":"#edf1fa",color:showHalf===mode?"#fff":"#24324b"}}>{mode==="both"?"Both":mode==="oxidation"?"Oxidation":"Reduction"}</button>)}
+        </div>
+        {(showHalf==="both"||showHalf==="oxidation")&&<div style={{padding:11,borderRadius:9,background:"#fff4e8",marginBottom:8}}><strong>Oxidation (anode)</strong><p style={{margin:"5px 0 0",fontFamily:"monospace",overflowWrap:"anywhere"}}>{cell.oxidation}</p></div>}
+        {(showHalf==="both"||showHalf==="reduction")&&<div style={{padding:11,borderRadius:9,background:"#eaf8f3"}}><strong>Reduction (cathode)</strong><p style={{margin:"5px 0 0",fontFamily:"monospace",overflowWrap:"anywhere"}}>{cell.reduction}</p></div>}
+        <div style={{marginTop:10,padding:11,background:"#f3f6ff",borderRadius:9}}><strong>Cell notation</strong><p style={{margin:"5px 0 0",fontFamily:"monospace",overflowWrap:"anywhere"}}>{cell.notation}</p></div>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Step-by-step cell guide</h3>
+        <div style={{fontSize:12,color:"#68748b"}}>Step {stage+1} of {stages.length}</div>
+        <div role="progressbar" aria-label="Galvanic cell learning progress" aria-valuemin={1} aria-valuemax={stages.length} aria-valuenow={stage+1} style={{height:7,background:"#e7edf7",borderRadius:999,overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:(((stage+1)/stages.length)*100)+"%",background:"#315efb",transition:"width 250ms ease"}}/></div>
+        <h4 style={{marginBottom:5}}>{stages[stage].title}</h4>
+        <p style={{lineHeight:1.65,color:"#42516a"}}>{stage===3?stages[stage].detail+" For this example, E°cell = "+cell.potential+".":stages[stage].detail}</p>
+        <p style={{fontSize:13,lineHeight:1.6,marginBottom:0}}>{cell.explain}</p>
+        <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",marginTop:10}}>
+          <button type="button" disabled={stage===0} onClick={()=>setStage(value=>Math.max(0,value-1))} style={{...styles.button,padding:"8px 12px"}}>Previous</button>
+          <button type="button" onClick={()=>setStage(value=>value===stages.length-1?0:value+1)} style={{...styles.button,padding:"8px 12px"}}>{stage===stages.length-1?"Replay guide":"Next step"}</button>
+        </div>
+      </div>
+      <p style={{fontSize:11,color:"#68748b",lineHeight:1.5,marginBottom:0,marginTop:12}}>Theory-only digital model. Electrode diagrams and ion movement are conceptual; this simulator does not provide instructions for building, assembling or operating an electrochemical cell.</p>
+    </div>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -2942,7 +3025,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -3227,6 +3310,8 @@ function ChemistryLab({ styles }) {
       {tab === "Inorganic Chemistry" && <div style={card}><CoordinationChemistryLab styles={styles} /></div>}
 
       {tab === "Energy Profiles" && <div style={card}><ReactionEnergyProfileLab styles={styles} /></div>}
+
+      {tab === "Electrochemistry" && <div style={card}><ElectrochemistryCellLab styles={styles} /></div>}
 
       {tab === "Chemical Bonding" && (
         <div style={card}>
