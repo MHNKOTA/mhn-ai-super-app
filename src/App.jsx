@@ -3387,6 +3387,66 @@ function ChemicalIsomerismLab({ styles }) {
   );
 }
 
+
+function OrganicFunctionalGroupLab({ styles }) {
+  const compounds = [
+    { name:"Ethanol", formula:"C₂H₆O", structure:"CH₃–CH₂–OH", group:"Alcohol", marker:"Hydroxyl group (–OH)", clue:"The –OH group is attached to a saturated carbon atom.", steps:["Read the condensed structure from left to right.","Locate the –OH group at the end of the carbon chain.","An –OH group attached to a saturated carbon identifies an alcohol.","The compound is ethanol, an alcohol."] },
+    { name:"Ethanal", formula:"C₂H₄O", structure:"CH₃–CHO", group:"Aldehyde", marker:"Terminal carbonyl (–CHO)", clue:"The carbonyl carbon is at the end of the chain and is bonded to hydrogen.", steps:["Find the –CHO group at the end of the structure.","Notice the carbonyl bond, C=O.","The carbonyl carbon is also bonded to hydrogen.","A terminal –CHO group identifies an aldehyde."] },
+    { name:"Propanone", formula:"C₃H₆O", structure:"CH₃–CO–CH₃", group:"Ketone", marker:"Internal carbonyl (>C=O)", clue:"The carbonyl carbon is connected to carbon groups on both sides.", steps:["Locate the C=O carbonyl group.","Check the atoms connected to the carbonyl carbon.","It is joined to carbon groups on both sides, not to hydrogen.","An internal carbonyl group identifies a ketone."] },
+    { name:"Ethanoic acid", formula:"C₂H₄O₂", structure:"CH₃–COOH", group:"Carboxylic acid", marker:"Carboxyl group (–COOH)", clue:"The –COOH group combines a carbonyl and hydroxyl on the same carbon.", steps:["Locate the –COOH group.","Identify C=O and O–H within the same functional group.","This combined arrangement is called a carboxyl group.","The compound belongs to the carboxylic acid family."] },
+    { name:"Ethyl ethanoate", formula:"C₄H₈O₂", structure:"CH₃–COO–CH₂–CH₃", group:"Ester", marker:"Ester linkage (–COO–)", clue:"An oxygen is between a carbonyl carbon and another carbon group.", steps:["Find the –COO– linkage in the structure.","Identify the C=O part of the linkage.","The single-bond oxygen connects the acyl part to another carbon group.","This characteristic linkage identifies an ester."] },
+    { name:"Methoxyethane", formula:"C₃H₈O", structure:"CH₃–O–CH₂–CH₃", group:"Ether", marker:"Ether linkage (C–O–C)", clue:"One oxygen atom connects two carbon-containing groups.", steps:["Locate the oxygen atom in the middle of the structure.","Check the atoms on either side of oxygen.","Oxygen is single-bonded to two carbon groups and there is no adjacent carbonyl.","This C–O–C arrangement identifies an ether."] }
+  ];
+  const [index,setIndex]=useState(0);
+  const [stage,setStage]=useState(0);
+  const [answer,setAnswer]=useState("");
+  const [checked,setChecked]=useState(false);
+  const item=compounds[index];
+  const options=["Alcohol","Aldehyde","Ketone","Carboxylic acid","Ester","Ether"];
+  const choose=i=>{setIndex(i);setStage(0);setAnswer("");setChecked(false);};
+  return (
+    <div>
+      <h2 style={{marginTop:0}}>Organic Functional Group Identification Lab</h2>
+      <p style={{color:"#68748b",lineHeight:1.6}}>Explore six important organic families, identify their characteristic groups, and practise classifying structures.</p>
+      <label style={{display:"grid",gap:6,maxWidth:440,fontWeight:650}}>Choose a compound
+        <select value={index} onChange={e=>choose(Number(e.target.value))} style={{...styles.input,background:"#fff"}}>
+          {compounds.map((c,i)=><option key={c.name} value={i}>{c.name} — {c.group}</option>)}
+        </select>
+      </label>
+      <div style={{marginTop:14,padding:16,borderRadius:12,background:"#101b36",color:"#fff",textAlign:"center"}}>
+        <div style={{fontSize:12,color:"#bdcbe0"}}>STRUCTURAL FORMULA</div>
+        <div style={{fontSize:23,fontWeight:800,letterSpacing:1,margin:"14px 0",overflowWrap:"anywhere"}}>{item.structure}</div>
+        <div style={{fontSize:13,color:"#c7d6f0"}}>{item.formula}</div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10,marginTop:12}}>
+        <div style={{padding:13,border:"1px solid #dce5f2",borderRadius:10}}><div style={{fontSize:12,color:"#68748b"}}>Functional group</div><strong>{item.marker}</strong></div>
+        <div style={{padding:13,border:"1px solid #dce5f2",borderRadius:10}}><div style={{fontSize:12,color:"#68748b"}}>Compound family</div><strong>{item.group}</strong></div>
+      </div>
+      <p style={{color:"#42516a",lineHeight:1.6}}>{item.clue}</p>
+      <div style={{marginTop:14,padding:14,border:"1px solid #dce5f2",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Step-by-step identification</h3>
+        <div style={{fontSize:12,color:"#68748b"}}>Step {stage+1} of {item.steps.length}</div>
+        <div role="progressbar" aria-label="Identification guide progress" aria-valuemin={1} aria-valuemax={item.steps.length} aria-valuenow={stage+1} style={{height:7,background:"#e7edf7",borderRadius:99,overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:((stage+1)/item.steps.length*100)+"%",background:"#315efb",transition:"width 200ms ease"}}/></div>
+        <p style={{lineHeight:1.65,color:"#34445f"}}>{item.steps[stage]}</p>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+          <button type="button" disabled={stage===0} onClick={()=>setStage(v=>Math.max(0,v-1))} style={{...styles.button,padding:"8px 12px"}}>Previous</button>
+          <button type="button" onClick={()=>setStage(v=>v===item.steps.length-1?0:v+1)} style={{...styles.button,padding:"8px 12px"}}>{stage===item.steps.length-1?"Replay guide":"Next step"}</button>
+        </div>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #dce5f2",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Identify the functional group</h3>
+        <p style={{color:"#68748b",fontSize:13}}>Which family does the displayed compound belong to?</p>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+          {options.map(option=><button key={option} type="button" onClick={()=>{setAnswer(option);setChecked(false);}} style={{...styles.button,padding:"8px 11px",background:answer===option?"#315efb":"#edf1fa",color:answer===option?"#fff":"#24324b"}}>{option}</button>)}
+        </div>
+        <button type="button" disabled={!answer} onClick={()=>setChecked(true)} style={{...styles.button,marginTop:10}}>Check answer</button>
+        {checked&&<p role="status" style={{fontWeight:700,color:answer===item.group?"#16834a":"#b45309",marginBottom:0}}>{answer===item.group?"Correct! You identified the functional group.": "Not quite. Review the highlighted structural clue: "+item.marker+"."}</p>}
+      </div>
+      <p style={{fontSize:11,color:"#68748b",lineHeight:1.5,marginTop:12,marginBottom:0}}>Educational digital structure models only. These examples are for recognising functional groups, not for preparing or handling chemicals.</p>
+    </div>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -3576,7 +3636,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics", "Chemical Equilibrium", "Thermochemistry", "Chemical Solutions", "Isomerism Explorer"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics", "Chemical Equilibrium", "Thermochemistry", "Chemical Solutions", "Isomerism Explorer", "Functional Groups"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -3866,6 +3926,7 @@ function ChemistryLab({ styles }) {
       {tab === "Thermochemistry" && <div style={card}><ThermochemistryLab styles={styles} /></div>}
       {tab === "Chemical Solutions" && <div style={card}><ChemicalSolutionsLab styles={styles} /></div>}
       {tab === "Isomerism Explorer" && <div style={card}><ChemicalIsomerismLab styles={styles} /></div>}
+      {tab === "Functional Groups" && <div style={card}><OrganicFunctionalGroupLab styles={styles} /></div>}
 
       {tab === "Electrochemistry" && <div style={card}><ElectrochemistryCellLab styles={styles} /></div>}
 
