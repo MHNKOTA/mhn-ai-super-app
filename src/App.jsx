@@ -2286,6 +2286,87 @@ function OrganicChemistryLab({ styles }) {
   );
 }
 
+function CoordinationChemistryLab({ styles }) {
+  const examples = [
+    { id:"hexaammine-cobalt", name:"Hexaamminecobalt(III) chloride", formula:"[Co(NH₃)₆]Cl₃", complex:"[Co(NH₃)₆]³⁺", metal:"Co", oxidation:3, ligand:"NH₃ (ammine)", ligandCount:6, coordination:6, geometry:"Octahedral", charge:3, note:"Six neutral ammonia ligands surround Co³⁺. The complex ion has a +3 charge, so cobalt is in the +3 oxidation state." },
+    { id:"tetraammine-copper", name:"Tetraamminecopper(II) sulfate", formula:"[Cu(NH₃)₄]SO₄", complex:"[Cu(NH₃)₄]²⁺", metal:"Cu", oxidation:2, ligand:"NH₃ (ammine)", ligandCount:4, coordination:4, geometry:"Square planar (simplified)", charge:2, note:"Four neutral ammonia ligands coordinate to Cu²⁺. The complex cation carries a +2 charge." },
+    { id:"ferrocyanide", name:"Potassium hexacyanoferrate(II)", formula:"K₄[Fe(CN)₆]", complex:"[Fe(CN)₆]⁴⁻", metal:"Fe", oxidation:2, ligand:"CN⁻ (cyanido)", ligandCount:6, coordination:6, geometry:"Octahedral", charge:-4, note:"Each cyanido ligand has a −1 charge. Six ligands contribute −6; the complex ion is −4, so iron is +2." },
+    { id:"diamminesilver", name:"Diamminesilver(I) chloride", formula:"[Ag(NH₃)₂]Cl", complex:"[Ag(NH₃)₂]⁺", metal:"Ag", oxidation:1, ligand:"NH₃ (ammine)", ligandCount:2, coordination:2, geometry:"Linear", charge:1, note:"Two neutral ammonia ligands surround Ag⁺ in a linear arrangement. Silver has oxidation state +1." },
+    { id:"nickel-carbonyl", name:"Tetracarbonylnickel(0)", formula:"Ni(CO)₄", complex:"Ni(CO)₄", metal:"Ni", oxidation:0, ligand:"CO (carbonyl)", ligandCount:4, coordination:4, geometry:"Tetrahedral", charge:0, note:"Carbon monoxide is a neutral ligand and the molecule is neutral, so nickel has oxidation state 0." }
+  ];
+  const [selectedId,setSelectedId] = useState("hexaammine-cobalt");
+  const [step,setStep] = useState(0);
+  const selected = examples.find(item=>item.id===selectedId) || examples[0];
+  const positions = selected.coordination===6
+    ? [[210,48],[325,112],[325,218],[210,282],[95,218],[95,112]]
+    : selected.coordination===4 && selected.geometry==="Square planar (simplified)"
+      ? [[210,55],[325,165],[210,275],[95,165]]
+      : selected.coordination===4
+        ? [[210,55],[325,165],[210,275],[95,165]]
+        : [[90,165],[330,165]];
+  const steps = [
+    "Identify the central metal atom or ion: "+selected.metal+".",
+    "Identify the ligands: "+selected.ligand+". Each ligand donates an electron pair to the central metal in a coordinate bond.",
+    "Count the donor atoms attached to the metal. The coordination number is "+selected.coordination+".",
+    "Use the overall complex charge and ligand charges to calculate the metal oxidation state: "+selected.metal+" = "+(selected.oxidation>0?"+":"")+selected.oxidation+".",
+    "The usual introductory geometry for this coordination number and example is "+selected.geometry+"."
+  ];
+  return (
+    <div>
+      <h2 style={{marginTop:0}}>Interactive Inorganic Chemistry Lab</h2>
+      <p style={{color:"#68748b",lineHeight:1.6}}>Explore coordination compounds, ligands, coordination numbers, geometries and oxidation states using simplified digital models.</p>
+      <label style={{display:"grid",gap:7,maxWidth:520,fontWeight:650}}>
+        Select a coordination compound
+        <select value={selectedId} onChange={event=>{setSelectedId(event.target.value);setStep(0);}} style={styles.input}>
+          {examples.map(item=><option key={item.id} value={item.id}>{item.name} — {item.formula}</option>)}
+        </select>
+      </label>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(210px,1fr))",gap:12,marginTop:14}}>
+        {[
+          ["Complex ion",selected.complex],
+          ["Central metal",selected.metal],
+          ["Ligand",selected.ligand],
+          ["Coordination number",String(selected.coordination)],
+          ["Geometry",selected.geometry],
+          ["Metal oxidation state",(selected.oxidation>0?"+":"")+selected.oxidation]
+        ].map(([label,value])=><div key={label} style={{padding:12,borderRadius:10,background:"#f3f6ff"}}><div style={{fontSize:11,color:"#68748b"}}>{label}</div><strong>{value}</strong></div>)}
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(220px,.85fr)",gap:14,alignItems:"center",marginTop:14}}>
+        <div style={{background:"#101b36",borderRadius:14,padding:12,minWidth:0}}>
+          <svg viewBox="0 0 420 330" role="img" aria-label={selected.geometry+" coordination model of "+selected.formula} style={{width:"100%",display:"block"}}>
+            {positions.map(([x,y],index)=><line key={"bond"+index} x1="210" y1="165" x2={x} y2={y} stroke="#9fb5d8" strokeWidth="4" />)}
+            {positions.map(([x,y],index)=><g key={"ligand"+index}><circle cx={x} cy={y} r="27" fill="#dce8ff" stroke="#83a7e8" strokeWidth="2"/><text x={x} y={y+5} textAnchor="middle" fontSize="13" fontWeight="700" fill="#19345f">{selected.ligand.startsWith("NH₃")?"NH₃":selected.ligand.startsWith("CN")?"CN":"CO"}</text></g>)}
+            <circle cx="210" cy="165" r="34" fill="#f0b84b" stroke="#ffda8a" strokeWidth="3"/>
+            <text x="210" y="171" textAnchor="middle" fontSize="18" fontWeight="800" fill="#39280a">{selected.metal}</text>
+            <text x="210" y="315" textAnchor="middle" fontSize="12" fill="#dce5f2">Schematic coordination model · not to scale</text>
+          </svg>
+        </div>
+        <div style={{padding:14,borderRadius:12,background:"#f7f9fe",border:"1px solid #e1e8f5"}}>
+          <h3 style={{marginTop:0}}>Compound overview</h3>
+          <p style={{lineHeight:1.6}}><strong>Formula:</strong> {selected.formula}</p>
+          <p style={{lineHeight:1.6}}><strong>Ligand count:</strong> {selected.ligandCount}</p>
+          <p style={{lineHeight:1.6}}>{selected.note}</p>
+        </div>
+      </div>
+      <div style={{marginTop:16,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Step-by-step coordination guide</h3>
+        <div style={{fontSize:12,color:"#68748b"}}>Step {step+1} of {steps.length}</div>
+        <p style={{lineHeight:1.7,minHeight:52}}>{steps[step]}</p>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+          <button type="button" onClick={()=>setStep(value=>Math.max(0,value-1))} disabled={step===0} style={{...styles.button,padding:"8px 12px"}}>Previous</button>
+          <button type="button" onClick={()=>setStep(value=>value===steps.length-1?0:value+1)} style={{...styles.button,padding:"8px 12px"}}>{step===steps.length-1?"Replay":"Next step"}</button>
+        </div>
+      </div>
+      <div style={{marginTop:14,padding:14,borderRadius:12,background:"#fff8e8",border:"1px solid #f2dfb3"}}>
+        <h3 style={{marginTop:0}}>Ligand quick guide</h3>
+        <p style={{marginBottom:6}}>NH₃ = ammine (neutral) · H₂O = aqua (neutral) · Cl⁻ = chlorido (−1) · CN⁻ = cyanido (−1) · CO = carbonyl (neutral)</p>
+        <p style={{marginBottom:0,fontSize:12,color:"#68748b"}}>Oxidation-state method: metal oxidation state + total ligand charge = complex-ion charge.</p>
+      </div>
+      <p style={{margin:"12px 0 0",fontSize:11,color:"#68748b",lineHeight:1.5}}>Theory-only educational model. Diagrams are schematic and do not provide instructions for preparing, handling or reacting chemicals.</p>
+    </div>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -2475,7 +2556,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Inorganic Chemistry"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -2752,6 +2833,8 @@ function ChemistryLab({ styles }) {
       )}
 
       {tab === "Organic Chemistry" && <div style={card}><OrganicChemistryLab styles={styles} /></div>}
+
+      {tab === "Inorganic Chemistry" && <div style={card}><CoordinationChemistryLab styles={styles} /></div>}
 
       {tab === "Chemical Bonding" && (
         <div style={card}>
