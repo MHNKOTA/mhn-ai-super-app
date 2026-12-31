@@ -1925,9 +1925,10 @@ function PhysicsLab({ styles }) {
     ,{ id: "pendulumperiod", name: "Simple Pendulum Period", first: "Pendulum length", firstUnit: "m", second: "Gravitational acceleration", secondUnit: "m/s²", formula: "Period = 2π × √(Length ÷ Gravitational acceleration)", note: "This idealised model estimates the period of a simple pendulum for small swings, treating the bob as a point mass and neglecting air resistance.", defaults: ["1", "9.8"] }
     ,{ id: "buoyancy", name: "Buoyant Force", first: "Fluid density", firstUnit: "kg/m³", second: "Displaced volume", secondUnit: "m³", formula: "Buoyant Force = Fluid Density × 9.8 × Displaced Volume", note: "This simplified Archimedes’ principle model estimates the upward buoyant force using near-Earth gravitational acceleration g = 9.8 m/s².", defaults: ["1000", "0.01"] }
     ,{ id: "wavefrequency", name: "Wave Frequency", first: "Wave speed", firstUnit: "m/s", second: "Wavelength", secondUnit: "m", formula: "Frequency = Wave Speed ÷ Wavelength", note: "For a periodic wave in a uniform medium, frequency is wave speed divided by wavelength.", defaults: ["10", "2"] }
+    ,{ id: "waveperiod", name: "Wave Period", first: "Frequency", firstUnit: "Hz", second: "—", secondUnit: "not needed", formula: "Period = 1 ÷ Frequency", note: "The period is the time taken for one complete wave cycle. This calculator uses the reciprocal of frequency.", defaults: ["5", "0"] }
   ];
   const [selected, setSelected] = useState("motion");
-  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"], density: ["10", "2"], pressure: ["100", "2"], work: ["10", "5"], power: ["100", "5"], acceleration: ["20", "4"], momentum: ["5", "4"], impulse: ["10", "2"], potential: ["2", "5"], elastic: ["200", "0.1"], efficiency: ["80", "100"], springforce: ["200", "0.1"], springperiod: ["1", "100"], pendulumperiod: ["1", "9.8"], buoyancy: ["1000", "0.01"], wavefrequency: ["10", "2"] });
+  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"], density: ["10", "2"], pressure: ["100", "2"], work: ["10", "5"], power: ["100", "5"], acceleration: ["20", "4"], momentum: ["5", "4"], impulse: ["10", "2"], potential: ["2", "5"], elastic: ["200", "0.1"], efficiency: ["80", "100"], springforce: ["200", "0.1"], springperiod: ["1", "100"], pendulumperiod: ["1", "9.8"], buoyancy: ["1000", "0.01"], wavefrequency: ["10", "2"], waveperiod: ["5", "0"] });
   const experiment = experiments.find(item => item.id === selected) || experiments[0];
   const firstValue = Number(values[selected][0]);
   const secondValue = Number(values[selected][1]);
@@ -1999,6 +2000,10 @@ function PhysicsLab({ styles }) {
     if (firstValue < 0) warning = "Wave speed cannot be negative.";
     else if (secondValue <= 0) warning = "Wavelength must be greater than zero.";
     else { answer = firstValue / secondValue; answerUnit = "Hz"; answerLabel = "Wave frequency"; }
+  }
+  else if (selected === "waveperiod") {
+    if (firstValue <= 0) warning = "Frequency must be greater than zero.";
+    else { answer = 1 / firstValue; answerUnit = "s"; answerLabel = "Wave period"; }
   }
   function updateValue(index, value) {
     setValues(current => ({ ...current, [selected]: current[selected].map((item, i) => i === index ? value : item) }));
