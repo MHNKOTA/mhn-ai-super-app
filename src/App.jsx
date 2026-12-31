@@ -2038,7 +2038,7 @@ function BondingDiagram({ example }) {
 }
 
 
-function MolecularShapeViewer() {
+function MolecularShapeViewer({ styles }) {
   const [moleculeId, setMoleculeId] = useState("H2O");
   const [rotation, setRotation] = useState({ y: -25, x: 18 });
   const molecules = {
@@ -2601,7 +2601,7 @@ function ChemistryLab({ styles }) {
               <BondingDiagram example={bondExample} />
               <div style={{ fontSize: 11, opacity: .7, marginTop: 10 }}>Conceptual electron representation — not to scale</div>
             </div>
-            <MolecularShapeViewer />
+            <MolecularShapeViewer styles={styles} />
             <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "#f7f9fd", border: "1px solid #e1e8f5" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><strong>Step {bondStep + 1} of {bonding.steps.length}</strong><span style={{ fontSize: 12, color: "#68748b" }}>{bonding.typeLabel}</span></div>
               <div style={{ height: 6, background: "#e5eaf2", borderRadius: 10, overflow: "hidden", margin: "10px 0 14px" }}><div style={{ height: "100%", width: `${((bondStep + 1) / bonding.steps.length) * 100}%`, background: "#315efb", transition: "width 250ms ease" }} /></div>
