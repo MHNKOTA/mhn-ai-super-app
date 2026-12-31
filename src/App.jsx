@@ -1920,9 +1920,10 @@ function PhysicsLab({ styles }) {
     ,{ id: "potential", name: "Gravitational Potential Energy", first: "Mass", firstUnit: "kg", second: "Height", secondUnit: "m", formula: "Gravitational Potential Energy = Mass × 9.8 × Height", note: "This simplified model calculates gravitational potential energy near Earth's surface using g = 9.8 m/s² and a chosen reference level.", defaults: ["2", "5"] }
     ,{ id: "elastic", name: "Elastic Potential Energy", first: "Spring constant", firstUnit: "N/m", second: "Extension", secondUnit: "m", formula: "Elastic Potential Energy = ½ × Spring constant × Extension²", note: "This idealised Hooke's-law model calculates stored elastic energy for a spring within its linear elastic range.", defaults: ["200", "0.1"] }
     ,{ id: "efficiency", name: "Efficiency", first: "Useful output energy", firstUnit: "J", second: "Input energy", secondUnit: "J", formula: "Efficiency = (Useful Output Energy ÷ Input Energy) × 100%", note: "Efficiency compares useful energy output with total energy input. In this simplified model, useful output cannot exceed input energy.", defaults: ["80", "100"] }
+    ,{ id: "springforce", name: "Hooke’s Law (Spring Force)", first: "Spring constant", firstUnit: "N/m", second: "Extension", secondUnit: "m", formula: "Spring Force = Spring constant × Extension", note: "This idealised Hooke’s-law model calculates the magnitude of restoring force within a spring’s linear elastic range.", defaults: ["200", "0.1"] }
   ];
   const [selected, setSelected] = useState("motion");
-  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"], density: ["10", "2"], pressure: ["100", "2"], work: ["10", "5"], power: ["100", "5"], acceleration: ["20", "4"], momentum: ["5", "4"], impulse: ["10", "2"], potential: ["2", "5"], elastic: ["200", "0.1"], efficiency: ["80", "100"] });
+  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"], density: ["10", "2"], pressure: ["100", "2"], work: ["10", "5"], power: ["100", "5"], acceleration: ["20", "4"], momentum: ["5", "4"], impulse: ["10", "2"], potential: ["2", "5"], elastic: ["200", "0.1"], efficiency: ["80", "100"], springforce: ["200", "0.1"] });
   const experiment = experiments.find(item => item.id === selected) || experiments[0];
   const firstValue = Number(values[selected][0]);
   const secondValue = Number(values[selected][1]);
@@ -1971,6 +1972,9 @@ function PhysicsLab({ styles }) {
     else if (firstValue < 0) warning = "Useful output energy cannot be negative.";
     else if (firstValue > secondValue) warning = "Useful output energy cannot exceed input energy in this simplified model.";
     else { answer = (firstValue / secondValue) * 100; answerUnit = "%"; answerLabel = "Efficiency"; }
+  } else if (selected === "springforce") {
+    if (firstValue < 0 || secondValue < 0) warning = "Spring constant and extension cannot be negative in this model.";
+    else { answer = firstValue * secondValue; answerUnit = "N"; answerLabel = "Spring force magnitude"; }
   }
   function updateValue(index, value) {
     setValues(current => ({ ...current, [selected]: current[selected].map((item, i) => i === index ? value : item) }));
