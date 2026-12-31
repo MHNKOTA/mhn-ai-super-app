@@ -1913,9 +1913,10 @@ function PhysicsLab({ styles }) {
     ,{ id: "density", name: "Density", first: "Mass", firstUnit: "kg", second: "Volume", secondUnit: "m³", formula: "Density = Mass ÷ Volume", note: "Density describes how much mass is contained in a given volume. This model calculates average density from the two values.", defaults: ["10", "2"] }
     ,{ id: "pressure", name: "Pressure", first: "Force", firstUnit: "N", second: "Area", secondUnit: "m²", formula: "Pressure = Force ÷ Area", note: "Pressure is the force distributed over a surface area. This calculator uses an idealised uniform-pressure model.", defaults: ["100", "2"] }
     ,{ id: "work", name: "Work", first: "Force", firstUnit: "N", second: "Displacement", secondUnit: "m", formula: "Work = Force × Displacement", note: "For a constant force acting in the direction of displacement, work is the product of force and displacement.", defaults: ["10", "5"] }
+    ,{ id: "power", name: "Power", first: "Work", firstUnit: "J", second: "Time", secondUnit: "s", formula: "Power = Work ÷ Time", note: "Power describes how quickly work is done or energy is transferred. This calculator uses average power.", defaults: ["100", "5"] }
   ];
   const [selected, setSelected] = useState("motion");
-  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"], density: ["10", "2"], pressure: ["100", "2"], work: ["10", "5"] });
+  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"], density: ["10", "2"], pressure: ["100", "2"], work: ["10", "5"], power: ["100", "5"] });
   const experiment = experiments.find(item => item.id === selected) || experiments[0];
   const firstValue = Number(values[selected][0]);
   const secondValue = Number(values[selected][1]);
@@ -1943,8 +1944,11 @@ function PhysicsLab({ styles }) {
   } else if (selected === "pressure") {
     if (secondValue <= 0) warning = "Area must be greater than zero.";
     else { answer = firstValue / secondValue; answerUnit = "Pa"; answerLabel = "Pressure"; }
-  } else {
+  } else if (selected === "work") {
     answer = firstValue * secondValue; answerUnit = "J"; answerLabel = "Work";
+  } else {
+    if (secondValue <= 0) warning = "Time must be greater than zero.";
+    else { answer = firstValue / secondValue; answerUnit = "W"; answerLabel = "Power"; }
   }
   function updateValue(index, value) {
     setValues(current => ({ ...current, [selected]: current[selected].map((item, i) => i === index ? value : item) }));
