@@ -382,21 +382,11 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
     mathfield.value = mathLatex;
     mathfield.mathVirtualKeyboardPolicy = "manual";
     const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
-    const mhnMathLayout = {
-      label: "MHN Math",
-      tooltip: "Powers, fractions, roots, symbols and functions",
-      rows: [
-        ["#@^{2}", "#@^{n}", "\\sqrt{#0}", "\\frac{#@}{#?}"],
-        ["\\pi", "\\theta", "\\leq", "\\geq"],
-        ["\\neq", "\\pm", "\\times", "\\div"],
-        ["\\sin(#0)", "\\cos(#0)", "\\tan(#0)", "\\log(#0)", "\\ln(#0)"]
-      ]
-    };
     const keyboardVariables = ["--keyboard-zindex", "--keycap-height", "--keycap-font-size", "--keycap-gap", "--keyboard-toolbar-font-size", "--keyboard-padding-horizontal", "--keyboard-padding-top", "--keyboard-padding-bottom"];
     const previousKeyboardStyles = Object.fromEntries(keyboardVariables.map(name => [name, document.body.style.getPropertyValue(name)]));
     const configureMathKeyboard = () => {
       if (window.mathVirtualKeyboard) {
-        window.mathVirtualKeyboard.layouts = [mhnMathLayout, "numeric", "symbols", "alphabetic", "greek"];
+        window.mathVirtualKeyboard.layouts = ["numeric", "functions", "symbols", "alphabetic", "greek"];
         window.mathVirtualKeyboard.container = document.body;
       }
     };
@@ -656,7 +646,7 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
               style={{ display: "block", width: "100%", minWidth: "100%", maxWidth: "100%", boxSizing: "border-box" }}
             />
             <div className="mhn-math-dialog-actions">
-              <button type="button" onClick={() => { const field = mathFieldRef.current; if (!field) return; if (window.mathVirtualKeyboard) { window.mathVirtualKeyboard.layouts = [{ label: "MHN Math", tooltip: "Powers, fractions, roots, symbols and functions", rows: [["#@^{2}", "#@^{n}", "\\sqrt{#0}", "\\frac{#@}{#?}"], ["\\pi", "\\theta", "\\leq", "\\geq"], ["\\neq", "\\pm", "\\times", "\\div"], ["\\sin(#0)", "\\cos(#0)", "\\tan(#0)", "\\log(#0)", "\\ln(#0)"]] }, "numeric", "symbols", "alphabetic", "greek"]; window.mathVirtualKeyboard.container = document.body; } field.focus(); window.mathVirtualKeyboard?.show(); }} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9" }}>Show math keyboard</button>
+              <button type="button" onClick={() => { const field = mathFieldRef.current; if (!field) return; if (window.mathVirtualKeyboard) { window.mathVirtualKeyboard.layouts = ["numeric", "functions", "symbols", "alphabetic", "greek"]; window.mathVirtualKeyboard.container = document.body; } field.focus(); window.mathVirtualKeyboard?.show(); }} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9" }}>Show math keyboard</button>
               <button type="button" onClick={() => { if (mathFieldRef.current) mathFieldRef.current.value = ""; setMathLatex(""); }} style={{ ...styles.button, background: "#f4f7fc", color: "#334155" }}>Clear</button>
               <button type="button" disabled={!mathLatex.trim()} onClick={() => {
                 const expression = mathLatex.trim();
