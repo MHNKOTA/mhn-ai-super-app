@@ -2286,6 +2286,147 @@ function OrganicChemistryLab({ styles }) {
   );
 }
 
+function OrganicReactionPredictor({ styles }) {
+  const questions = [
+    {
+      id:"ethene-hydrogenation",
+      title:"Hydrogenation of ethene",
+      reaction:"CH₂=CH₂ + H₂ → ?",
+      prompt:"Which product forms when hydrogen adds across the carbon–carbon double bond?",
+      options:["Ethane (CH₃–CH₃)","Ethyne (HC≡CH)","Ethanol (CH₃CH₂OH)","Ethanoic acid (CH₃COOH)"],
+      answer:0,
+      product:"Ethane (CH₃–CH₃)",
+      family:"Addition — hydrogenation",
+      explanation:"The C=C double bond becomes a C–C single bond as one hydrogen atom is added to each carbon. The carbon skeleton stays the same."
+    },
+    {
+      id:"ethene-hbr",
+      title:"Addition of hydrogen bromide to ethene",
+      reaction:"CH₂=CH₂ + HBr → ?",
+      prompt:"What is the organic product of this addition reaction?",
+      options:["Bromoethane (CH₃CH₂Br)","Bromomethane (CH₃Br)","Ethene dibromide (CH₂BrCH₂Br)","Ethanol (CH₃CH₂OH)"],
+      answer:0,
+      product:"Bromoethane (CH₃CH₂Br)",
+      family:"Electrophilic addition",
+      explanation:"The double bond is converted into a single bond and H and Br add across the two carbon atoms. Because ethene is symmetrical, this gives bromoethane."
+    },
+    {
+      id:"propene-hbr",
+      title:"Addition of HBr to propene",
+      reaction:"CH₃–CH=CH₂ + HBr → ?",
+      prompt:"For the usual introductory Markovnikov addition model, which is the major product?",
+      options:["2-Bromopropane (CH₃–CHBr–CH₃)","1-Bromopropane (CH₃–CH₂–CH₂Br)","1,2-Dibromopropane","Propan-2-ol"],
+      answer:0,
+      product:"2-Bromopropane (CH₃–CHBr–CH₃)",
+      family:"Electrophilic addition — Markovnikov orientation",
+      explanation:"In the standard introductory ionic model, hydrogen adds to the terminal carbon and bromine attaches to the more substituted middle carbon. This gives 2-bromopropane as the major product."
+    },
+    {
+      id:"ethene-bromine",
+      title:"Addition of bromine to ethene",
+      reaction:"CH₂=CH₂ + Br₂ → ?",
+      prompt:"Which product forms when bromine adds across the double bond in the standard reaction model?",
+      options:["1,2-Dibromoethane (CH₂Br–CH₂Br)","Bromoethane (CH₃CH₂Br)","Bromomethane (CH₃Br)","Ethane (CH₃CH₃)"],
+      answer:0,
+      product:"1,2-Dibromoethane (CH₂Br–CH₂Br)",
+      family:"Electrophilic addition",
+      explanation:"The π bond is replaced by a C–C single bond and one bromine atom attaches to each carbon. The product is a vicinal dibromide."
+    },
+    {
+      id:"esterification",
+      title:"Esterification",
+      reaction:"CH₃COOH + CH₃CH₂OH ⇌ ?",
+      prompt:"Which pair of products is formed from ethanoic acid and ethanol?",
+      options:["Ethyl ethanoate + water","Methanol + carbon dioxide","Ethanal + hydrogen","Ethene + water"],
+      answer:0,
+      product:"Ethyl ethanoate (CH₃COOCH₂CH₃) + water (H₂O)",
+      family:"Condensation — esterification",
+      explanation:"The acid and alcohol combine to form an ester and water. The reaction is reversible, so the equilibrium arrow is used."
+    }
+  ];
+  const [index,setIndex]=useState(0);
+  const [choice,setChoice]=useState(null);
+  const [checked,setChecked]=useState(false);
+  const [score,setScore]=useState(0);
+  const [answered,setAnswered]=useState([]);
+  const current=questions[index];
+  const isCorrect=checked && choice===current.answer;
+  function checkAnswer(){
+    if(choice===null || checked) return;
+    setChecked(true);
+    if(choice===current.answer && !answered.includes(current.id)){
+      setScore(value=>value+1);
+      setAnswered(value=>[...value,current.id]);
+    }
+  }
+  function moveNext(){
+    if(index<questions.length-1){
+      setIndex(value=>value+1);
+      setChoice(null);
+      setChecked(false);
+    } else {
+      setIndex(0);
+      setChoice(null);
+      setChecked(false);
+      setScore(0);
+      setAnswered([]);
+    }
+  }
+  function restart(){
+    setIndex(0);setChoice(null);setChecked(false);setScore(0);setAnswered([]);
+  }
+  return (
+    <div>
+      <h2 style={{marginTop:0}}>Organic Reaction Predictor</h2>
+      <p style={{color:"#68748b",lineHeight:1.6}}>Predict the major organic product from the reactants. Choose an answer, check it, and reveal the reasoning behind the reaction.</p>
+      <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",alignItems:"center",marginBottom:8}}>
+        <strong>Question {index+1} of {questions.length}</strong>
+        <span style={{fontSize:13,fontWeight:700,color:"#315efb"}}>Score: {score}/{questions.length}</span>
+      </div>
+      <div style={{height:7,background:"#e2e8f2",borderRadius:10,overflow:"hidden",marginBottom:14}}>
+        <div role="progressbar" aria-label="Reaction prediction progress" aria-valuemin={1} aria-valuemax={questions.length} aria-valuenow={index+1} style={{height:"100%",width:(((index+1)/questions.length)*100)+"%",background:"#315efb",transition:"width 250ms ease"}} />
+      </div>
+      <div style={{padding:14,borderRadius:12,background:"#101b36",color:"#fff"}}>
+        <div style={{fontSize:11,color:"#aebfdd"}}>{current.title}</div>
+        <div style={{fontSize:21,fontWeight:800,lineHeight:1.7,marginTop:6,overflowWrap:"anywhere"}}>{current.reaction}</div>
+        <p style={{fontSize:13,color:"#dce7f8",lineHeight:1.6,marginBottom:0}}>{current.prompt}</p>
+      </div>
+      <div style={{display:"grid",gap:9,marginTop:14}}>
+        {current.options.map((option,optionIndex)=>{
+          const selected=choice===optionIndex;
+          const correct=checked && optionIndex===current.answer;
+          const wrong=checked && selected && optionIndex!==current.answer;
+          return <button key={option} type="button" disabled={checked} onClick={()=>setChoice(optionIndex)} aria-pressed={selected} style={{textAlign:"left",padding:12,borderRadius:10,border:correct?"2px solid #23945d":wrong?"2px solid #d45b5b":selected?"2px solid #315efb":"1px solid #dfe7f5",background:correct?"#e9f7ef":wrong?"#fff0f0":selected?"#edf3ff":"#fff",color:"#20304a",cursor:checked?"default":"pointer",fontWeight:selected||correct?700:500}}>
+            <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:25,height:25,borderRadius:20,background:correct?"#23945d":wrong?"#d45b5b":selected?"#315efb":"#edf1fa",color:correct||wrong||selected?"#fff":"#43516a",fontSize:12,marginRight:9}}>{String.fromCharCode(65+optionIndex)}</span>{option}
+            {correct && <span style={{float:"right",color:"#17643a"}}>Correct</span>}
+            {wrong && <span style={{float:"right",color:"#a52f2f"}}>Your choice</span>}
+          </button>;
+        })}
+      </div>
+      {!checked ? (
+        <button type="button" disabled={choice===null} onClick={checkAnswer} style={{...styles.button,marginTop:14,padding:"10px 16px",opacity:choice===null?.55:1}}>Check answer</button>
+      ) : (
+        <div style={{marginTop:14,padding:14,borderRadius:11,background:isCorrect?"#eaf7ef":"#fff5e9",border:"1px solid "+(isCorrect?"#b8dfc6":"#f0d6ad")}}>
+          <strong style={{color:isCorrect?"#17643a":"#8a5413"}}>{isCorrect?"Correct prediction!":"Not quite — review the product."}</strong>
+          <div style={{marginTop:7,fontSize:14}}><strong>Major product:</strong> {current.product}</div>
+          <div style={{marginTop:6,fontSize:13}}><strong>Reaction family:</strong> {current.family}</div>
+          <p style={{fontSize:13,lineHeight:1.7,color:"#42516a",marginBottom:0}}>{current.explanation}</p>
+        </div>
+      )}
+      <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:14}}>
+        <button type="button" disabled={index===0 && !checked} onClick={()=>{setIndex(value=>Math.max(0,value-1));setChoice(null);setChecked(false);}} style={{...styles.button,padding:"9px 13px",opacity:index===0&&!checked?.5:1}}>Previous</button>
+        <button type="button" disabled={!checked} onClick={moveNext} style={{...styles.button,padding:"9px 13px"}}>{index===questions.length-1?"Restart quiz":"Next question"}</button>
+        <button type="button" onClick={restart} style={{...styles.button,padding:"9px 13px",background:"#edf1fa",color:"#24324b"}}>Start over</button>
+      </div>
+      <div style={{marginTop:14,padding:12,borderRadius:10,background:"#f5f8ff",border:"1px solid #e1e8f5"}}>
+        <strong style={{fontSize:13}}>Learning tip</strong>
+        <p style={{fontSize:12,color:"#68748b",lineHeight:1.6,margin:"5px 0 0"}}>First identify the functional group and reaction type. Then track which bonds are broken and formed before choosing the product. This is a symbolic classroom exercise, not a guide to carrying out reactions.</p>
+      </div>
+      <p style={{fontSize:11,color:"#68748b",lineHeight:1.5,marginBottom:0,marginTop:12}}>Theory-only learning activity. No laboratory conditions, reagent quantities, preparation methods, or chemical-handling instructions are included.</p>
+    </div>
+  );
+}
+
 function AdvancedOrganicMechanismLab({ styles }) {
   const mechanisms = [
     {
@@ -2676,7 +2817,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Inorganic Chemistry"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -2955,6 +3096,8 @@ function ChemistryLab({ styles }) {
       {tab === "Organic Chemistry" && <div style={card}><OrganicChemistryLab styles={styles} /></div>}
 
       {tab === "Reaction Mechanisms" && <div style={card}><AdvancedOrganicMechanismLab styles={styles} /></div>}
+
+      {tab === "Reaction Predictor" && <div style={card}><OrganicReactionPredictor styles={styles} /></div>}
 
       {tab === "Inorganic Chemistry" && <div style={card}><CoordinationChemistryLab styles={styles} /></div>}
 
