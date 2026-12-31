@@ -1756,6 +1756,85 @@ function TeacherPracticalHub({ session, isAdmin, styles }) {
   );
 }
 
+
+function PhysicsLab({ styles }) {
+  const experiments = [
+    { id: "motion", name: "Motion", first: "Distance", firstUnit: "m", second: "Time", secondUnit: "s", formula: "Speed = Distance ÷ Time", note: "Speed tells us how much distance an object covers in a given time.", defaults: ["100", "20"] },
+    { id: "force", name: "Force", first: "Mass", firstUnit: "kg", second: "Acceleration", secondUnit: "m/s²", formula: "Force = Mass × Acceleration", note: "Newton's second law connects the net force on an object with its mass and acceleration.", defaults: ["5", "2"] },
+    { id: "energy", name: "Kinetic Energy", first: "Mass", firstUnit: "kg", second: "Velocity", secondUnit: "m/s", formula: "Kinetic Energy = ½ × Mass × Velocity²", note: "Kinetic energy is the energy an object has because of its motion.", defaults: ["2", "4"] },
+    { id: "waves", name: "Waves", first: "Frequency", firstUnit: "Hz", second: "Wavelength", secondUnit: "m", formula: "Wave Speed = Frequency × Wavelength", note: "For a periodic wave, speed is the product of frequency and wavelength.", defaults: ["5", "2"] },
+    { id: "electricity", name: "Ohm's Law", first: "Voltage", firstUnit: "V", second: "Current", secondUnit: "A", formula: "Resistance = Voltage ÷ Current", note: "This idealised relationship describes voltage, current and resistance in an ohmic conductor.", defaults: ["12", "2"] }
+  ];
+  const [selected, setSelected] = useState("motion");
+  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"] });
+  const experiment = experiments.find(item => item.id === selected) || experiments[0];
+  const firstValue = Number(values[selected][0]);
+  const secondValue = Number(values[selected][1]);
+  let answer = null;
+  let answerUnit = "";
+  let answerLabel = "";
+  let warning = "";
+  if (!Number.isFinite(firstValue) || !Number.isFinite(secondValue) || values[selected].some(value => value.trim() === "")) {
+    warning = "Enter valid numbers in both fields.";
+  } else if (selected === "motion") {
+    if (secondValue === 0) warning = "Time must be greater than zero.";
+    else { answer = firstValue / secondValue; answerUnit = "m/s"; answerLabel = "Speed"; }
+  } else if (selected === "force") {
+    answer = firstValue * secondValue; answerUnit = "N"; answerLabel = "Net force";
+  } else if (selected === "energy") {
+    answer = 0.5 * firstValue * secondValue * secondValue; answerUnit = "J"; answerLabel = "Kinetic energy";
+  } else if (selected === "waves") {
+    answer = firstValue * secondValue; answerUnit = "m/s"; answerLabel = "Wave speed";
+  } else {
+    if (secondValue === 0) warning = "Current must be greater than zero.";
+    else { answer = firstValue / secondValue; answerUnit = "Ω"; answerLabel = "Resistance"; }
+  }
+  function updateValue(index, value) {
+    setValues(current => ({ ...current, [selected]: current[selected].map((item, i) => i === index ? value : item) }));
+  }
+  return (
+    <section style={styles.panel}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <Atom size={28} color="#315efb" />
+        <div>
+          <h1 style={{ ...styles.heading, margin: 0 }}>MHN Interactive Physics Lab</h1>
+          <p style={{ color: "#68748b", margin: "6px 0 0" }}>Explore physics concepts with simple interactive experiments.</p>
+        </div>
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "20px 0" }}>
+        {experiments.map(item => (
+          <button key={item.id} type="button" onClick={() => setSelected(item.id)} style={{ ...styles.button, background: selected === item.id ? "#315efb" : "#edf1fa", color: selected === item.id ? "#fff" : "#24324b" }}>{item.name}</button>
+        ))}
+      </div>
+      <div style={{ ...styles.panel, background: "#f7f9fe", border: "1px solid #e1e8f5", boxShadow: "none" }}>
+        <h2 style={{ marginTop: 0 }}>{experiment.name} Experiment</h2>
+        <p style={{ color: "#68748b", lineHeight: 1.6 }}>{experiment.note}</p>
+        <p style={{ fontWeight: 700, color: "#2448b9" }}>{experiment.formula}</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14 }}>
+          <label style={{ display: "grid", gap: 6, color: "#344054", fontWeight: 600 }}>
+            {experiment.first} ({experiment.firstUnit})
+            <input type="number" step="any" value={values[selected][0]} onChange={event => updateValue(0, event.target.value)} style={styles.input} />
+          </label>
+          <label style={{ display: "grid", gap: 6, color: "#344054", fontWeight: 600 }}>
+            {experiment.second} ({experiment.secondUnit})
+            <input type="number" step="any" value={values[selected][1]} onChange={event => updateValue(1, event.target.value)} style={styles.input} />
+          </label>
+        </div>
+        <div aria-live="polite" style={{ marginTop: 18, padding: 16, borderRadius: 12, background: "#eaf2ff", border: "1px solid #d4e2ff" }}>
+          {warning ? <p style={{ margin: 0, color: "#a33b22" }}>{warning}</p> : <>
+            <div style={{ color: "#52627a", fontSize: 13 }}>{answerLabel}</div>
+            <div style={{ fontSize: 26, fontWeight: 750, color: "#173b87", marginTop: 4 }}>{Number(answer.toFixed(4))} {answerUnit}</div>
+            <div style={{ color: "#52627a", fontSize: 13, marginTop: 6 }}>Calculated from the values entered above.</div>
+          </>}
+        </div>
+      </div>
+      <div style={{ marginTop: 18, color: "#68748b", fontSize: 13, lineHeight: 1.6 }}>
+        Learning note: These are simplified mathematical models for classroom learning. Change the values to observe how the result changes.
+      </div>
+    </section>
+  );
+}
+
 // ======================================================
 // MAIN APPLICATION
 // ======================================================
@@ -5092,7 +5171,8 @@ Important:
           active !== "Admin Analytics" &&
           active !== "AI Tutor" &&
           active !== "AI Search" &&
-          active !== "Practice Tests" && (
+          active !== "Practice Tests" &&
+          active !== "Physics Lab" && (
             <section style={styles.panel}>
               <Sparkles size={30} color="#315efb" />
               <h1 style={styles.heading}>{active}</h1>
@@ -5110,6 +5190,8 @@ Important:
               </button>
             </section>
           )}
+
+        {active === "Physics Lab" && <PhysicsLab styles={styles} />}
 
         <footer style={{
           marginTop: 45,
