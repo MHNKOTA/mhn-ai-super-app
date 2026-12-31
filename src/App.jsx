@@ -2800,8 +2800,8 @@ function ElectrochemistryCellLab({ styles }) {
           <text x="305" y="48" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">{cell.cathode}</text>
           <text x="150" y="258" textAnchor="middle" fill="#ffca85" fontSize="12" fontWeight="700">Anode (−)</text>
           <text x="305" y="258" textAnchor="middle" fill="#8de6c6" fontSize="12" fontWeight="700">Cathode (+)</text>
-          <text x="150" y="178" textAnchor="middle" fill="#dce8ff" fontSize="11">{cell.anodeIon}</text>
-          <text x="305" y="178" textAnchor="middle" fill="#dce8ff" fontSize="11">{cell.cathodeIon}</text>
+          <text x="150" y="198" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="700">{cell.anodeIon}</text>
+          <text x="305" y="198" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="700">{cell.cathodeIon}</text>
           <text x="230" y="288" textAnchor="middle" fill="#aabbd5" fontSize="10">Conceptual schematic · not to scale</text>
         </svg>
       </div>
