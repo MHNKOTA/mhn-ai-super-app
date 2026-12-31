@@ -2112,6 +2112,180 @@ function MolecularShapeViewer({ styles }) {
   );
 }
 
+
+function OrganicChemistryLab({ styles }) {
+  const molecules = [
+    {
+      id: "methane", name: "Methane", formula: "CH₄", family: "Alkane", group: "C–C / C–H single bonds",
+      summary: "The simplest alkane. Carbon forms four single covalent bonds in a tetrahedral arrangement.",
+      atoms: [{x:210,y:120,label:"C"},{x:210,y:48,label:"H"},{x:145,y:160,label:"H"},{x:275,y:160,label:"H"},{x:210,y:205,label:"H"}],
+      bonds: [[0,1,1],[0,2,1],[0,3,1],[0,4,1]]
+    },
+    {
+      id: "ethane", name: "Ethane", formula: "C₂H₆", family: "Alkane", group: "C–C single bond",
+      summary: "Two carbon atoms are joined by a single bond. Each carbon completes four bonds with hydrogen atoms.",
+      atoms: [{x:160,y:120,label:"C"},{x:260,y:120,label:"C"},{x:160,y:48,label:"H"},{x:100,y:160,label:"H"},{x:160,y:192,label:"H"},{x:260,y:48,label:"H"},{x:320,y:160,label:"H"},{x:260,y:192,label:"H"}],
+      bonds: [[0,1,1],[0,2,1],[0,3,1],[0,4,1],[1,5,1],[1,6,1],[1,7,1]]
+    },
+    {
+      id: "ethene", name: "Ethene", formula: "C₂H₄", family: "Alkene", group: "C=C double bond",
+      summary: "An alkene contains a carbon–carbon double bond. The double bond is the characteristic functional feature of this family.",
+      atoms: [{x:170,y:120,label:"C"},{x:250,y:120,label:"C"},{x:135,y:62,label:"H"},{x:135,y:178,label:"H"},{x:285,y:62,label:"H"},{x:285,y:178,label:"H"}],
+      bonds: [[0,1,2],[0,2,1],[0,3,1],[1,4,1],[1,5,1]]
+    },
+    {
+      id: "ethyne", name: "Ethyne", formula: "C₂H₂", family: "Alkyne", group: "C≡C triple bond",
+      summary: "An alkyne contains a carbon–carbon triple bond. Ethyne is the simplest member of this family.",
+      atoms: [{x:175,y:120,label:"C"},{x:245,y:120,label:"C"},{x:95,y:120,label:"H"},{x:325,y:120,label:"H"}],
+      bonds: [[0,1,3],[0,2,1],[1,3,1]]
+    },
+    {
+      id: "ethanol", name: "Ethanol", formula: "C₂H₆O", family: "Alcohol", group: "Hydroxyl (–OH)",
+      summary: "Ethanol contains a hydroxyl group attached to a carbon chain. This group identifies the alcohol family.",
+      atoms: [{x:105,y:120,label:"CH₃"},{x:205,y:120,label:"CH₂"},{x:295,y:120,label:"O"},{x:355,y:120,label:"H"}],
+      bonds: [[0,1,1],[1,2,1],[2,3,1]]
+    },
+    {
+      id: "ethanoic-acid", name: "Ethanoic acid", formula: "C₂H₄O₂", family: "Carboxylic acid", group: "Carboxyl (–COOH)",
+      summary: "The carboxyl group contains a carbonyl (C=O) and hydroxyl (O–H) arrangement on the same carbon.",
+      atoms: [{x:105,y:135,label:"CH₃"},{x:205,y:135,label:"C"},{x:205,y:55,label:"O"},{x:295,y:135,label:"O"},{x:355,y:135,label:"H"}],
+      bonds: [[0,1,1],[1,2,2],[1,3,1],[3,4,1]]
+    },
+    {
+      id: "propanone", name: "Propanone", formula: "C₃H₆O", family: "Ketone", group: "Carbonyl (>C=O)",
+      summary: "Propanone has a carbonyl group within the carbon chain, so it belongs to the ketone family.",
+      atoms: [{x:105,y:135,label:"CH₃"},{x:210,y:135,label:"C"},{x:210,y:55,label:"O"},{x:315,y:135,label:"CH₃"}],
+      bonds: [[0,1,1],[1,2,2],[1,3,1]]
+    },
+    {
+      id: "benzene", name: "Benzene", formula: "C₆H₆", family: "Aromatic hydrocarbon", group: "Conjugated ring",
+      summary: "Benzene has a six-carbon ring with delocalised π electrons. The alternating-bond drawing is a simplified representation.",
+      atoms: [{x:210,y:45,label:"C"},{x:280,y:85,label:"C"},{x:280,y:165,label:"C"},{x:210,y:205,label:"C"},{x:140,y:165,label:"C"},{x:140,y:85,label:"C"}],
+      bonds: [[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[5,0,1]]
+    }
+  ];
+  const reactions = [
+    {
+      id: "addition", name: "Addition", equation: "Ethene + hydrogen → ethane",
+      description: "A simple addition concept: atoms are added across the carbon–carbon double bond, converting it to a single bond.",
+      stages: ["Starting molecule: ethene contains a C=C double bond.", "The double bond is represented as opening to allow two new atoms to join the carbon atoms.", "The product model is ethane, with a C–C single bond."]
+    },
+    {
+      id: "esterification", name: "Esterification", equation: "Ethanoic acid + ethanol ⇌ ethyl ethanoate + water",
+      description: "A carboxylic acid and an alcohol can form an ester and water. This is shown only as a reaction concept, not as a practical procedure.",
+      stages: ["Identify the carboxyl group (–COOH) in ethanoic acid.", "Identify the hydroxyl group (–OH) in ethanol.", "The conceptual product contains the ester linkage (–COO–) and water."]
+    },
+    {
+      id: "polymerisation", name: "Polymerisation", equation: "Many ethene molecules → poly(ethene)",
+      description: "Many ethene molecules join to form a long-chain polymer. The repeating unit is –CH₂–CH₂–.",
+      stages: ["Ethene is the small starting molecule (monomer).", "The C=C double bond is represented as becoming C–C links between neighbouring units.", "A long chain of repeating –CH₂–CH₂– units forms the polymer."]
+    }
+  ];
+  const [moleculeId, setMoleculeId] = useState("ethanol");
+  const [reactionId, setReactionId] = useState("addition");
+  const [reactionStep, setReactionStep] = useState(0);
+  const [showAllGroups, setShowAllGroups] = useState(false);
+  const molecule = molecules.find(item => item.id === moleculeId) || molecules[0];
+  const reaction = reactions.find(item => item.id === reactionId) || reactions[0];
+  const atomColors = { C: "#536987", H: "#dce5f2", O: "#d85c68", N: "#527bd5" };
+  function bondOffsets(order) {
+    if (order === 3) return [-5, 0, 5];
+    if (order === 2) return [-3.5, 3.5];
+    return [0];
+  }
+  return (
+    <div>
+      <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+        <h2 style={{margin:"0 0 4px"}}>Interactive Organic Chemistry Lab</h2>
+        <span style={{fontSize:11,fontWeight:700,padding:"5px 9px",borderRadius:20,background:"#e9f6ef",color:"#17643a"}}>Digital learning model</span>
+      </div>
+      <p style={{color:"#68748b",lineHeight:1.6,marginTop:4}}>Explore organic molecules, identify functional groups, and follow simplified reaction concepts through visual steps.</p>
+
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12,marginTop:14}}>
+        <label style={{display:"grid",gap:6,fontWeight:650}}>
+          Select an organic molecule
+          <select value={moleculeId} onChange={event=>setMoleculeId(event.target.value)} style={styles.input}>
+            {molecules.map(item=><option key={item.id} value={item.id}>{item.name} ({item.formula})</option>)}
+          </select>
+        </label>
+        <div style={{padding:12,borderRadius:10,background:"#f3f6ff"}}>
+          <div style={{fontSize:11,color:"#68748b"}}>Organic family</div>
+          <strong>{molecule.family}</strong>
+          <div style={{fontSize:11,color:"#68748b",marginTop:7}}>Characteristic feature</div>
+          <strong>{molecule.group}</strong>
+        </div>
+      </div>
+
+      <div style={{display:"grid",gridTemplateColumns:"minmax(0,1.2fr) minmax(190px,.8fr)",gap:14,alignItems:"center",marginTop:14}}>
+        <div style={{background:"#101b36",borderRadius:14,padding:12,minWidth:0}}>
+          <svg viewBox="0 0 420 250" role="img" aria-label={"Simplified 2D structural diagram of "+molecule.name} style={{width:"100%",display:"block"}}>
+            {molecule.bonds.map((bond,index)=>{
+              const a=molecule.atoms[bond[0]], b=molecule.atoms[bond[1]];
+              const dx=b.x-a.x, dy=b.y-a.y, length=Math.sqrt(dx*dx+dy*dy)||1;
+              const nx=-dy/length, ny=dx/length;
+              return <g key={"bond-"+index}>{bondOffsets(bond[2]).map((offset,lineIndex)=><line key={lineIndex} x1={a.x+nx*offset} y1={a.y+ny*offset} x2={b.x+nx*offset} y2={b.y+ny*offset} stroke="#e5edf9" strokeWidth="3.2" strokeLinecap="round"/>)}</g>;
+            })}
+            {molecule.atoms.map((atom,index)=>{
+              const color=atom.label.startsWith("O")?"#e36b75":atom.label.startsWith("H")?"#e5edf9":"#91b4f3";
+              const width=atom.label.length>2?58:34;
+              return <g key={"atom-"+index}><rect x={atom.x-width/2} y={atom.y-17} width={width} height="34" rx="9" fill="#172b4d" stroke={color} strokeWidth="1.5"/><text x={atom.x} y={atom.y+6} textAnchor="middle" fontSize={atom.label.length>2?13:17} fontWeight="800" fill={color}>{atom.label}</text></g>;
+            })}
+            <text x="210" y="240" textAnchor="middle" fontSize="10" fill="#aebfdd">Simplified 2D structural formula · not to scale</text>
+          </svg>
+          <div style={{display:"flex",gap:12,justifyContent:"center",flexWrap:"wrap",color:"#dce7f8",fontSize:11}}>
+            <span>— single bond</span><span>= double bond</span><span>≡ triple bond</span>
+          </div>
+        </div>
+        <div style={{display:"grid",gap:10}}>
+          <div style={{padding:13,background:"#f3f6ff",borderRadius:10}}><div style={{fontSize:11,color:"#68748b"}}>Molecular formula</div><strong style={{fontSize:24}}>{molecule.formula}</strong></div>
+          <div style={{padding:13,background:"#fff",border:"1px solid #e1e8f5",borderRadius:10}}><div style={{fontSize:11,color:"#68748b"}}>Functional group / bonding feature</div><strong>{molecule.group}</strong></div>
+          <p style={{margin:0,color:"#52627a",fontSize:13,lineHeight:1.65}}>{molecule.summary}</p>
+        </div>
+      </div>
+
+      <div style={{marginTop:18,padding:14,border:"1px solid #e1e8f5",borderRadius:12,background:"#f8faff"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+          <h3 style={{margin:0}}>Functional Group Explorer</h3>
+          <button type="button" onClick={()=>setShowAllGroups(value=>!value)} style={{...styles.button,padding:"7px 10px",fontSize:12}}>{showAllGroups?"Hide group guide":"Show group guide"}</button>
+        </div>
+        <p style={{fontSize:12,color:"#68748b",lineHeight:1.5}}>A functional group is an atom or group of atoms that gives an organic family its characteristic chemical behaviour.</p>
+        <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
+          {["Alkane · C–C","Alkene · C=C","Alkyne · C≡C","Alcohol · –OH","Aldehyde · –CHO","Ketone · >C=O","Carboxylic acid · –COOH","Ester · –COO–","Amine · –NH₂"].map(group=><span key={group} style={{padding:"7px 10px",borderRadius:18,background:group.toLowerCase().includes(molecule.family.toLowerCase())?"#dce8ff":"#fff",border:"1px solid #dce4f0",fontSize:11,fontWeight:650,color:"#344563"}}>{group}</span>)}
+        </div>
+        {showAllGroups&&<div style={{marginTop:12,display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:8}}>
+          {[["Alkane","Only C–C single bonds"],["Alkene","At least one C=C double bond"],["Alkyne","At least one C≡C triple bond"],["Alcohol","Hydroxyl group: –OH"],["Aldehyde","Terminal carbonyl group: –CHO"],["Ketone","Carbonyl group within a carbon chain: >C=O"],["Carboxylic acid","Carboxyl group: –COOH"],["Ester","Ester linkage: –COO–"],["Amine","Nitrogen-containing group such as –NH₂"]].map(item=><div key={item[0]} style={{padding:10,borderRadius:9,background:"#fff"}}><strong style={{fontSize:12}}>{item[0]}</strong><div style={{fontSize:11,color:"#68748b",marginTop:4}}>{item[1]}</div></div>)}
+        </div>}
+      </div>
+
+      <div style={{marginTop:18,padding:14,borderRadius:12,background:"#f5f8ff",border:"1px solid #dfe7f5"}}>
+        <h3 style={{margin:"0 0 8px"}}>Organic Reaction Visualiser</h3>
+        <p style={{margin:"0 0 10px",fontSize:12,color:"#68748b"}}>Choose a reaction family and follow the conceptual changes in the molecules.</p>
+        <label style={{display:"grid",gap:6,maxWidth:360,fontWeight:650}}>
+          Reaction concept
+          <select value={reactionId} onChange={event=>{setReactionId(event.target.value);setReactionStep(0);}} style={styles.input}>
+            {reactions.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </label>
+        <div style={{marginTop:12,padding:13,borderRadius:10,background:"#101b36",color:"#fff"}}>
+          <div style={{fontSize:11,color:"#aebfdd"}}>Conceptual reaction equation</div>
+          <div style={{fontSize:17,fontWeight:750,lineHeight:1.6,marginTop:5}}>{reaction.equation}</div>
+        </div>
+        <p style={{fontSize:13,color:"#52627a",lineHeight:1.6}}>{reaction.description}</p>
+        <div style={{padding:12,borderRadius:10,background:"#fff",border:"1px solid #e1e8f5"}}>
+          <div style={{fontSize:12,color:"#68748b"}}>Step {reactionStep+1} of {reaction.stages.length}</div>
+          <div style={{height:6,background:"#e5eaf2",borderRadius:10,overflow:"hidden",margin:"8px 0 12px"}}><div style={{height:"100%",width:((reactionStep+1)/reaction.stages.length*100)+"%",background:"#315efb"}}/></div>
+          <p style={{margin:0,lineHeight:1.65}}>{reaction.stages[reactionStep]}</p>
+          <div style={{display:"flex",justifyContent:"space-between",gap:8,marginTop:12,flexWrap:"wrap"}}>
+            <button type="button" disabled={reactionStep===0} onClick={()=>setReactionStep(step=>Math.max(0,step-1))} style={{...styles.button,padding:"8px 12px"}}>Previous</button>
+            <button type="button" onClick={()=>setReactionStep(step=>step>=reaction.stages.length-1?0:step+1)} style={{...styles.button,padding:"8px 12px"}}>{reactionStep===reaction.stages.length-1?"Replay":"Next step"}</button>
+          </div>
+        </div>
+        <p style={{margin:"12px 0 0",fontSize:11,color:"#68748b",lineHeight:1.5}}>Safety and scope: this is a digital, theory-only learning model. It does not provide laboratory procedures, reaction conditions, or instructions for handling chemicals.</p>
+      </div>
+    </div>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -2301,7 +2475,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -2576,6 +2750,8 @@ function ChemistryLab({ styles }) {
           <p style={{ ...muted, fontSize: 12, marginBottom: 0, marginTop: 14 }}>Educational symbolic model only. It balances written formulas; it does not describe or recommend carrying out chemical reactions.</p>
         </div>
       )}
+
+      {tab === "Organic Chemistry" && <div style={card}><OrganicChemistryLab styles={styles} /></div>}
 
       {tab === "Chemical Bonding" && (
         <div style={card}>
