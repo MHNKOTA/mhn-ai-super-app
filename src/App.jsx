@@ -392,9 +392,11 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
     };
     const configureMathKeyboard = () => {
       if (window.mathVirtualKeyboard) {
-        window.mathVirtualKeyboard.layouts = ["numeric", "symbols", mhnMathLayout, "alphabetic", "greek"];
+        window.mathVirtualKeyboard.layouts = [mhnMathLayout, "numeric", "symbols", "alphabetic", "greek"];
+        window.mathVirtualKeyboard.container = document.body;
       }
     };
+    configureMathKeyboard();
     const previousKeyboardZIndex = document.body.style.getPropertyValue("--keyboard-zindex");
     document.body.style.setProperty("--keyboard-zindex", "11000");
     const handleMathInput = () => setMathLatex(mathfield.value);
@@ -414,14 +416,6 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
     };
   }, [mathEditorOpen]);
 
-
-  function insertMathToken(token) {
-    const current = valueRef.current || "";
-    const needsSpace = current.length > 0 && !/\\s$/.test(current) && !/[([{]$/.test(current);
-    const updated = current + (needsSpace ? " " : "") + token;
-    valueRef.current = updated;
-    onChange(updated);
-  }
 
   useEffect(() => {
     valueRef.current = value || "";
@@ -530,19 +524,6 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
           ∑ Open full Math Editor
         </button>
       </div>
-      <div style={{ marginTop: 8, marginBottom: 10 }}>
-        <div style={{ color: "#68748b", fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Math symbols – tap to insert</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: 6 }}>
-          {[
-            ["x²", "x^2"], ["xⁿ", "x^n"], ["√", "sqrt()"], ["a/b", "()/()"], ["π", "pi"], ["θ", "theta"],
-            ["≤", "<="], ["≥", ">="], ["≠", "!="], ["±", "+/-"], ["×", "*"], ["÷", "/"],
-            ["sin", "sin()"], ["cos", "cos()"], ["tan", "tan()"], ["log", "log()"], ["ln", "ln()"], ["( )", "()"]
-          ].map(([label, token]) => (
-            <button key={label} type="button" onClick={() => insertMathToken(token)} style={{ minWidth: 0, minHeight: 36, padding: "6px 3px", border: "1px solid #d7e0ef", borderRadius: 8, background: "#f4f7fc", color: "#20345e", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>{label}</button>
-          ))}
-        </div>
-        <div style={{ color: "#68748b", fontSize: 11, marginTop: 5 }}>Use the blank brackets to enter values, for example sqrt(25) or sin(30).</div>
-      </div>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 2, marginBottom: 12 }}>
         <button
           type="button"
@@ -574,7 +555,7 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
             <math-field ref={mathFieldRef} smart-fence virtual-keyboard-mode="manual" aria-label="Enter a mathematical expression"
               style={{ display: "block", width: "100%", minHeight: 104, padding: 14, border: "1px solid #b9c8e2", borderRadius: 10, fontSize: "1.45rem", background: "#fbfcff", boxSizing: "border-box" }} />
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-              <button type="button" onClick={() => { mathFieldRef.current?.focus(); if (window.mathVirtualKeyboard) { window.mathVirtualKeyboard.layouts = ["numeric", "symbols", { label: "MHN Math", tooltip: "Powers, fractions, roots, symbols and functions", rows: [["#@^{2}", "#@^{n}", "\\sqrt{#0}", "\\frac{#@}{#?}", "\\pi", "\\theta"], ["\\leq", "\\geq", "\\neq", "\\pm", "\\times", "\\div"], ["\\sin(#0)", "\\cos(#0)", "\\tan(#0)", "\\log(#0)", "\\ln(#0)", "(", ")"]] }, "alphabetic", "greek"]; window.mathVirtualKeyboard.show(); } } style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9" }}>Show math keyboard</button>
+              <button type="button" onClick={() => { const field = mathFieldRef.current; if (!field) return; if (window.mathVirtualKeyboard) { window.mathVirtualKeyboard.layouts = [{ label: "MHN Math", tooltip: "Powers, fractions, roots, symbols and functions", rows: [["#@^{2}", "#@^{n}", "\\sqrt{#0}", "\\frac{#@}{#?}", "\\pi", "\\theta"], ["\\leq", "\\geq", "\\neq", "\\pm", "\\times", "\\div"], ["\\sin(#0)", "\\cos(#0)", "\\tan(#0)", "\\log(#0)", "\\ln(#0)", "(", ")"]] }, "numeric", "symbols", "alphabetic", "greek"]; window.mathVirtualKeyboard.container = document.body; } field.focus(); window.mathVirtualKeyboard?.show(); }} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9" }}>Show math keyboard</button>
               <button type="button" onClick={() => { if (mathFieldRef.current) mathFieldRef.current.value = ""; setMathLatex(""); }} style={{ ...styles.button, background: "#f4f7fc", color: "#334155" }}>Clear</button>
               <button type="button" disabled={!mathLatex.trim()} onClick={() => {
                 const expression = mathLatex.trim();
