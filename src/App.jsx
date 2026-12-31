@@ -3103,8 +3103,8 @@ function ThermochemistryLab({ styles }) {
   const totalEnthalpy=reaction.dh*amount;
   const qCal=mass*specificHeat*deltaT/1000;
   const startY=154;
-  const endY=startY-(reaction.dh/2.2);
-  const peakY=Math.min(startY,endY)-reaction.activation*0.62;
+  const endY=startY-(reaction.dh/20);
+  const peakY=Math.min(startY,endY)-Math.min(reaction.activation*0.62,70);
   const steps=[
     {title:"Enthalpy (H)",detail:"Enthalpy is a measure of the energy content of a system at constant pressure. A reaction's enthalpy change is written ΔH."},
     {title:"Exothermic reactions",detail:"For an exothermic reaction, ΔH is negative. The products have lower enthalpy than the reactants and energy is released to the surroundings."},
