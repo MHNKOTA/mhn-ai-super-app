@@ -2165,6 +2165,7 @@ export default function App() {
     { name: "AI Search", icon: Search },
     { name: "AI Tutor", icon: Brain },
     { name: "Equation Solver", icon: Calculator },
+    { name: "Physics Lab", icon: Atom },
     { name: "Study Resources", icon: BookOpen },
     { name: "Practice Tests", icon: ClipboardList },
     { name: "Digital Library", icon: Library },
