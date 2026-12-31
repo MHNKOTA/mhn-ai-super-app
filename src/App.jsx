@@ -1982,6 +1982,61 @@ function PhysicsLab({ styles }) {
 }
 
 
+
+function BondingDiagram({ example }) {
+  const atomLabel = { fontSize: 28, fontWeight: 800, textAnchor: "middle", dominantBaseline: "middle", fill: "#fff" };
+  const electron = (cx, cy, key, fill = "#63d8ff", r = 5) => (
+    <circle key={key} cx={cx} cy={cy} r={r} fill={fill} stroke="#10203f" strokeWidth="1" />
+  );
+
+  if (example === "NaCl") {
+    const dots = [
+      [350, 58], [350, 82], [350, 130], [350, 154],
+      [326, 106], [374, 106], [326, 130], [374, 130]
+    ];
+    return (
+      <svg viewBox="0 0 520 220" role="img" aria-label="Lewis dot model of sodium chloride: sodium ion and chloride ion, with eight outer electrons around chloride" style={{ width: "100%", maxWidth: 520, display: "block", margin: "0 auto" }}>
+        <rect x="82" y="58" width="116" height="104" rx="14" fill="#263b65" stroke="#7893c5" />
+        <rect x="292" y="38" width="116" height="144" rx="14" fill="#263b65" stroke="#7893c5" />
+        <text x="140" y="110" style={atomLabel}>Na⁺</text>
+        <text x="350" y="110" style={atomLabel}>Cl⁻</text>
+        {dots.map(([x, y], i) => electron(x, y, i))}
+        <text x="140" y="194" textAnchor="middle" fontSize="13" fill="#c8d7f5">Sodium ion</text>
+        <text x="350" y="202" textAnchor="middle" fontSize="13" fill="#c8d7f5">Chloride ion · full octet</text>
+        <text x="245" y="28" textAnchor="middle" fontSize="13" fill="#9fb5df">Electrostatic attraction</text>
+        <path d="M205 110 H275" stroke="#f6c85f" strokeWidth="2" strokeDasharray="5 5" />
+      </svg>
+    );
+  }
+
+  if (example === "H2O") {
+    return (
+      <svg viewBox="0 0 520 220" role="img" aria-label="Lewis dot structure of water with two shared electron pairs and two lone pairs on oxygen" style={{ width: "100%", maxWidth: 520, display: "block", margin: "0 auto" }}>
+        <text x="130" y="112" style={atomLabel}>H</text>
+        <text x="260" y="112" style={atomLabel}>O</text>
+        <text x="390" y="112" style={atomLabel}>H</text>
+        {[[205,102],[205,122],[315,102],[315,122],[260,54],[260,74],[260,150],[260,170]].map(([x,y],i) => electron(x,y,i, i < 4 ? "#63d8ff" : "#ffd166"))}
+        <text x="260" y="208" textAnchor="middle" fontSize="13" fill="#c8d7f5">Two O–H shared pairs · two oxygen lone pairs</text>
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 520 220" role="img" aria-label="Lewis dot structure of carbon dioxide with two double bonds and two lone pairs on each oxygen" style={{ width: "100%", maxWidth: 520, display: "block", margin: "0 auto" }}>
+      <text x="100" y="112" style={atomLabel}>O</text>
+      <text x="260" y="112" style={atomLabel}>C</text>
+      <text x="420" y="112" style={atomLabel}>O</text>
+      {[
+        [180,94],[180,130],[202,94],[202,130],
+        [318,94],[318,130],[340,94],[340,130],
+        [100,48],[100,68],[100,154],[100,174],
+        [420,48],[420,68],[420,154],[420,174]
+      ].map(([x,y],i) => electron(x,y,i, i < 8 ? "#63d8ff" : "#ffd166"))}
+      <text x="260" y="208" textAnchor="middle" fontSize="13" fill="#c8d7f5">Two C=O double bonds · two lone pairs on each oxygen</text>
+    </svg>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -2366,7 +2421,7 @@ function ChemistryLab({ styles }) {
             </div>
             <div style={{ padding: 20, borderRadius: 12, background: "#101b36", color: "#fff", textAlign: "center" }}>
               <div style={{ fontSize: 12, opacity: .75, marginBottom: 10 }}>Simplified Lewis / bonding model</div>
-              <pre style={{ whiteSpace: "pre-wrap", fontFamily: "ui-monospace,monospace", fontSize: 20, fontWeight: 700, margin: 0, color: "#fff" }}>{bonding.diagram}</pre>
+              <BondingDiagram example={bondExample} />
               <div style={{ fontSize: 11, opacity: .7, marginTop: 10 }}>Conceptual electron representation — not to scale</div>
             </div>
             <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "#f7f9fd", border: "1px solid #e1e8f5" }}>
