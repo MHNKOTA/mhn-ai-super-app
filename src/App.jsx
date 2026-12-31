@@ -2347,17 +2347,17 @@ function OrganicReactionPredictor({ styles }) {
   const [index,setIndex]=useState(0);
   const [choice,setChoice]=useState(null);
   const [checked,setChecked]=useState(false);
-  const [score,setScore]=useState(0);
-  const [answered,setAnswered]=useState([]);
+  const [responses,setResponses]=useState({});
+  const [showResults,setShowResults]=useState(false);
   const current=questions[index];
   const isCorrect=checked && choice===current.answer;
+  const score=questions.filter(question=>responses[question.id]?.selected===question.answer).length;
+  const percentage=Math.round((score/questions.length)*100);
+
   function checkAnswer(){
     if(choice===null || checked) return;
+    setResponses(value=>({...value,[current.id]:{selected:choice,isCorrect:choice===current.answer}}));
     setChecked(true);
-    if(choice===current.answer && !answered.includes(current.id)){
-      setScore(value=>value+1);
-      setAnswered(value=>[...value,current.id]);
-    }
   }
   function moveNext(){
     if(index<questions.length-1){
@@ -2365,16 +2365,72 @@ function OrganicReactionPredictor({ styles }) {
       setChoice(null);
       setChecked(false);
     } else {
-      setIndex(0);
-      setChoice(null);
-      setChecked(false);
-      setScore(0);
-      setAnswered([]);
+      setShowResults(true);
     }
   }
   function restart(){
-    setIndex(0);setChoice(null);setChecked(false);setScore(0);setAnswered([]);
+    setIndex(0);
+    setChoice(null);
+    setChecked(false);
+    setResponses({});
+    setShowResults(false);
   }
+
+  if(showResults){
+    const correctQuestions=questions.filter(question=>responses[question.id]?.isCorrect);
+    const missedQuestions=questions.filter(question=>responses[question.id] && !responses[question.id].isCorrect);
+    const unansweredQuestions=questions.filter(question=>!responses[question.id]);
+    const feedback=score===questions.length
+      ?"Excellent work! You correctly identified every product and reaction family."
+      :score>=3
+        ?"Good progress. Review the explanations for the questions you missed, then try again."
+        :"Use the review below to revisit how bonds change in each reaction, then retry the quiz.";
+    return (
+      <div>
+        <h2 style={{marginTop:0}}>Quiz Results</h2>
+        <p style={{color:"#68748b",lineHeight:1.6}}>Your Organic Reaction Predictor summary.</p>
+        <div style={{padding:18,borderRadius:12,background:"#f3f6ff",border:"1px solid #dce5fb",textAlign:"center"}}>
+          <div style={{fontSize:13,color:"#52627c",fontWeight:700}}>FINAL SCORE</div>
+          <div style={{fontSize:38,fontWeight:800,color:"#2448b9",marginTop:4}}>{score}/{questions.length}</div>
+          <div style={{fontSize:20,fontWeight:700,color:"#20304a"}}>{percentage}%</div>
+          <div style={{height:9,background:"#e2e8f2",borderRadius:10,overflow:"hidden",marginTop:12}}>
+            <div style={{height:"100%",width:percentage+"%",background:"#315efb",transition:"width 250ms ease"}} />
+          </div>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:9,marginTop:12}}>
+          <div style={{padding:12,borderRadius:10,background:"#eaf7ef"}}><div style={{fontSize:12,color:"#38634a"}}>Correct</div><strong style={{fontSize:22,color:"#17643a"}}>{correctQuestions.length}</strong></div>
+          <div style={{padding:12,borderRadius:10,background:"#fff0f0"}}><div style={{fontSize:12,color:"#874747"}}>Incorrect</div><strong style={{fontSize:22,color:"#a52f2f"}}>{missedQuestions.length}</strong></div>
+          <div style={{padding:12,borderRadius:10,background:"#f1f3f8"}}><div style={{fontSize:12,color:"#52627c"}}>Unanswered</div><strong style={{fontSize:22,color:"#43516a"}}>{unansweredQuestions.length}</strong></div>
+        </div>
+        <div style={{marginTop:14,padding:13,borderRadius:10,background:"#f5f8ff",border:"1px solid #e1e8f5"}}>
+          <strong>Learning feedback</strong>
+          <p style={{fontSize:13,color:"#52627c",lineHeight:1.6,margin:"6px 0 0"}}>{feedback}</p>
+        </div>
+        <h3 style={{margin:"20px 0 10px"}}>Answer review</h3>
+        <div style={{display:"grid",gap:10}}>
+          {questions.map((question,questionIndex)=>{
+            const response=responses[question.id];
+            const correct=response?.selected===question.answer;
+            return (
+              <div key={question.id} style={{padding:12,borderRadius:10,border:"1px solid "+(correct?"#b8dfc6":"#e1e6ef"),background:correct?"#f2faf5":"#fff"}}>
+                <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+                  <strong style={{fontSize:13}}>Q{questionIndex+1}. {question.title}</strong>
+                  <span style={{fontSize:12,fontWeight:700,color:correct?"#17643a":"#a52f2f"}}>{correct?"Correct":response?"Incorrect":"Not answered"}</span>
+                </div>
+                <div style={{fontSize:13,marginTop:7,color:"#43516a"}}>Your answer: {response?question.options[response.selected]:"Not answered"}</div>
+                <div style={{fontSize:13,marginTop:4,color:"#17643a"}}>Correct answer: {question.options[question.answer]}</div>
+                <div style={{fontSize:12,marginTop:5,color:"#52627c"}}>Topic: {question.family}</div>
+                <p style={{fontSize:12,lineHeight:1.6,color:"#52627c",margin:"6px 0 0"}}>{question.explanation}</p>
+              </div>
+            );
+          })}
+        </div>
+        <button type="button" onClick={restart} style={{...styles.button,marginTop:16}}> <RotateCcw size={16} /> Retry Quiz</button>
+        <p style={{fontSize:11,color:"#68748b",lineHeight:1.5,marginBottom:0,marginTop:12}}>Theory-only learning activity. No laboratory conditions, reagent quantities, preparation methods, or chemical-handling instructions are included.</p>
+      </div>
+    );
+  }
+
   return (
     <div>
       <h2 style={{marginTop:0}}>Organic Reaction Predictor</h2>
@@ -2414,8 +2470,8 @@ function OrganicReactionPredictor({ styles }) {
         </div>
       )}
       <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:14}}>
-        <button type="button" disabled={index===0 && !checked} onClick={()=>{setIndex(value=>Math.max(0,value-1));setChoice(null);setChecked(false);}} style={{...styles.button,padding:"9px 13px",opacity:index===0&&!checked?.5:1}}>Previous</button>
-        <button type="button" disabled={!checked} onClick={moveNext} style={{...styles.button,padding:"9px 13px"}}>{index===questions.length-1?"Restart quiz":"Next question"}</button>
+        <button type="button" disabled={index===0} onClick={()=>{setIndex(value=>Math.max(0,value-1));setChoice(null);setChecked(false);}} style={{...styles.button,padding:"9px 13px",opacity:index===0?.5:1}}>Previous</button>
+        <button type="button" disabled={!checked} onClick={moveNext} style={{...styles.button,padding:"9px 13px"}}>{index===questions.length-1?"View results":"Next question"}</button>
         <button type="button" onClick={restart} style={{...styles.button,padding:"9px 13px",background:"#edf1fa",color:"#24324b"}}>Start over</button>
       </div>
       <div style={{marginTop:14,padding:12,borderRadius:10,background:"#f5f8ff",border:"1px solid #e1e8f5"}}>
@@ -2426,7 +2482,6 @@ function OrganicReactionPredictor({ styles }) {
     </div>
   );
 }
-
 function AdvancedOrganicMechanismLab({ styles }) {
   const mechanisms = [
     {
