@@ -385,9 +385,13 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
     const keyboardVariables = ["--keyboard-zindex", "--keycap-height", "--keycap-font-size", "--keycap-gap", "--keyboard-toolbar-font-size", "--keyboard-padding-horizontal", "--keyboard-padding-top", "--keyboard-padding-bottom"];
     const previousKeyboardStyles = Object.fromEntries(keyboardVariables.map(name => [name, document.body.style.getPropertyValue(name)]));
     const configureMathKeyboard = () => {
-      if (window.mathVirtualKeyboard) {
-        window.mathVirtualKeyboard.layouts = ["numeric", "functions", "symbols", "alphabetic", "greek"];
-        window.mathVirtualKeyboard.container = document.body;
+      try {
+        if (window.mathVirtualKeyboard) {
+          window.mathVirtualKeyboard.layouts = ["numeric", "symbols", "alphabetic", "greek"];
+          window.mathVirtualKeyboard.container = document.body;
+        }
+      } catch (keyboardError) {
+        console.error("Math keyboard setup failed:", keyboardError);
       }
     };
     configureMathKeyboard();
@@ -634,7 +638,10 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
                 <h3 style={{ margin: 0, color: "#172b55" }}>Full Math Editor</h3>
                 <p style={{ margin: "4px 0 0", color: "#68748b", fontSize: 12 }}>Build fractions, powers, roots, equations, matrices and more.</p>
               </div>
-              <button type="button" aria-label="Close math editor" onClick={() => setMathEditorOpen(false)} style={{ border: "1px solid #d7e0ef", borderRadius: 9, background: "#f4f7fc", padding: "8px 12px", cursor: "pointer" }}>✕</button>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                <button type="button" onClick={() => setMathEditorOpen(false)} style={{ border: "1px solid #d7e0ef", borderRadius: 9, background: "#f4f7fc", padding: "8px 12px", minHeight: 42, cursor: "pointer", color: "#172b55", fontWeight: 600 }}>Back to question</button>
+                <button type="button" aria-label="Close math editor" onClick={() => setMathEditorOpen(false)} style={{ border: "1px solid #d7e0ef", borderRadius: 9, background: "#f4f7fc", padding: "8px 12px", minHeight: 42, cursor: "pointer" }}>✕</button>
+              </div>
             </div>
             <math-field
               ref={mathFieldRef}
@@ -646,7 +653,7 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
               style={{ display: "block", width: "100%", minWidth: "100%", maxWidth: "100%", boxSizing: "border-box" }}
             />
             <div className="mhn-math-dialog-actions">
-              <button type="button" onClick={() => { const field = mathFieldRef.current; if (!field) return; if (window.mathVirtualKeyboard) { window.mathVirtualKeyboard.layouts = ["numeric", "functions", "symbols", "alphabetic", "greek"]; window.mathVirtualKeyboard.container = document.body; } field.focus(); window.mathVirtualKeyboard?.show(); }} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9" }}>Show math keyboard</button>
+              <button type="button" onClick={() => { const field = mathFieldRef.current; if (!field) return; if (window.mathVirtualKeyboard) { window.mathVirtualKeyboard.layouts = ["numeric", "symbols", "alphabetic", "greek"]; window.mathVirtualKeyboard.container = document.body; } field.focus(); window.mathVirtualKeyboard?.show(); }} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9" }}>Show math keyboard</button>
               <button type="button" onClick={() => { if (mathFieldRef.current) mathFieldRef.current.value = ""; setMathLatex(""); }} style={{ ...styles.button, background: "#f4f7fc", color: "#334155" }}>Clear</button>
               <button type="button" disabled={!mathLatex.trim()} onClick={() => {
                 const expression = mathLatex.trim();
