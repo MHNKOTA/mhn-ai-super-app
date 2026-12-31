@@ -1,4 +1,4 @@
-const CACHE_NAME = "mhn-ai-super-app-v2";
+const CACHE_NAME = "mhn-ai-super-app-v3";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/mhn-icon.svg"];
 
 self.addEventListener("install", (event) => {
