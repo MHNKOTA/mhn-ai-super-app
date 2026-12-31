@@ -2683,6 +2683,76 @@ function CoordinationChemistryLab({ styles }) {
   );
 }
 
+
+function ReactionEnergyProfileLab({ styles }) {
+  const [reactionType, setReactionType] = useState("exothermic");
+  const [catalyst, setCatalyst] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const isExothermic = reactionType === "exothermic";
+  const reactantEnergy = 230;
+  const productEnergy = isExothermic ? 280 : 165;
+  const peakEnergy = catalyst ? 125 : 65;
+  const curve = `M 55 ${reactantEnergy} C 125 ${reactantEnergy}, 135 ${peakEnergy}, 220 ${peakEnergy} S 315 ${peakEnergy}, 315 ${productEnergy}, 390 ${productEnergy}`;
+  const stages = [
+    { title: "Reactants", detail: "The reactants begin at their initial potential-energy level." },
+    { title: "Activation energy", detail: "Energy must be supplied to reach the transition state. A catalyst provides an alternative pathway with a lower activation-energy peak." },
+    { title: "Products", detail: isExothermic ? "The products are at a lower energy level than the reactants. The energy difference is released; ΔH is negative." : "The products are at a higher energy level than the reactants. The energy difference is absorbed; ΔH is positive." }
+  ];
+  const activeStage = progress < 34 ? 0 : progress < 75 ? 1 : 2;
+  return (
+    <div>
+      <h2 style={{marginTop:0}}>Reaction Energy Profile Simulator</h2>
+      <p style={{color:"#68748b",lineHeight:1.6}}>Explore how potential energy changes during a reaction, compare activation energy, and see how a catalyst changes the energy pathway.</p>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>
+        {["exothermic","endothermic"].map(type=><button key={type} type="button" onClick={()=>{setReactionType(type);setProgress(0);}} style={{...styles.button,background:reactionType===type?"#315efb":"#edf1fa",color:reactionType===type?"#fff":"#24324b"}}>{type==="exothermic"?"Exothermic reaction":"Endothermic reaction"}</button>)}
+      </div>
+      <label style={{display:"flex",alignItems:"center",gap:9,padding:12,border:"1px solid #e1e8f5",borderRadius:10,marginBottom:12}}>
+        <input type="checkbox" checked={catalyst} onChange={event=>{setCatalyst(event.target.checked);setProgress(0);}} />
+        <span><strong>Show catalyst pathway</strong><span style={{display:"block",fontSize:12,color:"#68748b"}}>Compare a lower activation-energy pathway.</span></span>
+      </label>
+      <div style={{background:"#101b36",borderRadius:14,padding:12}}>
+        <svg viewBox="0 0 440 330" role="img" aria-label={reactionType+" reaction energy profile "+(catalyst?"with":"without")+" catalyst"} style={{width:"100%",display:"block"}}>
+          <defs><marker id="mhn-energy-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#dce8ff" strokeWidth="1.2"/></marker></defs>
+          {[70,150,230,290].map(y=><line key={y} x1="52" y1={y} x2="410" y2={y} stroke="#344766" strokeDasharray="4 6"/>)}
+          <path d="M52 35 V292 H412" fill="none" stroke="#dce8ff" strokeWidth="2" markerEnd="url(#mhn-energy-arrow)"/>
+          <text x="17" y="166" transform="rotate(-90 17 166)" textAnchor="middle" fill="#dce8ff" fontSize="12">Potential energy</text>
+          <text x="230" y="322" textAnchor="middle" fill="#dce8ff" fontSize="12">Reaction progress</text>
+          <line x1="55" y1={reactantEnergy} x2="390" y2={reactantEnergy} stroke="#7aa8ff" strokeDasharray="5 5" opacity=".65"/>
+          <line x1="55" y1={productEnergy} x2="390" y2={productEnergy} stroke="#7de0bd" strokeDasharray="5 5" opacity=".65"/>
+          <path d={curve} fill="none" stroke="#ffbf55" strokeWidth="4" strokeLinecap="round"/>
+          {catalyst&&<path d={`M 55 ${reactantEnergy} C 125 ${reactantEnergy}, 135 125, 220 125 S 315 ${productEnergy}, 390 ${productEnergy}`} fill="none" stroke="#72d5ff" strokeWidth="3" strokeDasharray="7 5" strokeLinecap="round"/>}
+          <text x="57" y={reactantEnergy-12} fill="#9fc0ff" fontSize="11">Reactants</text>
+          <text x="390" y={productEnergy+(isExothermic?18:-12)} textAnchor="end" fill="#8de6c6" fontSize="11">Products</text>
+          <text x="220" y={Math.min(peakEnergy, catalyst?125:65)-13} textAnchor="middle" fill="#ffd58b" fontSize="11">Transition state</text>
+          <text x="220" y="18" textAnchor="middle" fill="#dce8ff" fontSize="12" fontWeight="700">{catalyst?"Catalysed and uncatalysed pathways":"Uncatalysed pathway"}</text>
+        </svg>
+        <div style={{display:"flex",gap:14,flexWrap:"wrap",color:"#dce8ff",fontSize:11,justifyContent:"center"}}>
+          <span>🟠 Uncatalysed pathway</span>{catalyst&&<span>🔹 Catalysed pathway</span>}
+        </div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:9,marginTop:12}}>
+        <div style={{padding:12,background:"#f3f6ff",borderRadius:10}}><div style={{fontSize:11,color:"#68748b"}}>Reaction type</div><strong>{isExothermic?"Exothermic":"Endothermic"}</strong></div>
+        <div style={{padding:12,background:"#f3f6ff",borderRadius:10}}><div style={{fontSize:11,color:"#68748b"}}>Enthalpy change (ΔH)</div><strong>{isExothermic?"Negative (ΔH < 0)":"Positive (ΔH > 0)"}</strong></div>
+        <div style={{padding:12,background:"#f3f6ff",borderRadius:10}}><div style={{fontSize:11,color:"#68748b"}}>Catalyst effect</div><strong>{catalyst?"Lowers activation energy":"No catalyst shown"}</strong></div>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Follow the reaction progress</h3>
+        <input aria-label="Reaction progress" type="range" min="0" max="100" value={progress} onChange={event=>setProgress(Number(event.target.value))} style={{width:"100%",accentColor:"#315efb"}}/>
+        <div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:"#68748b"}}><span>Reactants</span><span>Transition state</span><span>Products</span></div>
+        <div style={{marginTop:12,padding:12,borderRadius:9,background:"#f3f6ff"}}>
+          <strong>Stage {activeStage+1}: {stages[activeStage].title}</strong>
+          <p style={{marginBottom:0,lineHeight:1.6,color:"#42516a"}}>{stages[activeStage].detail}</p>
+        </div>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
+          <button type="button" style={{...styles.button,padding:"8px 12px"}} onClick={()=>setProgress(value=>Math.max(0,value-34))}>Previous</button>
+          <button type="button" style={{...styles.button,padding:"8px 12px"}} onClick={()=>setProgress(value=>value>=75?0:Math.min(100,value+34))}>{progress>=75?"Replay":"Next stage"}</button>
+        </div>
+      </div>
+      <p style={{fontSize:11,color:"#68748b",lineHeight:1.5,marginBottom:0,marginTop:12}}>Conceptual digital model only. The energy curve is illustrative and not based on measured data for a particular chemical reaction. A catalyst changes the pathway and lowers activation energy; it does not change the overall enthalpy change.</p>
+    </div>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -2872,7 +2942,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -3155,6 +3225,8 @@ function ChemistryLab({ styles }) {
       {tab === "Reaction Predictor" && <div style={card}><OrganicReactionPredictor styles={styles} /></div>}
 
       {tab === "Inorganic Chemistry" && <div style={card}><CoordinationChemistryLab styles={styles} /></div>}
+
+      {tab === "Energy Profiles" && <div style={card}><ReactionEnergyProfileLab styles={styles} /></div>}
 
       {tab === "Chemical Bonding" && (
         <div style={card}>
