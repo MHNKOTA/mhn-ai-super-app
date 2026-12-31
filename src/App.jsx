@@ -381,11 +381,18 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
     const mathfield = mathFieldRef.current;
     mathfield.value = mathLatex;
     mathfield.mathVirtualKeyboardPolicy = "manual";
+    const previousKeyboardZIndex = document.body.style.getPropertyValue("--keyboard-zindex");
+    document.body.style.setProperty("--keyboard-zindex", "11000");
     const handleMathInput = () => setMathLatex(mathfield.value);
+    const handleMathFocus = () => window.mathVirtualKeyboard?.show();
     mathfield.addEventListener("input", handleMathInput);
+    mathfield.addEventListener("focusin", handleMathFocus);
     mathfield.focus();
     return () => {
       mathfield.removeEventListener("input", handleMathInput);
+      mathfield.removeEventListener("focusin", handleMathFocus);
+      if (previousKeyboardZIndex) document.body.style.setProperty("--keyboard-zindex", previousKeyboardZIndex);
+      else document.body.style.removeProperty("--keyboard-zindex");
       try { window.mathVirtualKeyboard?.hide(); } catch { /* Ignore keyboard cleanup errors. */ }
     };
   }, [mathEditorOpen]);
@@ -550,7 +557,7 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
             <math-field ref={mathFieldRef} smart-fence virtual-keyboard-mode="manual" aria-label="Enter a mathematical expression"
               style={{ display: "block", width: "100%", minHeight: 104, padding: 14, border: "1px solid #b9c8e2", borderRadius: 10, fontSize: "1.45rem", background: "#fbfcff", boxSizing: "border-box" }} />
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-              <button type="button" onClick={() => window.mathVirtualKeyboard?.show()} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9" }}>Show math keyboard</button>
+              <button type="button" onClick={() => { mathFieldRef.current?.focus(); window.mathVirtualKeyboard?.show(); }} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9" }}>Show math keyboard</button>
               <button type="button" onClick={() => { if (mathFieldRef.current) mathFieldRef.current.value = ""; setMathLatex(""); }} style={{ ...styles.button, background: "#f4f7fc", color: "#334155" }}>Clear</button>
               <button type="button" disabled={!mathLatex.trim()} onClick={() => {
                 const expression = mathLatex.trim();
