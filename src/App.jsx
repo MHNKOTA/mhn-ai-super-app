@@ -507,7 +507,29 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
   }, []);
 
   return (
-    <div>
+    <div className="mhn-question-input">
+      <style>{`
+        .mhn-question-input { width: 100%; min-width: 0; }
+        .mhn-question-input textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
+        .mhn-question-input .mhn-action-button,
+        .mhn-calculator .mhn-action-button,
+        .mhn-primary-submit {
+          min-height: 48px; padding: 12px 18px; border-radius: 12px;
+          display: inline-flex; align-items: center; justify-content: center;
+          gap: 9px; line-height: 1.25; white-space: normal; text-align: center;
+          max-width: 100%; box-sizing: border-box; font-size: 15px;
+        }
+        .mhn-question-input .mhn-question-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        @media (max-width: 600px) {
+          .mhn-question-input textarea { min-height: 150px; padding: 13px; font-size: 16px; }
+          .mhn-question-input .mhn-question-actions { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; width: 100%; }
+          .mhn-question-input .mhn-action-button,
+          .mhn-calculator .mhn-action-button,
+          .mhn-primary-submit { width: 100%; min-height: 50px; font-size: 15px; padding: 12px 14px; }
+          .mhn-question-input .mhn-mic-row { display: grid !important; grid-template-columns: minmax(0,1fr); gap: 7px !important; }
+          .mhn-question-input .mhn-mic-help { line-height: 1.4; padding: 0 2px; }
+        }
+      `}</style>
       <textarea
         style={style}
         rows={rows}
@@ -519,13 +541,14 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
         placeholder={placeholder}
         required
       />
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8, marginBottom: 8 }}>
-        <button type="button" onClick={() => { setMathLatex(""); setMathEditorOpen(true); }} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9", border: "1px solid #cbd7ff" }}>
+      <div className="mhn-question-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8, marginBottom: 8 }}>
+        <button className="mhn-action-button" type="button" onClick={() => { setMathLatex(""); setMathEditorOpen(true); }} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9", border: "1px solid #cbd7ff" }}>
           ∑ Open full Math Editor
         </button>
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 2, marginBottom: 12 }}>
+      <div className="mhn-mic-row" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 2, marginBottom: 12 }}>
         <button
+          className="mhn-action-button"
           type="button"
           onClick={toggleVoiceInput}
           style={{ ...styles.button, background: listening ? "#b42318" : "#eaf0ff", color: listening ? "white" : "#2448b9", border: "1px solid #cbd7ff" }}
@@ -534,7 +557,7 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
           {listening ? <MicOff size={16} /> : <Mic size={16} />}
           {listening ? "Stop microphone" : "Start microphone"}
         </button>
-        <span style={{ color: "#68748b", fontSize: 12 }}>
+        <span className="mhn-mic-help" style={{ color: "#68748b", fontSize: 12 }}>
           {listening ? "Microphone is listening. It stays on until you press Stop." : "Press Start microphone, then press Stop when you finish speaking."}
         </span>
       </div>
@@ -693,8 +716,8 @@ function ScientificCalculator({ styles, onInsert }) {
   ];
 
   return (
-    <div style={{ marginTop: 12, marginBottom: 14 }}>
-      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(true)} style={{ ...styles.button, background: "#315efb", color: "#ffffff" }}>
+    <div className="mhn-calculator" style={{ marginTop: 12, marginBottom: 14, width: "100%", minWidth: 0 }}>
+      <button className="mhn-action-button" type="button" aria-expanded={isOpen} onClick={() => setIsOpen(true)} style={{ ...styles.button, background: "#315efb", color: "#ffffff" }}>
         <Calculator size={16} /> Open Scientific Calculator
       </button>
       {isOpen && (
@@ -4063,6 +4086,7 @@ Important:
                 <ScientificCalculator styles={styles} onInsert={value => setTutorQuestion(current => [current.trim(), value].filter(Boolean).join(" "))} />
 
                 <button
+                  className="mhn-primary-submit"
                   style={styles.button}
                   type="submit"
                   disabled={tutorLoading}
@@ -4188,6 +4212,7 @@ Important:
                 </div>
 
                 <button
+                  className="mhn-primary-submit"
                   style={styles.button}
                   type="submit"
                   disabled={solverLoading}
