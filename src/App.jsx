@@ -2364,6 +2364,25 @@ function AdvancedOrganicMechanismLab({ styles }) {
           <div style={{ fontSize: 11, color: "#68748b" }}>Current stage</div>
           <h3 style={{ margin: "5px 0 8px" }}>{current.title}</h3>
           <div style={{ padding: 12, borderRadius: 9, background: "#101b36", color: "#fff", fontSize: 16, fontWeight: 750, lineHeight: 1.8, overflowWrap: "anywhere" }}>{current.equation}</div>
+          <div style={{ marginTop: 10, padding: 8, borderRadius: 9, background: "#f5f8ff", border: "1px solid #e1e8f5" }}>
+            <svg viewBox="0 0 520 150" role="img" aria-label={"Schematic electron movement: " + current.movement} style={{ width: "100%", display: "block" }}>
+              <defs>
+                <marker id="mhn-mech-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#315efb" /></marker>
+              </defs>
+              <rect x="12" y="42" width="142" height="66" rx="12" fill="#e8efff" stroke="#9eb6ed" />
+              <rect x="366" y="42" width="142" height="66" rx="12" fill="#e8f6ee" stroke="#9bcdb0" />
+              <text x="83" y="66" textAnchor="middle" fontSize="11" fill="#52627a">Electron source</text>
+              <text x="83" y="88" textAnchor="middle" fontSize="14" fontWeight="700" fill="#203b70">{mechanism.id === "electrophilic-addition" ? "π bond / H–Br" : mechanism.id === "nucleophilic-substitution" ? "OH⁻ / C–Br" : "Base / C–H / C–Br"}</text>
+              <text x="437" y="66" textAnchor="middle" fontSize="11" fill="#52627a">Bond / group change</text>
+              <text x="437" y="88" textAnchor="middle" fontSize="14" fontWeight="700" fill="#17643a">{current.focus}</text>
+              <path d={mechanism.id === "nucleophilic-substitution" && step === 1 ? "M165 63 C220 4 295 4 355 63" : mechanism.id === "elimination" && step === 1 ? "M165 54 C215 4 300 4 355 54" : "M165 76 C225 126 295 126 355 76"} fill="none" stroke="#315efb" strokeWidth="4" strokeLinecap="round" markerEnd="url(#mhn-mech-arrow)" strokeDasharray="9 7">
+                <animate attributeName="stroke-dashoffset" from="0" to="-32" dur="1.2s" repeatCount="indefinite" />
+              </path>
+              {(mechanism.id !== "electrophilic-addition" || step !== 0) && <path d="M165 91 C220 142 295 142 355 91" fill="none" stroke="#d58b24" strokeWidth="2.5" strokeLinecap="round" markerEnd="url(#mhn-mech-arrow)" strokeDasharray="5 6"><animate attributeName="stroke-dashoffset" from="0" to="-22" dur="1.4s" repeatCount="indefinite" /></path>}
+              <text x="260" y="25" textAnchor="middle" fontSize="11" fontWeight="700" fill="#315efb">Electron-pair flow</text>
+              <text x="260" y="143" textAnchor="middle" fontSize="10" fill="#68748b">Schematic arrow only · not to molecular scale</text>
+            </svg>
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 9, marginTop: 10 }}>
             <div style={{ padding: 10, borderRadius: 8, background: "#edf3ff" }}><div style={{ fontSize: 10, color: "#68748b" }}>Electron-pair movement</div><strong style={{ fontSize: 13 }}>{current.movement}</strong></div>
             <div style={{ padding: 10, borderRadius: 8, background: "#f5f7fa" }}><div style={{ fontSize: 10, color: "#68748b" }}>Species / structure focus</div><strong style={{ fontSize: 13 }}>{current.focus}</strong></div>
