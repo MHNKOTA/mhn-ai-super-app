@@ -2302,7 +2302,7 @@ function CoordinationChemistryLab({ styles }) {
     : selected.coordination===4 && selected.geometry==="Square planar (simplified)"
       ? [[210,55],[325,165],[210,275],[95,165]]
       : selected.coordination===4
-        ? [[210,55],[325,165],[210,275],[95,165]]
+        ? [[125,85],[295,85],[335,245],[85,245]]
         : [[90,165],[330,165]];
   const steps = [
     "Identify the central metal atom or ion: "+selected.metal+".",
