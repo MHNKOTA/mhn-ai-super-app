@@ -1918,9 +1918,10 @@ function PhysicsLab({ styles }) {
     ,{ id: "momentum", name: "Momentum", first: "Mass", firstUnit: "kg", second: "Velocity", secondUnit: "m/s", formula: "Momentum = Mass × Velocity", note: "Momentum describes the motion of an object and depends on its mass and velocity. This is a simplified one-dimensional model.", defaults: ["5", "4"] }
     ,{ id: "impulse", name: "Impulse", first: "Force", firstUnit: "N", second: "Time interval", secondUnit: "s", formula: "Impulse = Force × Time interval", note: "Impulse is the change in momentum produced by a force acting over a time interval. This simplified model assumes a constant net force.", defaults: ["10", "2"] }
     ,{ id: "potential", name: "Gravitational Potential Energy", first: "Mass", firstUnit: "kg", second: "Height", secondUnit: "m", formula: "Gravitational Potential Energy = Mass × 9.8 × Height", note: "This simplified model calculates gravitational potential energy near Earth's surface using g = 9.8 m/s² and a chosen reference level.", defaults: ["2", "5"] }
+    ,{ id: "elastic", name: "Elastic Potential Energy", first: "Spring constant", firstUnit: "N/m", second: "Extension", secondUnit: "m", formula: "Elastic Potential Energy = ½ × Spring constant × Extension²", note: "This idealised Hooke's-law model calculates stored elastic energy for a spring within its linear elastic range.", defaults: ["200", "0.1"] }
   ];
   const [selected, setSelected] = useState("motion");
-  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"], density: ["10", "2"], pressure: ["100", "2"], work: ["10", "5"], power: ["100", "5"], acceleration: ["20", "4"], momentum: ["5", "4"], impulse: ["10", "2"], potential: ["2", "5"] });
+  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"], density: ["10", "2"], pressure: ["100", "2"], work: ["10", "5"], power: ["100", "5"], acceleration: ["20", "4"], momentum: ["5", "4"], impulse: ["10", "2"], potential: ["2", "5"], elastic: ["200", "0.1"] });
   const experiment = experiments.find(item => item.id === selected) || experiments[0];
   const firstValue = Number(values[selected][0]);
   const secondValue = Number(values[selected][1]);
@@ -1962,6 +1963,8 @@ function PhysicsLab({ styles }) {
     answer = firstValue * secondValue; answerUnit = "N·s"; answerLabel = "Impulse";
   } else if (selected === "potential") {
     answer = firstValue * 9.8 * secondValue; answerUnit = "J"; answerLabel = "Gravitational potential energy";
+  } else if (selected === "elastic") {
+    answer = 0.5 * firstValue * secondValue * secondValue; answerUnit = "J"; answerLabel = "Elastic potential energy";
   }
   function updateValue(index, value) {
     setValues(current => ({ ...current, [selected]: current[selected].map((item, i) => i === index ? value : item) }));
