@@ -2047,7 +2047,8 @@ function ChemistryLab({ styles }) {
   const [bondExample, setBondExample] = useState("NaCl");
   const [bondStep, setBondStep] = useState(0);
   const [reactionIndex, setReactionIndex] = useState(0);
-  const [reactionResult, setReactionResult] = useState("");
+  const [reactionInput, setReactionInput] = useState("H2 + O2 -> H2O");
+  const [reactionResult, setReactionResult] = useState(null);
   const [reactionError, setReactionError] = useState("");
 
   // Complete element reference data (atomic numbers 1–118).
@@ -2089,68 +2090,140 @@ function ChemistryLab({ styles }) {
   const bonding = bondExamples[bondExample] || bondExamples.NaCl;
 
   function parseFormula(formula) {
-    const counts = {};
-    const tokens = formula.match(/[A-Z][a-z]?\d*/g);
-    if (!tokens || tokens.join("") !== formula) return null;
-    tokens.forEach(token => {
-      const match = token.match(/^([A-Z][a-z]?)(\d*)$/);
-      const symbol = match[1];
-      counts[symbol] = (counts[symbol] || 0) + (match[2] ? Number(match[2]) : 1);
-    });
-    return counts;
+    const source = String(formula || "").replace(/\s+/g, "");
+    let index = 0;
+    function parseGroup(stopAtParen = false) {
+      const counts = {};
+      while (index < source.length && source[index] !== ")") {
+        if (source[index] === "(") {
+          index++;
+          const nested = parseGroup(true);
+          if (source[index] !== ")") throw new Error("Unclosed bracket in " + formula);
+          index++;
+          let digits = "";
+          while (/\d/.test(source[index] || "")) digits += source[index++];
+          const multiplier = digits ? Number(digits) : 1;
+          Object.entries(nested).forEach(([symbol, count]) => { counts[symbol] = (counts[symbol] || 0) + count * multiplier; });
+        } else {
+          const match = source.slice(index).match(/^([A-Z][a-z]?)(\d*)/);
+          if (!match) throw new Error("Use valid element symbols and subscripts in " + formula);
+          index += match[0].length;
+          const amount = match[2] ? Number(match[2]) : 1;
+          if (!Number.isSafeInteger(amount) || amount < 1 || amount > 999) throw new Error("Invalid atom count in " + formula);
+          counts[match[1]] = (counts[match[1]] || 0) + amount;
+        }
+      }
+      if (!stopAtParen && index < source.length) throw new Error("Unexpected bracket in " + formula);
+      return counts;
+    }
+    if (!source) throw new Error("A chemical formula is empty.");
+    const result = parseGroup(false);
+    if (index !== source.length) throw new Error("Check the brackets in " + formula);
+    return result;
   }
 
-  function balanceEquation(equation) {
-    const sides = equation.split("->");
-    if (sides.length !== 2) return null;
+  function gcdBigInt(a, b) {
+    a = a < 0n ? -a : a; b = b < 0n ? -b : b;
+    while (b) { const next = a % b; a = b; b = next; }
+    return a || 1n;
+  }
+  function fraction(n, d = 1n) {
+    if (d < 0n) { n = -n; d = -d; }
+    const g = gcdBigInt(n, d);
+    return { n: n / g, d: d / g };
+  }
+  function fAdd(a,b) { return fraction(a.n*b.d+b.n*a.d,a.d*b.d); }
+  function fSub(a,b) { return fraction(a.n*b.d-b.n*a.d,a.d*b.d); }
+  function fMul(a,b) { return fraction(a.n*b.n,a.d*b.d); }
+  function fDiv(a,b) { return fraction(a.n*b.d,a.d*b.n); }
+
+  function balanceEquation(rawEquation) {
+    const normalized = String(rawEquation || "").replace(/→|=/g, "->");
+    const sides = normalized.split("->");
+    if (sides.length !== 2) throw new Error("Enter one equation using ->, → or = between the two sides.");
     const left = sides[0].split("+").map(x => x.trim());
     const right = sides[1].split("+").map(x => x.trim());
     const formulas = left.concat(right);
-    if (formulas.length < 2 || formulas.length > 5 || formulas.some(x => !x)) return null;
+    if (formulas.length < 2 || formulas.length > 6 || formulas.some(x => !x)) throw new Error("Enter 2 to 6 chemical formulas, separated by +.");
     const parsed = formulas.map(parseFormula);
-    if (parsed.some(x => !x)) return null;
-    const elementsFound = Array.from(new Set(parsed.flatMap(x => Object.keys(x))));
-    if (!elementsFound.length || elementsFound.length > 5) return null;
-    const max = 12;
-    const coeffs = new Array(formulas.length).fill(1);
-    let solution = null;
-    function search(index) {
-      if (solution) return;
-      if (index === coeffs.length) {
-        const totals = elementsFound.map(el => {
-          let leftTotal = 0, rightTotal = 0;
-          parsed.forEach((item, i) => {
-            const count = (item[el] || 0) * coeffs[i];
-            if (i < left.length) leftTotal += count;
-            else rightTotal += count;
-          });
-          return leftTotal - rightTotal;
-        });
-        if (totals.every(value => value === 0) && coeffs.some(value => value !== 1)) solution = coeffs.slice();
-        return;
+    const elementsFound = Array.from(new Set(parsed.flatMap(x => Object.keys(x)))).sort();
+    if (!elementsFound.length || elementsFound.length > 8) throw new Error("This version supports up to 8 different elements per equation.");
+    const matrix = elementsFound.map(el => parsed.map((item,i) => fraction((i < left.length ? 1n : -1n) * BigInt(item[el] || 0))));
+    const rows = matrix.length, cols = formulas.length;
+    let pivotColumns = [], pivotRow = 0;
+    for (let col=0; col<cols && pivotRow<rows; col++) {
+      let found=pivotRow;
+      while(found<rows && matrix[found][col].n===0n) found++;
+      if(found===rows) continue;
+      [matrix[pivotRow],matrix[found]]=[matrix[found],matrix[pivotRow]];
+      const pivot=matrix[pivotRow][col];
+      matrix[pivotRow]=matrix[pivotRow].map(v=>fDiv(v,pivot));
+      for(let row=0;row<rows;row++) {
+        if(row===pivotRow || matrix[row][col].n===0n) continue;
+        const factor=matrix[row][col];
+        matrix[row]=matrix[row].map((v,j)=>fSub(v,fMul(factor,matrix[pivotRow][j])));
       }
-      const start = index === 0 ? 1 : 1;
-      const end = index === 0 ? 1 : max;
-      for (let value = start; value <= end; value++) {
-        coeffs[index] = value;
-        search(index + 1);
-        if (solution) return;
-      }
+      pivotColumns.push(col); pivotRow++;
     }
-    search(0);
-    return solution ? { left, right, coeffs: solution } : null;
+    const freeColumns=Array.from({length:cols},(_,i)=>i).filter(i=>!pivotColumns.includes(i));
+    if(!freeColumns.length) throw new Error("No non-zero balancing solution was found. Check the formulas.");
+    function makeCandidate(freeValues) {
+      const values=Array.from({length:cols},()=>fraction(0n));
+      freeColumns.forEach((col,i)=>{ values[col]=fraction(BigInt(freeValues[i])); });
+      for(let row=pivotColumns.length-1;row>=0;row--) {
+        const col=pivotColumns[row];
+        let sum=fraction(0n);
+        for(let j=col+1;j<cols;j++) sum=fAdd(sum,fMul(matrix[row][j],values[j]));
+        values[col]=fraction(-sum.n,sum.d);
+      }
+      if(values.some(v=>v.n===0n)) return null;
+      const lcm=values.reduce((a,v)=>a/gcdBigInt(a,v.d)*v.d,1n);
+      let ints=values.map(v=>v.n*(lcm/v.d));
+      if(ints.every(v=>v<0n)) ints=ints.map(v=>-v);
+      if(ints.some(v=>v<=0n)) return null;
+      const common=ints.reduce((a,v)=>gcdBigInt(a,v),0n);
+      ints=ints.map(v=>v/common);
+      return ints;
+    }
+    let coeffs=null;
+    const maxAttempts=Math.min(8,freeColumns.length);
+    if(freeColumns.length===1) coeffs=makeCandidate([1]);
+    else {
+      const values=Array(freeColumns.length).fill(1);
+      function search(depth) {
+        if(coeffs) return;
+        if(depth===values.length) { coeffs=makeCandidate(values); return; }
+        for(let n=1;n<=6&&!coeffs;n++){ values[depth]=n; search(depth+1); }
+      }
+      if(maxAttempts<=4) search(0);
+    }
+    if(!coeffs) throw new Error("A simple positive whole-number solution was not found. Please check the equation or try a simpler reaction.");
+    const countRows=elementsFound.map(element=>{
+      const leftCount=parsed.slice(0,left.length).reduce((sum,item,i)=>sum+Number(item[element]||0)*Number(coeffs[i]),0);
+      const rightCount=parsed.slice(left.length).reduce((sum,item,i)=>sum+Number(item[element]||0)*Number(coeffs[left.length+i]),0);
+      return {element,left:leftCount,right:rightCount};
+    });
+    const formatSide=(items,offset)=>items.map((formula,i)=>(coeffs[offset+i]===1n?"":String(coeffs[offset+i])+" ")+formula).join(" + ");
+    return {
+      left,right,coeffs:coeffs.map(Number),countRows,
+      balanced:formatSide(left,0)+" → "+formatSide(right,left.length),
+      steps:[
+        "List every element that appears on either side of the equation.",
+        "Set up an atom-conservation equation for each element.",
+        "Solve for the smallest positive whole-number coefficients.",
+        "Verify that every element has the same atom count on both sides."
+      ]
+    };
   }
 
   function runBalancer() {
     setReactionError("");
-    setReactionResult("");
-    const result = balanceEquation(reactions[reactionIndex].equation);
-    if (!result) {
-      setReactionError("Could not balance this equation within the supported search range.");
-      return;
+    setReactionResult(null);
+    try {
+      setReactionResult(balanceEquation(reactionInput));
+    } catch (error) {
+      setReactionError(error instanceof Error ? error.message : "Unable to balance this equation. Check the formula format.");
     }
-    const formatSide = items => items.map((formula, i) => (result.coeffs[i] === 1 ? "" : result.coeffs[i] + " ") + formula).join(" + ");
-    setReactionResult(formatSide(result.left) + "  →  " + formatSide(result.right));
   }
 
   const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding"];
@@ -2382,21 +2455,50 @@ function ChemistryLab({ styles }) {
       {tab === "Equation Balancer" && (
         <div style={card}>
           <h2 style={{ marginTop: 0 }}>Chemical Equation Balancer</h2>
-          <p style={muted}>Choose a practice reaction and balance it by finding whole-number coefficients that conserve each type of atom.</p>
-          <label style={{ display: "grid", gap: 7, maxWidth: 520, fontWeight: 600 }}>
-            Practice reaction
-            <select value={reactionIndex} onChange={event => { setReactionIndex(Number(event.target.value)); setReactionResult(""); setReactionError(""); }} style={styles.input}>
-              {reactions.map((item, index) => <option key={item.equation} value={index}>{item.label}</option>)}
-            </select>
+          <p style={muted}>Enter a chemical equation, balance it automatically, and verify that every element has the same number of atoms on both sides.</p>
+          <label style={{ display: "grid", gap: 7, maxWidth: 650, fontWeight: 600 }}>
+            Chemical equation
+            <input value={reactionInput} onChange={event => { setReactionInput(event.target.value); setReactionResult(null); setReactionError(""); }} placeholder="e.g. Fe + O2 -> Fe2O3" style={styles.input} aria-label="Chemical equation" />
           </label>
-          <div style={{ ...card, background: "#fff", marginTop: 14, overflowWrap: "anywhere" }}>
-            <div style={{ color: "#68748b", fontSize: 12 }}>Unbalanced equation</div>
-            <strong style={{ fontSize: 20 }}>{reactions[reactionIndex].equation.replace("->", "→")}</strong>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+            <button type="button" style={smallButton} onClick={() => { setReactionInput("H2 + O2 -> H2O"); setReactionResult(null); setReactionError(""); }}>Water</button>
+            <button type="button" style={smallButton} onClick={() => { setReactionInput("N2 + H2 -> NH3"); setReactionResult(null); setReactionError(""); }}>Ammonia</button>
+            <button type="button" style={smallButton} onClick={() => { setReactionInput("Fe + O2 -> Fe2O3"); setReactionResult(null); setReactionError(""); }}>Iron oxide</button>
+            <button type="button" style={smallButton} onClick={() => { setReactionInput("CH4 + O2 -> CO2 + H2O"); setReactionResult(null); setReactionError(""); }}>Methane</button>
           </div>
-          <button type="button" style={{ ...smallButton, marginTop: 14 }} onClick={runBalancer}>Balance equation</button>
-          {reactionResult && <div aria-live="polite" style={{ marginTop: 14, padding: 14, borderRadius: 12, background: "#eaf2ff", border: "1px solid #d4e2ff" }}><div style={{ color: "#52627a", fontSize: 12 }}>Balanced equation</div><strong style={{ display: "block", fontSize: 21, color: "#173b87", marginTop: 5, overflowWrap: "anywhere" }}>{reactionResult}</strong></div>}
-          {reactionError && <p role="alert" style={{ color: "#a33b22" }}>{reactionError}</p>}
-          <p style={{ ...muted, fontSize: 12, marginBottom: 0 }}>This version supports the listed practice reactions. It does not yet accept arbitrary typed chemical formulas.</p>
+          <p style={{ ...muted, fontSize: 12, margin: "8px 0 0" }}>Use element symbols with subscripts as numbers, + between compounds, and → or -&gt; between sides. Parentheses are supported, for example Ca(OH)2.</p>
+          <button type="button" style={{ ...smallButton, marginTop: 14, background: "#315efb", color: "#fff" }} onClick={runBalancer}>Balance equation</button>
+          {reactionError && <p role="alert" style={{ color: "#a33b22", marginTop: 12 }}>{reactionError}</p>}
+          {reactionResult && (
+            <div aria-live="polite" style={{ marginTop: 16 }}>
+              <div style={{ ...card, background: "#eaf2ff", borderColor: "#cbdcff" }}>
+                <div style={{ color: "#52627a", fontSize: 12 }}>Balanced equation</div>
+                <strong style={{ display: "block", fontSize: 22, color: "#173b87", marginTop: 6, overflowWrap: "anywhere" }}>{reactionResult.balanced}</strong>
+              </div>
+              <div style={{ ...card, background: "#fff", marginTop: 12 }}>
+                <h3 style={{ margin: "0 0 10px" }}>Atom-count verification</h3>
+                <div style={{ overflowX: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+                    <thead><tr>{["Element","Reactants","Products","Status"].map(label=><th key={label} style={{ textAlign: "left", padding: 9, borderBottom: "1px solid #dce2ed" }}>{label}</th>)}</tr></thead>
+                    <tbody>{reactionResult.countRows.map(row=><tr key={row.element}>
+                      <td style={{ padding: 9, borderBottom: "1px solid #edf0f5", fontWeight: 700 }}>{row.element}</td>
+                      <td style={{ padding: 9, borderBottom: "1px solid #edf0f5" }}>{row.left}</td>
+                      <td style={{ padding: 9, borderBottom: "1px solid #edf0f5" }}>{row.right}</td>
+                      <td style={{ padding: 9, borderBottom: "1px solid #edf0f5", color: row.left===row.right ? "#16834a" : "#b42318", fontWeight: 700 }}>{row.left===row.right ? "Balanced ✓" : "Check"}</td>
+                    </tr>)}</tbody>
+                  </table>
+                </div>
+              </div>
+              <div style={{ ...card, marginTop: 12 }}>
+                <h3 style={{ margin: "0 0 8px" }}>Balancing method</h3>
+                <ol style={{ margin: 0, paddingLeft: 22, lineHeight: 1.7 }}>
+                  {reactionResult.steps.map((step,index)=><li key={index} style={{ margin: "5px 0" }}>{step}</li>)}
+                </ol>
+                <p style={{ ...muted, fontSize: 12, marginBottom: 0 }}>The coefficients are the smallest positive whole numbers found by conserving each element. Never change the small numbers inside a chemical formula when balancing.</p>
+              </div>
+            </div>
+          )}
+          <p style={{ ...muted, fontSize: 12, marginBottom: 0, marginTop: 14 }}>Educational symbolic model only. It balances written formulas; it does not describe or recommend carrying out chemical reactions.</p>
         </div>
       )}
 
