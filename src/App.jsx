@@ -3001,6 +3001,89 @@ function ChemicalKineticsLab({ styles }) {
   );
 }
 
+
+function ChemicalEquilibriumLab({ styles }) {
+  const [concentration,setConcentration]=useState(1);
+  const [pressure,setPressure]=useState(1);
+  const [temperature,setTemperature]=useState(25);
+  const [stage,setStage]=useState(0);
+  const shift=0.9*(concentration-1)-0.65*(pressure-1)-0.012*(temperature-25);
+  const productFraction=1/(1+Math.exp(-shift));
+  const reactantFraction=1-productFraction;
+  const forwardRate=0.12*reactantFraction;
+  const reverseRate=0.12*productFraction;
+  const curveA=Array.from({length:31},(_,i)=>({t:i,a:1-(1-reactantFraction)*(1-Math.exp(-i/6)),b:productFraction*(1-Math.exp(-i/6))}));
+  const pathA=curveA.map((p,i)=>(i===0?"M":"L")+(45+i*11.2).toFixed(1)+" "+(188-p.a*145).toFixed(1)).join(" ");
+  const pathB=curveA.map((p,i)=>(i===0?"M":"L")+(45+i*11.2).toFixed(1)+" "+(188-p.b*145).toFixed(1)).join(" ");
+  const stages=[
+    {title:"Reversible reactions",detail:"A reversible reaction proceeds in both directions. Reactants form products, while products can also reform reactants."},
+    {title:"Dynamic equilibrium",detail:"In a closed system at equilibrium, the forward and reverse reaction rates are equal. The concentrations remain constant, but reactions continue."},
+    {title:"Le Chatelier's principle",detail:"When an equilibrium system is disturbed, its position shifts in the direction that partly opposes the change."},
+    {title:"Predicting shifts",detail:"For this illustrative exothermic gas model A(g) ⇌ 2B(g), adding A favours products; increasing pressure favours the side with fewer gas particles; increasing temperature favours the endothermic reverse direction."}
+  ];
+  return (
+    <div>
+      <h2 style={{marginTop:0}}>Chemical Equilibrium Simulator</h2>
+      <p style={{color:"#68748b",lineHeight:1.6}}>Explore reversible reactions and dynamic equilibrium using the illustrative gaseous reaction A(g) ⇌ 2B(g), with the forward direction treated as exothermic.</p>
+      <div style={{padding:13,borderRadius:12,background:"#f3f6ff",textAlign:"center",fontSize:21,fontWeight:750,letterSpacing:1}}>A(g) ⇌ 2B(g)</div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:13,marginTop:14}}>
+        <label style={{display:"grid",gap:7,fontWeight:650}}>Reactant concentration: {concentration.toFixed(1)}×
+          <input aria-label="Reactant concentration change" type="range" min="0.5" max="2" step="0.1" value={concentration} onChange={e=>setConcentration(Number(e.target.value))}/>
+        </label>
+        <label style={{display:"grid",gap:7,fontWeight:650}}>Relative pressure: {pressure.toFixed(1)}×
+          <input aria-label="Pressure change" type="range" min="0.5" max="2" step="0.1" value={pressure} onChange={e=>setPressure(Number(e.target.value))}/>
+        </label>
+        <label style={{display:"grid",gap:7,fontWeight:650}}>Temperature: {temperature} °C
+          <input aria-label="Temperature change" type="range" min="5" max="70" step="1" value={temperature} onChange={e=>setTemperature(Number(e.target.value))}/>
+        </label>
+      </div>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
+        <button type="button" onClick={()=>{setConcentration(1);setPressure(1);setTemperature(25);}} style={{...styles.button,padding:"8px 12px"}}>Reset conditions</button>
+        <span style={{fontSize:12,color:"#68748b",alignSelf:"center"}}>Move a control to observe the predicted equilibrium shift.</span>
+      </div>
+      <div style={{background:"#101b36",borderRadius:14,padding:12,marginTop:14}}>
+        <div style={{color:"#dce8ff",fontWeight:700,fontSize:13}}>Conceptual concentration–time graph</div>
+        <svg viewBox="0 0 440 235" role="img" aria-label="Reactant and product concentrations approach constant equilibrium values" style={{width:"100%",display:"block"}}>
+          {[43,91,139,188].map(y=><line key={y} x1="43" y1={y} x2="405" y2={y} stroke="#344766" strokeDasharray="4 5"/>)}
+          <path d="M43 25 V188 H408" fill="none" stroke="#dce8ff" strokeWidth="2"/>
+          <path d={pathA} fill="none" stroke="#72d5ff" strokeWidth="3.5" strokeLinecap="round"/>
+          <path d={pathB} fill="none" stroke="#8de6c6" strokeWidth="3.5" strokeLinecap="round"/>
+          <text x="48" y="18" fill="#72d5ff" fontSize="10">A: {reactantFraction.toFixed(2)}</text>
+          <text x="400" y="18" fill="#8de6c6" fontSize="10" textAnchor="end">B: {productFraction.toFixed(2)}</text>
+          <text x="225" y="222" fill="#dce8ff" fontSize="11" textAnchor="middle">Time (model units)</text>
+        </svg>
+        <div style={{display:"flex",justifyContent:"center",gap:18,color:"#dce8ff",fontSize:11,flexWrap:"wrap"}}><span>● Reactant A</span><span style={{color:"#8de6c6"}}>● Product B</span></div>
+        <div style={{color:"#bdcbe0",fontSize:11,textAlign:"center",marginTop:5}}>Illustrative curves showing approach to a new equilibrium position.</div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:9,marginTop:12}}>
+        <div style={{padding:12,background:"#eff6ff",borderRadius:10}}><div style={{fontSize:11,color:"#68748b"}}>Equilibrium A fraction</div><strong>{reactantFraction.toFixed(3)}</strong></div>
+        <div style={{padding:12,background:"#eaf8f3",borderRadius:10}}><div style={{fontSize:11,color:"#34765f"}}>Equilibrium B fraction</div><strong>{productFraction.toFixed(3)}</strong></div>
+        <div style={{padding:12,background:"#fff4e8",borderRadius:10}}><div style={{fontSize:11,color:"#8b6337"}}>Predicted shift</div><strong>{Math.abs(shift)<0.035?"Near reference":shift>0?"Toward products":"Toward reactants"}</strong></div>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Dynamic equilibrium rates</h3>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+          <div><div style={{fontSize:12,color:"#68748b"}}>Forward rate (relative)</div><strong>{forwardRate.toFixed(3)}</strong></div>
+          <div><div style={{fontSize:12,color:"#68748b"}}>Reverse rate (relative)</div><strong>{reverseRate.toFixed(3)}</strong></div>
+        </div>
+        <p style={{fontSize:12,color:"#42516a",marginBottom:0}}>At equilibrium the forward and reverse rates become equal. The composition display is a simplified teaching model, not a measured equilibrium constant.</p>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Step-by-step learning guide</h3>
+        <div style={{fontSize:12,color:"#68748b"}}>Step {stage+1} of {stages.length}</div>
+        <div role="progressbar" aria-label="Equilibrium learning progress" aria-valuemin={1} aria-valuemax={stages.length} aria-valuenow={stage+1} style={{height:7,background:"#e7edf7",borderRadius:999,overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:(((stage+1)/stages.length)*100)+"%",background:"#315efb",transition:"width 250ms ease"}}/></div>
+        <h4 style={{marginBottom:5}}>{stages[stage].title}</h4>
+        <p style={{lineHeight:1.65,color:"#42516a"}}>{stages[stage].detail}</p>
+        <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+          <button type="button" disabled={stage===0} onClick={()=>setStage(v=>Math.max(0,v-1))} style={{...styles.button,padding:"8px 12px"}}>Previous</button>
+          <button type="button" onClick={()=>setStage(v=>v===stages.length-1?0:v+1)} style={{...styles.button,padding:"8px 12px"}}>{stage===stages.length-1?"Replay guide":"Next step"}</button>
+        </div>
+      </div>
+      <p style={{fontSize:11,color:"#68748b",lineHeight:1.5,marginBottom:0,marginTop:12}}>Educational simulation only. The equilibrium response is a qualitative teaching model for the stated example; real equilibrium depends on the reaction's thermodynamic data and equilibrium constant.</p>
+    </div>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -3190,7 +3273,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics", "Chemical Equilibrium"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -3476,6 +3559,7 @@ function ChemistryLab({ styles }) {
 
       {tab === "Energy Profiles" && <div style={card}><ReactionEnergyProfileLab styles={styles} /></div>}
       {tab === "Chemical Kinetics" && <div style={card}><ChemicalKineticsLab styles={styles} /></div>}
+      {tab === "Chemical Equilibrium" && <div style={card}><ChemicalEquilibriumLab styles={styles} /></div>}
 
       {tab === "Electrochemistry" && <div style={card}><ElectrochemistryCellLab styles={styles} /></div>}
 
