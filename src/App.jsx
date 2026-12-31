@@ -3242,9 +3242,7 @@ function ChemicalSolutionsLab({ styles }) {
           <div style={{fontSize:12,color:"#68748b"}}>Calculated final concentration, M₂</div>
           <strong style={{fontSize:22}}>{dilutedM.toFixed(3)} M</strong>
           <div style={{fontSize:11,color:"#68748b",marginTop:5}}>M₂ = ({stockM.toFixed(1)} × {stockV}) ÷ {finalV} = {dilutedM.toFixed(3)} M</div>
-          {#if finalV < stockV}
-          <div style={{fontSize:12,color:"#a65a23",marginTop:6}}>Note: final volume is smaller than stock volume. This is a mathematical comparison; typical dilution has a larger final volume.</div>
-          {/if}
+          {finalV < stockV && <div style={{fontSize:12,color:"#a65a23",marginTop:6}}>Note: final volume is smaller than stock volume. This is a mathematical comparison; typical dilution has a larger final volume.</div>}
         </div>
       </div>
       <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
