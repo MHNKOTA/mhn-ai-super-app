@@ -3447,6 +3447,65 @@ function OrganicFunctionalGroupLab({ styles }) {
   );
 }
 
+
+function OrganicReactionClassificationLab({ styles }) {
+  const reactions = [
+    { name:"Addition", equation:"CH₂=CH₂ + H₂ → CH₃–CH₃", family:"An alkene becomes an alkane", clue:"Atoms are added across the carbon–carbon double bond. The double bond becomes a single bond.", steps:["Identify the C=C double bond in ethene.","Notice that H₂ is the added reactant.","The double bond changes to a single bond as one hydrogen attaches to each carbon.","Ethane forms, so this is an addition reaction."], question:"Which feature is typical of an addition reaction?", answer:"Atoms add across a multiple bond", options:["Atoms add across a multiple bond","A small molecule is removed","One atom replaces another"] },
+    { name:"Substitution", equation:"CH₄ + Cl₂ → CH₃Cl + HCl", family:"One atom is replaced by another", clue:"One hydrogen in methane is replaced by chlorine. This is a symbolic example of substitution.", steps:["Start with methane, CH₄.","Compare the reactant and product formulas.","One hydrogen in methane has been replaced by chlorine.","Replacement of one atom or group by another identifies substitution."], question:"What changes in a substitution reaction?", answer:"An atom or group is replaced", options:["An atom or group is replaced","Only a double bond is opened","Two monomers join into a chain"] },
+    { name:"Elimination", equation:"CH₃–CH₂–OH → CH₂=CH₂ + H₂O", family:"A small molecule is removed", clue:"The displayed model shows water removed as a C=C double bond appears.", steps:["Inspect the ethanol structure and the products.","Notice that H and OH are represented as leaving together as water.","A carbon–carbon double bond appears in the organic product.","Removal of atoms or a small molecule to form a multiple bond is elimination."], question:"What is commonly formed in an elimination reaction?", answer:"A multiple bond", options:["A multiple bond","A salt bridge","A coordination complex"] },
+    { name:"Oxidation", equation:"CH₃–CH₂–OH + [O] → CH₃–CHO + H₂O", family:"Oxidation of a primary alcohol", clue:"In this simplified organic example, ethanol is converted to ethanal; the carbon framework becomes more oxidised.", steps:["Identify ethanol as the starting primary alcohol.","Compare the carbon attached to oxygen in the reactant and product.","The product is ethanal, containing a carbonyl group.","An increase in oxidation level is classified as oxidation."], question:"Which change represents oxidation here?", answer:"Ethanol changes to ethanal", options:["Ethanol changes to ethanal","Ethene changes to ethane","Ethanal changes to ethanol"] },
+    { name:"Reduction", equation:"CH₃–CHO + H₂ → CH₃–CH₂–OH", family:"Aldehyde becomes a primary alcohol", clue:"Hydrogen is added to the aldehyde group in this simplified reduction model.", steps:["Identify ethanal, which contains a carbonyl group.","Notice hydrogen as a reactant.","The carbonyl-containing group is converted into an alcohol group.","Gain of hydrogen or decrease in oxidation level is reduction."], question:"Which product is shown after reduction of ethanal?", answer:"Ethanol", options:["Ethanol","Ethene","Ethanoic acid"] },
+    { name:"Esterification", equation:"CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O", family:"Carboxylic acid + alcohol ⇌ ester + water", clue:"A carboxylic acid and an alcohol are represented forming an ester and water.", steps:["Identify the carboxylic acid, ethanoic acid.","Identify the alcohol, ethanol.","The products are an ester, ethyl ethanoate, and water.","Formation of an ester from an acid and alcohol is esterification."], question:"Which two functional-group families combine in esterification?", answer:"Carboxylic acid and alcohol", options:["Carboxylic acid and alcohol","Alkane and alkene","Aldehyde and ether"] },
+    { name:"Polymerisation", equation:"n CH₂=CH₂ → (–CH₂–CH₂–)ₙ", family:"Many monomers form a polymer", clue:"Many ethene molecules join to form a long repeating chain called poly(ethene).", steps:["Identify ethene as the small starting molecule, or monomer.","The C=C double bond is represented as opening during chain formation.","Many ethene units link into a repeating carbon chain.","Joining many monomers to form a polymer is polymerisation."], question:"What is a monomer?", answer:"A small unit that can join to form a polymer", options:["A small unit that can join to form a polymer","A catalyst that stops a reaction","A type of ionic bond"] }
+  ];
+  const [index,setIndex]=useState(0);
+  const [stage,setStage]=useState(0);
+  const [answer,setAnswer]=useState("");
+  const [checked,setChecked]=useState(false);
+  const item=reactions[index];
+  const choose=i=>{setIndex(i);setStage(0);setAnswer("");setChecked(false);};
+  return (
+    <div>
+      <h2 style={{marginTop:0}}>Organic Reaction Classification Lab</h2>
+      <p style={{color:"#68748b",lineHeight:1.6}}>Explore seven important reaction types, compare their symbolic equations, and learn the clues used to classify each reaction.</p>
+      <label style={{display:"grid",gap:6,maxWidth:440,fontWeight:650}}>Choose a reaction type
+        <select value={index} onChange={e=>choose(Number(e.target.value))} style={{...styles.input,background:"#fff"}}>
+          {reactions.map((r,i)=><option key={r.name} value={i}>{r.name}</option>)}
+        </select>
+      </label>
+      <div style={{marginTop:14,padding:18,borderRadius:12,background:"#101b36",color:"#fff",textAlign:"center"}}>
+        <div style={{fontSize:12,color:"#bdcbe0",letterSpacing:1}}>SYMBOLIC REACTION MODEL</div>
+        <div style={{fontSize:22,fontWeight:800,margin:"18px 0",lineHeight:1.7,overflowWrap:"anywhere"}}>{item.equation}</div>
+        <div style={{fontSize:13,color:"#c7d6f0"}}>{item.family}</div>
+      </div>
+      <div style={{marginTop:12,padding:14,border:"1px solid #dce5f2",borderRadius:10}}>
+        <div style={{fontSize:12,color:"#68748b"}}>Key classification clue</div>
+        <p style={{margin:"6px 0 0",lineHeight:1.65,color:"#34445f"}}>{item.clue}</p>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #dce5f2",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Step-by-step explanation</h3>
+        <div style={{fontSize:12,color:"#68748b"}}>Step {stage+1} of {item.steps.length}</div>
+        <div role="progressbar" aria-label="Reaction explanation progress" aria-valuemin={1} aria-valuemax={item.steps.length} aria-valuenow={stage+1} style={{height:7,background:"#e7edf7",borderRadius:99,overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:((stage+1)/item.steps.length*100)+"%",background:"#315efb",transition:"width 200ms ease"}}/></div>
+        <p style={{lineHeight:1.65,color:"#34445f"}}>{item.steps[stage]}</p>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+          <button type="button" disabled={stage===0} onClick={()=>setStage(v=>Math.max(0,v-1))} style={{...styles.button,padding:"8px 12px"}}>Previous</button>
+          <button type="button" onClick={()=>setStage(v=>v===item.steps.length-1?0:v+1)} style={{...styles.button,padding:"8px 12px"}}>{stage===item.steps.length-1?"Replay guide":"Next step"}</button>
+        </div>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #dce5f2",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Quick classification check</h3>
+        <p style={{fontWeight:650}}>{item.question}</p>
+        <div style={{display:"grid",gap:8}}>
+          {item.options.map(option=><button key={option} type="button" onClick={()=>{setAnswer(option);setChecked(false);}} style={{...styles.button,textAlign:"left",padding:"9px 12px",background:answer===option?"#315efb":"#edf1fa",color:answer===option?"#fff":"#24324b"}}>{option}</button>)}
+        </div>
+        <button type="button" disabled={!answer} onClick={()=>setChecked(true)} style={{...styles.button,marginTop:10}}>Check answer</button>
+        {checked&&<p role="status" style={{fontWeight:700,color:answer===item.answer?"#16834a":"#b45309",marginBottom:0}}>{answer===item.answer?"Correct! You recognised the reaction pattern.":"Not quite. Review the key clue and steps, then try again."}</p>}
+      </div>
+      <p style={{fontSize:11,color:"#68748b",lineHeight:1.5,marginTop:12,marginBottom:0}}>Conceptual digital models only. Equations are for classroom classification and are not instructions for carrying out chemical reactions.</p>
+    </div>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -3636,7 +3695,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics", "Chemical Equilibrium", "Thermochemistry", "Chemical Solutions", "Isomerism Explorer", "Functional Groups"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics", "Chemical Equilibrium", "Thermochemistry", "Chemical Solutions", "Isomerism Explorer", "Functional Groups", "Reaction Classification"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -3926,7 +3985,7 @@ function ChemistryLab({ styles }) {
       {tab === "Thermochemistry" && <div style={card}><ThermochemistryLab styles={styles} /></div>}
       {tab === "Chemical Solutions" && <div style={card}><ChemicalSolutionsLab styles={styles} /></div>}
       {tab === "Isomerism Explorer" && <div style={card}><ChemicalIsomerismLab styles={styles} /></div>}
-      {tab === "Functional Groups" && <div style={card}><OrganicFunctionalGroupLab styles={styles} /></div>}
+      {tab === "Functional Groups" && <div style={card}><OrganicFunctionalGroupLab styles={styles} /></div>}\n      {tab === "Reaction Classification" && <div style={card}><OrganicReactionClassificationLab styles={styles} /></div>}
 
       {tab === "Electrochemistry" && <div style={card}><ElectrochemistryCellLab styles={styles} /></div>}
 
