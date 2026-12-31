@@ -1922,9 +1922,10 @@ function PhysicsLab({ styles }) {
     ,{ id: "efficiency", name: "Efficiency", first: "Useful output energy", firstUnit: "J", second: "Input energy", secondUnit: "J", formula: "Efficiency = (Useful Output Energy ÷ Input Energy) × 100%", note: "Efficiency compares useful energy output with total energy input. In this simplified model, useful output cannot exceed input energy.", defaults: ["80", "100"] }
     ,{ id: "springforce", name: "Hooke’s Law (Spring Force)", first: "Spring constant", firstUnit: "N/m", second: "Extension", secondUnit: "m", formula: "Spring Force = Spring constant × Extension", note: "This idealised Hooke’s-law model calculates the magnitude of restoring force within a spring’s linear elastic range.", defaults: ["200", "0.1"] }
     ,{ id: "springperiod", name: "Spring Period", first: "Mass", firstUnit: "kg", second: "Spring constant", secondUnit: "N/m", formula: "Period = 2π × √(Mass ÷ Spring constant)", note: "This idealised mass–spring model calculates the oscillation period, assuming a massless spring and small oscillations.", defaults: ["1", "100"] }
+    ,{ id: "pendulumperiod", name: "Simple Pendulum Period", first: "Pendulum length", firstUnit: "m", second: "Gravitational acceleration", secondUnit: "m/s²", formula: "Period = 2π × √(Length ÷ Gravitational acceleration)", note: "This idealised model estimates the period of a simple pendulum for small swings, treating the bob as a point mass and neglecting air resistance.", defaults: ["1", "9.8"] }
   ];
   const [selected, setSelected] = useState("motion");
-  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"], density: ["10", "2"], pressure: ["100", "2"], work: ["10", "5"], power: ["100", "5"], acceleration: ["20", "4"], momentum: ["5", "4"], impulse: ["10", "2"], potential: ["2", "5"], elastic: ["200", "0.1"], efficiency: ["80", "100"], springforce: ["200", "0.1"], springperiod: ["1", "100"] });
+  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"], density: ["10", "2"], pressure: ["100", "2"], work: ["10", "5"], power: ["100", "5"], acceleration: ["20", "4"], momentum: ["5", "4"], impulse: ["10", "2"], potential: ["2", "5"], elastic: ["200", "0.1"], efficiency: ["80", "100"], springforce: ["200", "0.1"], springperiod: ["1", "100"], pendulumperiod: ["1", "9.8"] });
   const experiment = experiments.find(item => item.id === selected) || experiments[0];
   const firstValue = Number(values[selected][0]);
   const secondValue = Number(values[selected][1]);
@@ -1981,6 +1982,11 @@ function PhysicsLab({ styles }) {
     if (firstValue <= 0) warning = "Mass must be greater than zero.";
     else if (secondValue <= 0) warning = "Spring constant must be greater than zero.";
     else { answer = 2 * Math.PI * Math.sqrt(firstValue / secondValue); answerUnit = "s"; answerLabel = "Oscillation period"; }
+  }
+  else if (selected === "pendulumperiod") {
+    if (firstValue <= 0) warning = "Pendulum length must be greater than zero.";
+    else if (secondValue <= 0) warning = "Gravitational acceleration must be greater than zero.";
+    else { answer = 2 * Math.PI * Math.sqrt(firstValue / secondValue); answerUnit = "s"; answerLabel = "Pendulum period"; }
   }
   function updateValue(index, value) {
     setValues(current => ({ ...current, [selected]: current[selected].map((item, i) => i === index ? value : item) }));
