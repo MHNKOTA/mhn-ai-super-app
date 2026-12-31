@@ -596,7 +596,10 @@ function ScientificCalculator({ styles, onInsert }) {
     }
   }
   function insertResult() {
-    if (result !== "") onInsert?.(result);
+    if (result !== "") {
+      onInsert?.(result);
+      setIsOpen(false);
+    }
   }
 
   const keys = [
@@ -611,31 +614,94 @@ function ScientificCalculator({ styles, onInsert }) {
 
   return (
     <div style={{ marginTop: 12, marginBottom: 14 }}>
-      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(open => !open)} style={{ ...styles.button, background: isOpen ? "#eaf0ff" : "#315efb", color: isOpen ? "#2448b9" : "#ffffff" }}>
-        <Calculator size={16} /> {isOpen ? "Close Scientific Calculator" : "Open Scientific Calculator"}
+      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(true)} style={{ ...styles.button, background: "#315efb", color: "#ffffff" }}>
+        <Calculator size={16} /> Open Scientific Calculator
       </button>
-      {isOpen && <div style={{ ...styles.panel, marginTop: 10, border: "1px solid #dce5fb", boxShadow: "none" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-        <h3 style={{ margin: 0, fontSize: 17 }}>Scientific Calculator</h3>
-        <button type="button" onClick={() => setAngleMode(mode => mode === "DEG" ? "RAD" : "DEG")} style={{ ...styles.button, padding: "8px 12px", background: "#eaf0ff", color: "#2448b9" }}>{angleMode}</button>
-      </div>
-      <input aria-label="Calculator expression" style={{ ...styles.input, marginTop: 14, marginBottom: 8, fontSize: 18 }} value={expression} onChange={event => { setExpression(event.target.value); setError(""); }} placeholder="Example: sin(30)+sqrt(25)" />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 7 }}>
-        {keys.flat().map(key => (
-          <button key={key} type="button" onClick={() => key === "DEL" ? setExpression(current => current.slice(0, -1)) : key === "SPACE" ? append(" ") : append(key)} style={{ ...styles.button, justifyContent: "center", padding: "11px 5px", background: ["SPACE", "DEL", "/", "*", "-", "+"].includes(key) ? "#eaf0ff" : "#f3f6fb", color: "#20345e", border: "1px solid #dce5f2" }}>{key === "SPACE" ? "Space" : key}</button>
-        ))}
-      </div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-        <button type="button" onClick={calculate} style={styles.button}>= Calculate</button>
-        <button type="button" onClick={() => { setExpression(""); setResult(""); setError(""); }} style={{ ...styles.button, background: "#64748b" }}>Clear</button>
-      </div>
-      {error && <p role="alert" style={{ color: "#b42318", fontSize: 13 }}>{error}</p>}
-      {result !== "" && <div style={{ marginTop: 12, padding: 12, borderRadius: 8, background: "#f3f6ff" }}>
-        <strong>Result: {result}</strong>
-        {onInsert && <button type="button" onClick={insertResult} style={{ ...styles.button, marginLeft: 10, padding: "7px 10px" }}>Insert into question</button>}
-      </div>}
-      <p style={{ color: "#68748b", fontSize: 11, marginBottom: 0 }}>Supports +, −, ×, ÷, powers, brackets, sin, cos, tan, inverse trig, log, ln, square root, absolute value, π and e. Trigonometry uses {angleMode === "DEG" ? "degrees" : "radians"}.</p>
-      </div>}
+      {isOpen && (
+        <div
+          role="presentation"
+          onMouseDown={event => { if (event.target === event.currentTarget) setIsOpen(false); }}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 9999,
+            background: "rgba(10,18,35,.58)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 12,
+            boxSizing: "border-box"
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label="Scientific Calculator"
+            style={{
+              width: "min(390px, calc(100vw - 24px))",
+              maxHeight: "calc(100vh - 24px)",
+              maxHeight: "calc(100dvh - 24px)",
+              overflowY: "auto",
+              boxSizing: "border-box",
+              padding: 16,
+              borderRadius: 22,
+              background: "linear-gradient(160deg,#18243b,#0e1728)",
+              color: "#f8fafc",
+              boxShadow: "0 22px 70px rgba(0,0,0,.38)",
+              border: "1px solid rgba(255,255,255,.12)"
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 12 }}>
+              <div>
+                <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: ".2px" }}>Scientific Calculator</div>
+                <div style={{ color: "#a9b8d0", fontSize: 11, marginTop: 3 }}>MHN AI Super App</div>
+              </div>
+              <button type="button" aria-label="Close calculator" onClick={() => setIsOpen(false)} style={{ border: 0, borderRadius: 10, width: 40, height: 40, background: "#293852", color: "white", fontSize: 24, cursor: "pointer" }}>×</button>
+            </div>
+
+            <div style={{ background: "#dce8d4", color: "#17251b", borderRadius: 12, padding: "12px 14px", minHeight: 76, boxSizing: "border-box", marginBottom: 12, boxShadow: "inset 0 2px 5px rgba(0,0,0,.12)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: "#52634f" }}>CALCULATION</span>
+                <button type="button" onClick={() => setAngleMode(mode => mode === "DEG" ? "RAD" : "DEG")} style={{ border: "1px solid #8fa58b", borderRadius: 7, padding: "4px 9px", background: "#c6d8bd", color: "#203321", fontWeight: 800, fontSize: 11, cursor: "pointer" }}>{angleMode}</button>
+              </div>
+              <input aria-label="Calculator expression" value={expression} onChange={event => { setExpression(event.target.value); setError(""); }} placeholder="Enter expression..." style={{ width: "100%", border: 0, outline: 0, padding: 0, background: "transparent", color: "#17251b", fontSize: 20, fontWeight: 700, textAlign: "right", boxSizing: "border-box" }} />
+              {result !== "" && <div style={{ textAlign: "right", fontSize: 15, fontWeight: 700, color: "#315a37", marginTop: 6 }}>= {result}</div>}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 8 }}>
+              {keys.flat().map(key => {
+                const isUtility = ["SPACE", "DEL", "/", "*", "-", "+"].includes(key);
+                return (
+                  <button key={key} type="button"
+                    onClick={() => key === "DEL" ? setExpression(current => current.slice(0, -1)) : key === "SPACE" ? append(" ") : append(key)}
+                    style={{
+                      minWidth: 0,
+                      minHeight: 48,
+                      border: "1px solid rgba(255,255,255,.09)",
+                      borderRadius: 11,
+                      background: isUtility ? "#344761" : "#25364f",
+                      color: "#f8fafc",
+                      fontSize: key.length > 3 ? 12 : 17,
+                      fontWeight: 750,
+                      cursor: "pointer",
+                      boxShadow: "0 3px 0 rgba(0,0,0,.18)"
+                    }}
+                  >{key === "SPACE" ? "Space" : key}</button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
+              <button type="button" onClick={calculate} style={{ minHeight: 48, border: 0, borderRadius: 11, background: "#2563eb", color: "white", fontWeight: 800, fontSize: 16, cursor: "pointer" }}>=  Calculate</button>
+              <button type="button" onClick={() => { setExpression(""); setResult(""); setError(""); }} style={{ minHeight: 48, border: 0, borderRadius: 11, background: "#b45335", color: "white", fontWeight: 800, fontSize: 15, cursor: "pointer" }}>AC  Clear</button>
+            </div>
+
+            {error && <p role="alert" style={{ color: "#fecaca", fontSize: 12, margin: "10px 2px 0" }}>{error}</p>}
+            {result !== "" && onInsert && <button type="button" onClick={insertResult} style={{ width: "100%", minHeight: 42, marginTop: 9, border: 0, borderRadius: 10, background: "#d9e8ff", color: "#173d7a", fontWeight: 800, cursor: "pointer" }}>Insert result into question</button>}
+            <p style={{ color: "#a9b8d0", fontSize: 10, lineHeight: 1.45, margin: "11px 2px 0" }}>Supports powers, brackets, sin, cos, tan, inverse trig, log, ln, square root, absolute value, π and e. Trigonometry uses {angleMode === "DEG" ? "degrees" : "radians"}.</p>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
