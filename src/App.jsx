@@ -558,9 +558,16 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
           outline: 3px solid rgba(40,88,189,.16);
           border-color: #2858bd !important;
         }
-        .mhn-math-dialog-field::part(virtual-keyboard-toggle),
-        .mhn-math-dialog-field::part(menu-toggle) { display: none !important; }
-        .mhn-math-dialog-field::part(content) { color: #172b55; }
+        math-field.mhn-math-dialog-field::part(virtual-keyboard-toggle),
+        math-field.mhn-math-dialog-field::part(menu-toggle) {
+          display: none !important;
+          visibility: hidden !important;
+        }
+        math-field.mhn-math-dialog-field::part(container) {
+          width: 100%;
+          min-width: 0;
+        }
+        math-field.mhn-math-dialog-field::part(content) { color: #172b55; }
         @media (max-width: 700px) {
           body {
             --keycap-height: 52px;
@@ -639,10 +646,15 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
               </div>
               <button type="button" aria-label="Close math editor" onClick={() => setMathEditorOpen(false)} style={{ border: "1px solid #d7e0ef", borderRadius: 9, background: "#f4f7fc", padding: "8px 12px", cursor: "pointer" }}>✕</button>
             </div>
-            <math-field ref={mathFieldRef} smart-fence virtual-keyboard-mode="manual"
-              placeholder="\\text{Tap here and enter your equation}"
+            <math-field
+              ref={mathFieldRef}
+              smart-fence
+              virtual-keyboard-mode="manual"
+              placeholder={'\\text{Enter your equation}'}
               aria-label="Enter a mathematical expression"
-              className="mhn-math-dialog-field" />
+              className="mhn-math-dialog-field"
+              style={{ display: "block", width: "100%", minWidth: "100%", maxWidth: "100%", boxSizing: "border-box" }}
+            />
             <div className="mhn-math-dialog-actions">
               <button type="button" onClick={() => { const field = mathFieldRef.current; if (!field) return; if (window.mathVirtualKeyboard) { window.mathVirtualKeyboard.layouts = [{ label: "MHN Math", tooltip: "Powers, fractions, roots, symbols and functions", rows: [["#@^{2}", "#@^{n}", "\\sqrt{#0}", "\\frac{#@}{#?}"], ["\\pi", "\\theta", "\\leq", "\\geq"], ["\\neq", "\\pm", "\\times", "\\div"], ["\\sin(#0)", "\\cos(#0)", "\\tan(#0)", "\\log(#0)", "\\ln(#0)"]] }, "numeric", "symbols", "alphabetic", "greek"]; window.mathVirtualKeyboard.container = document.body; } field.focus(); window.mathVirtualKeyboard?.show(); }} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9" }}>Show math keyboard</button>
               <button type="button" onClick={() => { if (mathFieldRef.current) mathFieldRef.current.value = ""; setMathLatex(""); }} style={{ ...styles.button, background: "#f4f7fc", color: "#334155" }}>Clear</button>
