@@ -1074,14 +1074,14 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         const context = isLinearEquationsChapter
           ? part === 1
             ? [
-                "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed English notes for Linear Equations in Two Variables.",
+                "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed " + language + " notes for Linear Equations in Two Variables.",
                 "Use this exact four-part plan: Part 1: (1) meaning and standard form, (2) simultaneous equations, (3) elimination by equating coefficients. Part 2: (4) substitution, (5) graphical method, (6) 2x2 determinants. Part 3: (7) Cramer's Rule, (8) reducible equations, (9) word problems. Part 4: (10) revision, (11) common mistakes, (12) graded practice with worked answers.",
                 "Write ONLY Part 1: meaning and standard form, ordered-pair solutions, simultaneous equations, and elimination by equating coefficients. Include at least THREE fully worked elimination examples and verify each in both original equations. Do NOT include a chapter roadmap, title for other parts, or any topic assigned to Parts 2-4.",
                 "Accuracy: in ax+by+c=0, a and b are not both zero; either may individually be zero. No SI-unit section. Do not teach topics from Parts 2-4."
               ].join("\n")
             : part === 2
               ? [
-                  "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed English textbook notes for Linear Equations in Two Variables.",
+                  "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed " + language + " textbook notes for Linear Equations in Two Variables.",
                   "Write ONLY Part 2: (4) substitution method, (5) graphical method, (6) 2x2 determinants. Do not repeat Part 1 or teach Cramer's Rule.",
                   "Substitution: explain steps and give TWO fully worked examples, checking both equations. Graphing: make value tables for both equations, plot points, explain intersection and intersecting/parallel/coincident lines; include one worked example. Determinants: define 2x2 notation and evaluate at least THREE using ad-bc.",
                   "Use clear numbered Markdown headings, show every calculation, explain results, and keep the three topics in this order. No roadmap, title, SI units, or filler."
@@ -1131,7 +1131,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               "ACTIVE_REQUEST_PART: " + part,
               "ACTIVE_REQUEST_TOPIC: " + activeTopic,
               "STRICT SCOPE: Generate ONLY the active request part and its assigned topics. Do not reproduce the chapter roadmap. Do not write, preview, summarize or teach topics assigned to any other part. Do not add headings or sections from other parts.",
-              "Board: " + board + ". Class: " + className + ". Subject: " + subject + ".",
+              "Board: " + board + ". Class: " + className + ". Subject: " + subject + ". Write the entire explanation, headings, examples, practice questions and answers in " + language + ". Keep mathematical symbols and equations standard.",
               requestContexts[i],
               "DEPTH REQUIREMENT: Write a detailed textbook lesson for the active topics only. Use clear explanations, calculations and the requested worked examples. Never fill the word count by repeating other parts."
             ].join("\n\n");
@@ -1211,7 +1211,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             );
           }
         }
-        if (isLinearEquationsChapter) {
+        if (isLinearEquationsChapter && language === "English") {
           const normalizedForHeadings = textAnswer
             .replace(/([^\n])\s+(#{1,6}\s+)/g, "$1\n$2")
             .replace(/---\s*(#{1,6}\s+)/g, "\n$1");
@@ -1301,7 +1301,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             if (currentParagraphs.some(p => priorSet.has(p))) failScope("a substantial paragraph is copied from an earlier part");
           }
         }
-        if (isLinearEquationsChapter && part >= 2) {
+        if (isLinearEquationsChapter && language === "English" && part >= 2) {
           const normalized = textAnswer.toLowerCase();
           const missing = [];
           const workedExamples = (textAnswer.match(/worked example|example\s+\d+/gi) || []).length;
@@ -1352,7 +1352,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             throw new Error("Part " + part + " was rejected by the chapter quality gate: " + missing.join("; ") + ". It is not marked complete. Generate again; earlier completed parts are retained.");
           }
         }
-        if (isLinearEquationsChapter && part === 1) {
+        if (isLinearEquationsChapter && language === "English" && part === 1) {
           // Part 1 must be complete and must not teach material assigned to Parts 2–4.
           const partOneText = textAnswer.toLowerCase();
           const partOneMissing = [];
