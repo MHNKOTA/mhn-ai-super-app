@@ -3283,13 +3283,59 @@ function ChemicalIsomerismLab({ styles }) {
   const [stage,setStage]=useState(0);
   const group=groups[groupIndex];
   const item=group.items[itemIndex];
-  const chooseGroup=i=>{setGroupIndex(i);setItemIndex(0);};
-  const steps=[
-    {title:"Same molecular formula",detail:"Structural isomers have the same molecular formula but differ in how their atoms are connected."},
-    {title:"Compare the carbon skeleton",detail:"In chain isomerism, the carbon framework changes from a straight arrangement to one or more branched arrangements."},
-    {title:"Find the functional group position",detail:"In position isomerism, the carbon skeleton and functional group are the same, but the group is attached at a different position."},
-    {title:"Identify the functional family",detail:"In functional isomerism, the same molecular formula represents different functional groups, such as an alcohol and an ether."}
+  const chooseGroup=i=>{setGroupIndex(i);setItemIndex(0);setStage(0);};
+  const chooseItem=i=>{setItemIndex(i);setStage(0);};
+  const guides = [
+    [
+      [
+        {title:"Identify the longest carbon chain",detail:"Pentane contains five carbon atoms joined continuously. Trace the unbranched chain: C1–C2–C3–C4–C5."},
+        {title:"Check for branches",detail:"There are no carbon branches attached to the main chain. All five carbon atoms belong to one continuous chain."},
+        {title:"Choose the parent name",detail:"The longest chain has five carbon atoms, so the parent alkane name is pentane. The suffix –ane indicates only single carbon–carbon bonds."},
+        {title:"Verify the formula",detail:"Count the atoms in CH₃–CH₂–CH₂–CH₂–CH₃: five carbon atoms and twelve hydrogen atoms. Its molecular formula is C₅H₁₂."}
+      ],
+      [
+        {title:"Find the longest carbon chain",detail:"In 2-methylbutane, the longest continuous chain contains four carbon atoms. The parent name is butane."},
+        {title:"Locate the branch",detail:"One additional carbon forms a methyl (–CH₃) branch attached to the second carbon when numbered from the nearest end."},
+        {title:"Build the IUPAC name",detail:"Number the parent chain to give the branch the lowest possible number. Combine the position and branch name: 2-methyl + butane = 2-methylbutane."},
+        {title:"Verify the formula",detail:"Count all five carbon atoms and twelve hydrogen atoms. The formula is C₅H₁₂, the same as pentane, but the carbon connectivity is different."}
+      ],
+      [
+        {title:"Find the parent chain",detail:"In 2,2-dimethylpropane, the longest continuous carbon chain contains three carbon atoms. The parent name is propane."},
+        {title:"Identify both branches",detail:"Two methyl groups are attached to carbon 2 of the propane parent chain. The central carbon is therefore connected to four methyl groups in total."},
+        {title:"Apply numbering and prefixes",detail:"Both branches are on carbon 2, giving the locants 2,2. Two identical methyl groups use the prefix di-, so the name is 2,2-dimethylpropane."},
+        {title:"Verify the formula",detail:"The structure has five carbon atoms and twelve hydrogen atoms: C₅H₁₂. It is more highly branched than pentane and 2-methylbutane."}
+      ]
+    ],
+    [
+      [
+        {title:"Identify the parent chain",detail:"Propan-1-ol has a continuous chain of three carbon atoms, so the parent is propane."},
+        {title:"Identify the functional group",detail:"The –OH group identifies the compound as an alcohol. Replace the final –e of propane with the alcohol suffix –ol."},
+        {title:"Number the chain",detail:"Start numbering from the end nearest the –OH group. It is attached to carbon 1, so the name is propan-1-ol."},
+        {title:"Check the formula",detail:"Count three carbon atoms, eight hydrogen atoms and one oxygen atom. The molecular formula is C₃H₈O."}
+      ],
+      [
+        {title:"Identify the parent chain",detail:"Propan-2-ol has a three-carbon parent chain, so the parent name is propane."},
+        {title:"Locate the –OH group",detail:"The hydroxyl group is attached to the middle carbon, carbon 2, rather than an end carbon."},
+        {title:"Name the position isomer",detail:"Use the alcohol suffix –ol and show the position of the hydroxyl group: propan-2-ol."},
+        {title:"Compare with propan-1-ol",detail:"Both compounds have formula C₃H₈O and an alcohol group. The –OH group is in a different position, so they are position isomers."}
+      ]
+    ],
+    [
+      [
+        {title:"Read the molecular formula",detail:"Ethanol has the formula C₂H₆O. Identify the two carbon atoms, six hydrogen atoms and one oxygen atom."},
+        {title:"Identify the functional group",detail:"The structure CH₃–CH₂–OH contains a hydroxyl (–OH) group attached to a carbon chain. This makes ethanol an alcohol."},
+        {title:"Name the compound",detail:"The parent chain has two carbon atoms (ethan-). The alcohol suffix gives the name ethanol."},
+        {title:"Compare its connectivity",detail:"The oxygen is at the end of the carbon chain as part of –OH. This arrangement distinguishes ethanol from its functional isomer."}
+      ],
+      [
+        {title:"Read the molecular formula",detail:"Methoxymethane also has the formula C₂H₆O, matching ethanol exactly in the number of each type of atom."},
+        {title:"Identify the functional group",detail:"In CH₃–O–CH₃, the oxygen atom connects two carbon groups. This is the characteristic ether linkage."},
+        {title:"Build the name",detail:"The structure has two methyl groups joined by oxygen. Its IUPAC name is methoxymethane."},
+        {title:"Compare with ethanol",detail:"Both have formula C₂H₆O, but ethanol is an alcohol and methoxymethane is an ether. They are functional isomers."}
+      ]
+    ]
   ];
+  const steps=guides[groupIndex][itemIndex];
   return (
     <div>
       <h2 style={{marginTop:0}}>Chemical Structure & Isomerism Explorer</h2>
@@ -3299,7 +3345,7 @@ function ChemicalIsomerismLab({ styles }) {
       </div>
       <p style={{color:"#42516a",lineHeight:1.6,marginTop:12}}>{group.description}</p>
       <label style={{display:"grid",gap:6,fontWeight:650,maxWidth:420}}>Choose a structural isomer
-        <select value={itemIndex} onChange={e=>setItemIndex(Number(e.target.value))} style={{padding:10,border:"1px solid #d5deed",borderRadius:9,background:"white"}}>
+        <select value={itemIndex} onChange={e=>chooseItem(Number(e.target.value))} style={{padding:10,border:"1px solid #d5deed",borderRadius:9,background:"white"}}>
           {group.items.map((it,i)=><option key={it.name} value={i}>{it.name}</option>)}
         </select>
       </label>
