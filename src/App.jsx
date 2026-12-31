@@ -3010,8 +3010,9 @@ function ChemicalEquilibriumLab({ styles }) {
   const shift=0.9*(concentration-1)-0.65*(pressure-1)-0.012*(temperature-25);
   const productFraction=1/(1+Math.exp(-shift));
   const reactantFraction=1-productFraction;
-  const forwardRate=0.12*reactantFraction;
-  const reverseRate=0.12*productFraction;
+  const equilibriumRate=0.12*reactantFraction*productFraction;
+  const forwardRate=equilibriumRate;
+  const reverseRate=equilibriumRate;
   const curveA=Array.from({length:31},(_,i)=>({t:i,a:1-(1-reactantFraction)*(1-Math.exp(-i/6)),b:productFraction*(1-Math.exp(-i/6))}));
   const pathA=curveA.map((p,i)=>(i===0?"M":"L")+(45+i*11.2).toFixed(1)+" "+(188-p.a*145).toFixed(1)).join(" ");
   const pathB=curveA.map((p,i)=>(i===0?"M":"L")+(45+i*11.2).toFixed(1)+" "+(188-p.b*145).toFixed(1)).join(" ");
