@@ -1910,9 +1910,10 @@ function PhysicsLab({ styles }) {
     { id: "energy", name: "Kinetic Energy", first: "Mass", firstUnit: "kg", second: "Velocity", secondUnit: "m/s", formula: "Kinetic Energy = ½ × Mass × Velocity²", note: "Kinetic energy is the energy an object has because of its motion.", defaults: ["2", "4"] },
     { id: "waves", name: "Waves", first: "Frequency", firstUnit: "Hz", second: "Wavelength", secondUnit: "m", formula: "Wave Speed = Frequency × Wavelength", note: "For a periodic wave, speed is the product of frequency and wavelength.", defaults: ["5", "2"] },
     { id: "electricity", name: "Ohm's Law", first: "Voltage", firstUnit: "V", second: "Current", secondUnit: "A", formula: "Resistance = Voltage ÷ Current", note: "This idealised relationship describes voltage, current and resistance in an ohmic conductor.", defaults: ["12", "2"] }
+    ,{ id: "density", name: "Density", first: "Mass", firstUnit: "kg", second: "Volume", secondUnit: "m³", formula: "Density = Mass ÷ Volume", note: "Density describes how much mass is contained in a given volume. This model calculates average density from the two values.", defaults: ["10", "2"] }
   ];
   const [selected, setSelected] = useState("motion");
-  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"] });
+  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"], density: ["10", "2"] });
   const experiment = experiments.find(item => item.id === selected) || experiments[0];
   const firstValue = Number(values[selected][0]);
   const secondValue = Number(values[selected][1]);
@@ -1931,9 +1932,12 @@ function PhysicsLab({ styles }) {
     answer = 0.5 * firstValue * secondValue * secondValue; answerUnit = "J"; answerLabel = "Kinetic energy";
   } else if (selected === "waves") {
     answer = firstValue * secondValue; answerUnit = "m/s"; answerLabel = "Wave speed";
-  } else {
+  } else if (selected === "electricity") {
     if (secondValue === 0) warning = "Current must be greater than zero.";
     else { answer = firstValue / secondValue; answerUnit = "Ω"; answerLabel = "Resistance"; }
+  } else {
+    if (secondValue <= 0) warning = "Volume must be greater than zero.";
+    else { answer = firstValue / secondValue; answerUnit = "kg/m³"; answerLabel = "Density"; }
   }
   function updateValue(index, value) {
     setValues(current => ({ ...current, [selected]: current[selected].map((item, i) => i === index ? value : item) }));
