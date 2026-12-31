@@ -2110,28 +2110,64 @@ function ChemistryLab({ styles }) {
 
       {tab === "Atomic Structure" && (
         <div style={card}>
-          <h2 style={{ marginTop: 0 }}>Atomic Structure Simulator</h2>
-          <p style={muted}>Choose an element to explore its nucleus, protons, neutrons and electrons in a simplified atomic model.</p>
-          <label style={{ display: "grid", gap: 7, maxWidth: 300, fontWeight: 600 }}>
-            Select element
+          <h2 style={{ marginTop: 0 }}>Interactive Atomic Structure Simulator</h2>
+          <p style={muted}>Select an element and explore how its protons, neutrons and electrons are arranged. The electron-shell model updates with your selection.</p>
+          <label style={{ display: "grid", gap: 7, maxWidth: 320, fontWeight: 600 }}>
+            Select an element
             <select value={elementSymbol} onChange={event => setElementSymbol(event.target.value)} style={styles.input}>
-              {elements.map(item => <option key={item.symbol} value={item.symbol}>{item.name} ({item.symbol})</option>)}
+              {elements.map(item => <option key={item.symbol} value={item.symbol}>{item.number}. {item.name} ({item.symbol})</option>)}
             </select>
           </label>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginTop: 16 }}>
-            {[["Atomic number", selectedElement.number], ["Protons", selectedElement.number], ["Neutrons (rounded mass)", selectedElement.mass - selectedElement.number], ["Electrons (neutral atom)", selectedElement.number], ["Shell arrangement", selectedElement.shells]].map(([label, value]) => (
-              <div key={label} style={{ ...card, padding: 12 }}>
-                <div style={{ ...muted, fontSize: 12 }}>{label}</div>
-                <strong style={{ display: "block", fontSize: 20, marginTop: 5, color: "#173b87" }}>{value}</strong>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 1.1fr) minmax(220px, .9fr)", gap: 18, alignItems: "center", marginTop: 12 }}>
+            <div style={{ background: "#101b36", borderRadius: 16, padding: 12, minWidth: 0 }}>
+              <style>{`@keyframes mhnElectronOrbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .mhn-electron-orbit { animation: none !important; } }`}</style>
+              <svg viewBox="0 0 320 320" role="img" aria-label={`Simplified Bohr model of ${selectedElement.name} with ${selectedElement.number} protons and ${selectedElement.number} electrons`} style={{ width: "100%", maxWidth: 360, display: "block", margin: "0 auto" }}>
+                {selectedElement.shells.split(",").map((value, shellIndex) => {
+                  const radius = 38 + shellIndex * 32;
+                  const count = Number(value);
+                  return (
+                    <g key={shellIndex}>
+                      <circle cx="160" cy="160" r={radius} fill="none" stroke="#526789" strokeWidth="1.5" strokeDasharray="4 5" />
+                      <g className="mhn-electron-orbit" style={{ transformOrigin: "160px 160px", animation: `mhnElectronOrbit ${10 + shellIndex * 4}s linear infinite` }}>
+                        {Array.from({ length: count }, (_, electronIndex) => {
+                          const angle = (2 * Math.PI * electronIndex / count) - Math.PI / 2;
+                          return <circle key={electronIndex} cx={160 + radius * Math.cos(angle)} cy={160 + radius * Math.sin(angle)} r="5.5" fill="#55d6ff" stroke="#e5faff" strokeWidth="1.5" />;
+                        })}
+                      </g>
+                    </g>
+                  );
+                })}
+                <circle cx="160" cy="160" r="25" fill="#f6b94b" stroke="#fff0c9" strokeWidth="2" />
+                <text x="160" y="157" textAnchor="middle" fontSize="10" fontWeight="700" fill="#33220a">NUCLEUS</text>
+                <text x="160" y="170" textAnchor="middle" fontSize="9" fill="#33220a">{selectedElement.symbol}</text>
+              </svg>
+              <div style={{ display: "flex", justifyContent: "center", gap: 14, flexWrap: "wrap", color: "#e7efff", fontSize: 12 }}>
+                <span><span style={{ color: "#55d6ff" }}>●</span> Electron</span>
+                <span><span style={{ color: "#f6b94b" }}>●</span> Nucleus</span>
+                <span>{selectedElement.shells.split(",").length} occupied shell(s)</span>
               </div>
-            ))}
+            </div>
+            <div style={{ display: "grid", gap: 9 }}>
+              {[
+                ["Atomic number", selectedElement.number, "Number of protons"],
+                ["Protons", selectedElement.number, "Positive charge"],
+                ["Neutrons", selectedElement.mass - selectedElement.number, "Approximate count from rounded mass"],
+                ["Electrons", selectedElement.number, "In a neutral atom"],
+                ["Electron arrangement", selectedElement.shells, "Electrons in each occupied shell"]
+              ].map(([label, value, detail]) => (
+                <div key={label} style={{ ...card, padding: 12, background: "#fff" }}>
+                  <div style={{ color: "#68748b", fontSize: 12 }}>{label}</div>
+                  <strong style={{ display: "block", fontSize: 21, color: "#173b87", marginTop: 3 }}>{value}</strong>
+                  <div style={{ color: "#68748b", fontSize: 11, marginTop: 2 }}>{detail}</div>
+                </div>
+              ))}
+            </div>
           </div>
-          <div style={{ marginTop: 14, padding: 14, borderRadius: 12, background: "#eaf2ff", textAlign: "center" }}>
-            <div style={{ fontSize: 30, fontWeight: 800, color: "#2448b9" }}>{selectedElement.symbol}</div>
-            <strong>{selectedElement.name}</strong>
-            <p style={{ ...muted, marginBottom: 0 }}>{selectedElement.use}</p>
+          <div style={{ marginTop: 14, padding: 14, borderRadius: 12, background: "#eaf2ff" }}>
+            <strong>{selectedElement.name} ({selectedElement.symbol})</strong>
+            <p style={{ ...muted, margin: "5px 0 0" }}>{selectedElement.use}</p>
           </div>
-          <p style={{ ...muted, fontSize: 12, marginBottom: 0 }}>Note: This is a simplified Bohr-style learning model. Atomic masses are rounded to whole numbers.</p>
+          <p style={{ ...muted, fontSize: 12, marginBottom: 0 }}>Learning model: shell positions and electron motion are simplified and not to scale. Real electrons do not travel in fixed circular paths.</p>
         </div>
       )}
 
