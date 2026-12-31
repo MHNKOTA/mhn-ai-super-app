@@ -1088,13 +1088,13 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
                 ].join("\n")
               : part === 3
                 ? [
-                    "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed English notes for Linear Equations in Two Variables.",
+                    "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed " + language + " notes for Linear Equations in Two Variables.",
                     "Write ONLY Part 3: (7) Cramer's Rule, (8) equations reducible to linear form, (9) word problems. Do not repeat Parts 1-2.",
                     "Cramer's Rule: calculate D, Dx, Dy; solve only if D is nonzero; explain both cases when D=0. Reducible equations: show reciprocal substitutions, state excluded values, reverse substitution and check original equations. Give THREE fully solved word problems with variable definitions, equation formation and verification.",
                     "Use numbered Markdown headings, complete calculations and clear explanations. No roadmap, title or filler."
                   ].join("\n")
                 : [
-                    "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed English notes for Linear Equations in Two Variables.",
+                    "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed " + language + " notes for Linear Equations in Two Variables.",
                     "Write ONLY Part 4: (10) consolidated revision, (11) common mistakes with corrections, (12) graded chapter-end practice with answer key and worked solutions. Do not repeat full lessons from Parts 1-3.",
                     "Practice must cover elimination, substitution, graphing, 2x2 determinants, Cramer's Rule, reducible equations and word problems. Include easy, moderate and challenging questions. Check every answer.",
                     "Use clear numbered Markdown headings and accurate calculations. No roadmap, title, SI units or filler."
