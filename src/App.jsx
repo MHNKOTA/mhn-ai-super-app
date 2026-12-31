@@ -2037,6 +2037,81 @@ function BondingDiagram({ example }) {
   );
 }
 
+
+function MolecularShapeViewer() {
+  const [moleculeId, setMoleculeId] = useState("H2O");
+  const [rotation, setRotation] = useState({ y: -25, x: 18 });
+  const molecules = {
+    CO2: { name: "Carbon dioxide", formula: "CO₂", geometry: "Linear", angle: "180°", central: "C", atoms: [{label:"O",p:[-1.45,0,0]},{label:"O",p:[1.45,0,0]}], note: "The two bonding regions around carbon point in opposite directions, giving a linear molecule." },
+    BF3: { name: "Boron trifluoride", formula: "BF₃", geometry: "Trigonal planar", angle: "120°", central: "B", atoms: [{label:"F",p:[1.35,0,0]},{label:"F",p:[-.675,1.17,0]},{label:"F",p:[-.675,-1.17,0]}], note: "Three bonding regions spread evenly in one plane around boron." },
+    CH4: { name: "Methane", formula: "CH₄", geometry: "Tetrahedral", angle: "109.5°", central: "C", atoms: [{label:"H",p:[1,1,1]},{label:"H",p:[1,-1,-1]},{label:"H",p:[-1,1,-1]},{label:"H",p:[-1,-1,1]}], note: "Four bonding pairs arrange themselves toward the corners of a tetrahedron." },
+    NH3: { name: "Ammonia", formula: "NH₃", geometry: "Trigonal pyramidal", angle: "≈107°", central: "N", atoms: [{label:"H",p:[0,0,1.35]},{label:"H",p:[1.12,0,-.68]},{label:"H",p:[-.56,.97,-.68]},{label:"H",p:[-.56,-.97,-.68]}], lonePairs: [[0,0,-1.25]], note: "Three N–H bonds form a pyramid; one lone pair occupies the fourth electron-domain direction." },
+    H2O: { name: "Water", formula: "H₂O", geometry: "Bent (V-shaped)", angle: "104.5°", central: "O", atoms: [{label:"H",p:[-.79,.98,0]},{label:"H",p:[.79,.98,0]}], lonePairs: [[0,-.95,.72],[0,-.95,-.72]], note: "Two O–H bonds and two lone pairs give water its bent molecular shape." },
+    PCl5: { name: "Phosphorus pentachloride", formula: "PCl₅", geometry: "Trigonal bipyramidal", angle: "90°, 120°, 180°", central: "P", atoms: [{label:"Cl",p:[0,0,1.5]},{label:"Cl",p:[0,0,-1.5]},{label:"Cl",p:[1.3,0,0]},{label:"Cl",p:[-.65,1.125,0]},{label:"Cl",p:[-.65,-1.125,0]}], note: "Three equatorial bonds form a triangle; two axial bonds sit above and below the central atom." },
+    SF6: { name: "Sulfur hexafluoride", formula: "SF₆", geometry: "Octahedral", angle: "90°, 180°", central: "S", atoms: [{label:"F",p:[1.4,0,0]},{label:"F",p:[-1.4,0,0]},{label:"F",p:[0,1.4,0]},{label:"F",p:[0,-1.4,0]},{label:"F",p:[0,0,1.4]},{label:"F",p:[0,0,-1.4]}], note: "Six bonding regions point toward the six vertices of an octahedron." }
+  };
+  const molecule = molecules[moleculeId];
+  const project = (point) => {
+    const ry = rotation.y * Math.PI / 180, rx = rotation.x * Math.PI / 180;
+    const x1 = point[0] * Math.cos(ry) + point[2] * Math.sin(ry);
+    const z1 = -point[0] * Math.sin(ry) + point[2] * Math.cos(ry);
+    const y2 = point[1] * Math.cos(rx) - z1 * Math.sin(rx);
+    const z2 = point[1] * Math.sin(rx) + z1 * Math.cos(rx);
+    const perspective = 1 / (1 + z2 * .10);
+    return { x: 210 + x1 * 77 * perspective, y: 130 - y2 * 77 * perspective, z: z2 };
+  };
+  const center = project([0,0,0]);
+  const atoms = molecule.atoms.map((atom,index)=>({ ...atom,index,screen:project(atom.p) })).sort((a,b)=>a.screen.z-b.screen.z);
+  const lonePairs = (molecule.lonePairs || []).map(project);
+  const colors = { C:"#5c6f91", O:"#e35d6a", H:"#e9edf5", N:"#527bd5", B:"#d69b42", F:"#62a77b", P:"#d58b42", Cl:"#53a66e", S:"#d6bd4d" };
+  return (
+    <div style={{ marginTop: 18, padding: 16, borderRadius: 14, background: "#f5f8ff", border: "1px solid #dfe7f5" }}>
+      <h3 style={{ margin: "0 0 6px" }}>3D Molecular Shape Visualiser</h3>
+      <p style={{ margin: "0 0 12px", color: "#68748b", fontSize: 13, lineHeight: 1.55 }}>Select a molecule and rotate its ball-and-stick model to explore its three-dimensional geometry.</p>
+      <label style={{ display:"grid", gap:6, maxWidth:420, fontWeight:650 }}>
+        Select molecule
+        <select value={moleculeId} onChange={event=>{setMoleculeId(event.target.value);setRotation({y:-25,x:18});}} style={{ ...styles.input }}>
+          {Object.entries(molecules).map(([key,item])=><option key={key} value={key}>{item.name} ({item.formula})</option>)}
+        </select>
+      </label>
+      <div style={{ display:"grid", gridTemplateColumns:"minmax(0,1.3fr) minmax(180px,.7fr)", gap:14, alignItems:"center", marginTop:12 }}>
+        <div style={{ background:"#101b36", borderRadius:14, padding:8, minWidth:0 }}>
+          <svg viewBox="0 0 420 260" role="img" aria-label={molecule.name+" three-dimensional "+molecule.geometry.toLowerCase()+" molecular model"} style={{ width:"100%", display:"block" }}>
+            <defs>
+              <radialGradient id="mhnMoleculeAtom" cx="30%" cy="25%"><stop offset="0%" stopColor="#ffffff" stopOpacity=".95"/><stop offset="35%" stopColor="#ffffff" stopOpacity=".18"/><stop offset="100%" stopColor="#000000" stopOpacity=".28"/></radialGradient>
+            </defs>
+            {atoms.map(atom=><line key={"bond-"+atom.index} x1={center.x} y1={center.y} x2={atom.screen.x} y2={atom.screen.y} stroke="#d8e3f7" strokeWidth="9" strokeLinecap="round" opacity=".9" />)}
+            {lonePairs.map((p,index)=><g key={"lp-"+index}><ellipse cx={p.x} cy={p.y} rx="15" ry="9" transform={"rotate(-25 "+p.x+" "+p.y+")"} fill="#b69cff" opacity=".7" stroke="#e3d9ff" strokeWidth="1.5"/><text x={p.x} y={p.y-15} textAnchor="middle" fontSize="10" fill="#e8ddff">lone pair</text></g>)}
+            {atoms.map(atom=><g key={"atom-"+atom.index}>
+              <circle cx={atom.screen.x} cy={atom.screen.y} r="19" fill={colors[atom.label]||"#8da0bd"}/>
+              <circle cx={atom.screen.x} cy={atom.screen.y} r="19" fill="url(#mhnMoleculeAtom)"/>
+              <text x={atom.screen.x} y={atom.screen.y+5} textAnchor="middle" fontSize="15" fontWeight="800" fill={atom.label==="H"?"#26334a":"#ffffff"}>{atom.label}</text>
+            </g>)}
+            <circle cx={center.x} cy={center.y} r="24" fill={colors[molecule.central]||"#667b9d"}/>
+            <circle cx={center.x} cy={center.y} r="24" fill="url(#mhnMoleculeAtom)"/>
+            <text x={center.x} y={center.y+6} textAnchor="middle" fontSize="18" fontWeight="850" fill="#fff">{molecule.central}</text>
+            <text x="210" y="246" textAnchor="middle" fontSize="11" fill="#aebfdd">Schematic 3D projection · not to scale</text>
+          </svg>
+          <div style={{ display:"flex", justifyContent:"center", gap:8, flexWrap:"wrap", padding:"2px 0 8px" }}>
+            <button type="button" onClick={()=>setRotation(v=>({...v,y:v.y-20}))} style={{ ...styles.button, padding:"7px 11px", fontSize:12 }}>↶ Rotate left</button>
+            <button type="button" onClick={()=>setRotation(v=>({...v,y:v.y+20}))} style={{ ...styles.button, padding:"7px 11px", fontSize:12 }}>Rotate right ↷</button>
+            <button type="button" onClick={()=>setRotation(v=>({...v,x:Math.max(-75,v.x-15)}))} style={{ ...styles.button, padding:"7px 11px", fontSize:12 }}>Tilt up</button>
+            <button type="button" onClick={()=>setRotation(v=>({...v,x:Math.min(75,v.x+15)}))} style={{ ...styles.button, padding:"7px 11px", fontSize:12 }}>Tilt down</button>
+            <button type="button" onClick={()=>setRotation({y:-25,x:18})} style={{ ...styles.button, padding:"7px 11px", fontSize:12 }}>Reset view</button>
+          </div>
+        </div>
+        <div style={{ display:"grid", gap:9 }}>
+          <div style={{ padding:12, borderRadius:10, background:"#fff" }}><div style={{ fontSize:11, color:"#68748b" }}>Molecule</div><strong>{molecule.formula}</strong></div>
+          <div style={{ padding:12, borderRadius:10, background:"#fff" }}><div style={{ fontSize:11, color:"#68748b" }}>Molecular geometry</div><strong>{molecule.geometry}</strong></div>
+          <div style={{ padding:12, borderRadius:10, background:"#fff" }}><div style={{ fontSize:11, color:"#68748b" }}>Typical bond angle(s)</div><strong>{molecule.angle}</strong></div>
+          <p style={{ margin:0, color:"#52627a", fontSize:12, lineHeight:1.6 }}>{molecule.note}</p>
+        </div>
+      </div>
+      <p style={{ margin:"12px 0 0", color:"#68748b", fontSize:11, lineHeight:1.5 }}>Educational model: atom sizes and bond lengths are simplified. Lone-pair lobes are conceptual indicators, not measured electron clouds.</p>
+    </div>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -2526,6 +2601,7 @@ function ChemistryLab({ styles }) {
               <BondingDiagram example={bondExample} />
               <div style={{ fontSize: 11, opacity: .7, marginTop: 10 }}>Conceptual electron representation — not to scale</div>
             </div>
+            <MolecularShapeViewer />
             <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "#f7f9fd", border: "1px solid #e1e8f5" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><strong>Step {bondStep + 1} of {bonding.steps.length}</strong><span style={{ fontSize: 12, color: "#68748b" }}>{bonding.typeLabel}</span></div>
               <div style={{ height: 6, background: "#e5eaf2", borderRadius: 10, overflow: "hidden", margin: "10px 0 14px" }}><div style={{ height: "100%", width: `${((bondStep + 1) / bonding.steps.length) * 100}%`, background: "#315efb", transition: "width 250ms ease" }} /></div>
