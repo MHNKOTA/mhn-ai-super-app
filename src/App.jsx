@@ -1989,6 +1989,8 @@ function ChemistryLab({ styles }) {
   const [elementCategory, setElementCategory] = useState("All");
   const [ph, setPh] = useState(7);
   const [bondType, setBondType] = useState("ionic");
+  const [bondExample, setBondExample] = useState("NaCl");
+  const [bondStep, setBondStep] = useState(0);
   const [reactionIndex, setReactionIndex] = useState(0);
   const [reactionResult, setReactionResult] = useState("");
   const [reactionError, setReactionError] = useState("");
@@ -2024,9 +2026,12 @@ function ChemistryLab({ styles }) {
     { label: "Iron + oxygen → iron oxide", equation: "Fe + O2 -> Fe2O3" },
     { label: "Methane + oxygen → carbon dioxide + water", equation: "CH4 + O2 -> CO2 + H2O" }
   ];
-  const bonding = bondType === "ionic"
-    ? { title: "Ionic bonding: sodium chloride (NaCl)", description: "A sodium atom transfers one electron to a chlorine atom. This forms Na⁺ and Cl⁻ ions. Oppositely charged ions attract each other.", diagram: "Na  →  e⁻  →  Cl     |     Na⁺  ⋯  Cl⁻", note: "The attraction between oppositely charged ions is called an ionic bond." }
-    : { title: "Covalent bonding: water (H₂O)", description: "An oxygen atom shares electron pairs with two hydrogen atoms. The shared pairs form covalent bonds.", diagram: "H  —  O  —  H", note: "A covalent bond is formed when atoms share one or more pairs of electrons." };
+  const bondExamples = {
+    NaCl: { type: "ionic", name: "Sodium chloride (NaCl)", formula: "NaCl", diagram: "Na  →  e⁻  →  Cl     ⟶     Na⁺  ⋯  Cl⁻", steps: ["Sodium has one electron in its outer shell; chlorine has seven.", "In this model, sodium transfers its outer electron to chlorine.", "Sodium becomes Na⁺ and chlorine becomes Cl⁻.", "The oppositely charged ions attract, forming an ionic solid."], explanation: "Ionic bonding involves electron transfer and electrostatic attraction between oppositely charged ions.", typeLabel: "Ionic bond" },
+    H2O: { type: "covalent", name: "Water (H₂O)", formula: "H₂O", diagram: "H — O — H\n   ··  ··", steps: ["Oxygen has six valence electrons; each hydrogen has one.", "Oxygen shares one pair of electrons with each hydrogen.", "Two shared pairs form two O—H single covalent bonds.", "Oxygen also has two lone pairs in this Lewis structure."], explanation: "Covalent bonding involves atoms sharing electron pairs. Water has two single covalent bonds.", typeLabel: "Covalent bonds" },
+    CO2: { type: "covalent", name: "Carbon dioxide (CO₂)", formula: "CO₂", diagram: "O = C = O\n(two double bonds)", steps: ["Carbon has four valence electrons; each oxygen has six.", "Carbon shares two pairs with each oxygen atom.", "Each C=O double bond contains two shared electron pairs.", "Each oxygen has two lone pairs; carbon has no lone pairs in this Lewis structure."], explanation: "Carbon dioxide contains two C=O double covalent bonds in its simple Lewis structure.", typeLabel: "Two double covalent bonds" }
+  };
+  const bonding = bondExamples[bondExample] || bondExamples.NaCl;
 
   function parseFormula(formula) {
     const counts = {};
@@ -2342,19 +2347,40 @@ function ChemistryLab({ styles }) {
 
       {tab === "Chemical Bonding" && (
         <div style={card}>
-          <h2 style={{ marginTop: 0 }}>Chemical Bonding Explorer</h2>
-          <p style={muted}>Compare two important types of chemical bonding using simplified classroom models.</p>
+          <h2 style={{ marginTop: 0 }}>Interactive Chemical Bonding Explorer</h2>
+          <p style={muted}>Choose a bond type and molecule, then move through the model step by step. Lewis structures show valence electrons and bonding pairs.</p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="button" onClick={() => setBondType("ionic")} style={{ ...smallButton, background: bondType === "ionic" ? "#315efb" : "#edf1fa", color: bondType === "ionic" ? "#fff" : "#24324b" }}>Ionic bond</button>
-            <button type="button" onClick={() => setBondType("covalent")} style={{ ...smallButton, background: bondType === "covalent" ? "#315efb" : "#edf1fa", color: bondType === "covalent" ? "#fff" : "#24324b" }}>Covalent bond</button>
+            <button type="button" onClick={() => { setBondType("ionic"); setBondExample("NaCl"); setBondStep(0); }} style={{ ...smallButton, background: bondType === "ionic" ? "#315efb" : "#edf1fa", color: bondType === "ionic" ? "#fff" : "#24324b" }}>Ionic bonding</button>
+            <button type="button" onClick={() => { setBondType("covalent"); setBondExample("H2O"); setBondStep(0); }} style={{ ...smallButton, background: bondType === "covalent" ? "#315efb" : "#edf1fa", color: bondType === "covalent" ? "#fff" : "#24324b" }}>Covalent bonding</button>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+            {(bondType === "ionic" ? ["NaCl"] : ["H2O", "CO2"]).map(key => (
+              <button key={key} type="button" onClick={() => { setBondExample(key); setBondStep(0); }} style={{ ...smallButton, background: bondExample === key ? "#dce7ff" : "#f4f6fa", color: "#24324b", border: bondExample === key ? "1px solid #315efb" : "1px solid #e1e6ef" }}>{bondExamples[key].name}</button>
+            ))}
           </div>
           <div style={{ ...card, marginTop: 14, background: "#fff" }}>
-            <h3 style={{ marginTop: 0 }}>{bonding.title}</h3>
-            <div style={{ padding: 18, borderRadius: 12, background: "#eaf2ff", textAlign: "center", fontSize: 22, fontWeight: 750, color: "#173b87", overflowWrap: "anywhere" }}>{bonding.diagram}</div>
-            <p style={muted}>{bonding.description}</p>
-            <strong>{bonding.note}</strong>
+            <h3 style={{ marginTop: 0 }}>{bonding.name}</h3>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 10, marginBottom: 14 }}>
+              <div style={{ padding: 12, borderRadius: 10, background: "#f3f6ff" }}><div style={{ fontSize: 12, color: "#68748b" }}>Bond category</div><strong>{bonding.typeLabel}</strong></div>
+              <div style={{ padding: 12, borderRadius: 10, background: "#f3f6ff" }}><div style={{ fontSize: 12, color: "#68748b" }}>Formula</div><strong style={{ fontSize: 20 }}>{bonding.formula}</strong></div>
+            </div>
+            <div style={{ padding: 20, borderRadius: 12, background: "#101b36", color: "#fff", textAlign: "center" }}>
+              <div style={{ fontSize: 12, opacity: .75, marginBottom: 10 }}>Simplified Lewis / bonding model</div>
+              <pre style={{ whiteSpace: "pre-wrap", fontFamily: "ui-monospace,monospace", fontSize: 20, fontWeight: 700, margin: 0, color: "#fff" }}>{bonding.diagram}</pre>
+              <div style={{ fontSize: 11, opacity: .7, marginTop: 10 }}>Conceptual electron representation — not to scale</div>
+            </div>
+            <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "#f7f9fd", border: "1px solid #e1e8f5" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><strong>Step {bondStep + 1} of {bonding.steps.length}</strong><span style={{ fontSize: 12, color: "#68748b" }}>{bonding.typeLabel}</span></div>
+              <div style={{ height: 6, background: "#e5eaf2", borderRadius: 10, overflow: "hidden", margin: "10px 0 14px" }}><div style={{ height: "100%", width: `${((bondStep + 1) / bonding.steps.length) * 100}%`, background: "#315efb", transition: "width 250ms ease" }} /></div>
+              <p style={{ margin: 0, lineHeight: 1.65 }}>{bonding.steps[bondStep]}</p>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 14 }}>
+                <button type="button" disabled={bondStep === 0} onClick={() => setBondStep(step => Math.max(0, step - 1))} style={smallButton}>Previous</button>
+                <button type="button" onClick={() => setBondStep(step => step >= bonding.steps.length - 1 ? 0 : step + 1)} style={{ ...smallButton, background: "#315efb", color: "#fff" }}>{bondStep === bonding.steps.length - 1 ? "Replay steps" : "Next step"}</button>
+              </div>
+            </div>
+            <p style={{ ...muted, marginBottom: 0, marginTop: 14 }}>{bonding.explanation}</p>
           </div>
-          <p style={{ ...muted, fontSize: 12, marginBottom: 0 }}>The diagrams are conceptual representations and are not to scale.</p>
+          <div style={{ padding: 12, borderRadius: 10, background: "#fff8e8", color: "#694b12", fontSize: 12, lineHeight: 1.55 }}>Learning note: Lewis structures are simplified models of valence electrons. Real molecules have three-dimensional shapes and electron distributions that these drawings cannot fully show.</div>
         </div>
       )}
     </section>
