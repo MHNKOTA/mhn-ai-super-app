@@ -2425,7 +2425,7 @@ function OrganicReactionPredictor({ styles }) {
             );
           })}
         </div>
-        <button type="button" onClick={restart} style={{...styles.button,marginTop:16}}> <RotateCcw size={16} /> Retry Quiz</button>
+       <button type="button" onClick={restart} style={{...styles.button,marginTop:16}}>Retry Quiz</button>
         <p style={{fontSize:11,color:"#68748b",lineHeight:1.5,marginBottom:0,marginTop:12}}>Theory-only learning activity. No laboratory conditions, reagent quantities, preparation methods, or chemical-handling instructions are included.</p>
       </div>
     );
