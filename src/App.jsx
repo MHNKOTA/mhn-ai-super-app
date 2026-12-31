@@ -3506,6 +3506,109 @@ function OrganicReactionClassificationLab({ styles }) {
   );
 }
 
+
+function OrganicSynthesisPathwayLab({ styles }) {
+  const pathways = [
+    {
+      name: "Ethene to ethanoic acid",
+      overview: "A conceptual sequence showing how an alkene, an alcohol, an aldehyde and a carboxylic acid belong to related organic families.",
+      steps: [
+        { title: "Starting molecule: ethene", formula: "CH₂=CH₂", family: "Alkene", idea: "Ethene contains a carbon–carbon double bond and belongs to the alkene family." },
+        { title: "Alcohol family: ethanol", formula: "CH₃CH₂OH", family: "Alcohol", idea: "The carbon framework is represented as an alcohol in this pathway. The –OH group identifies the alcohol family." },
+        { title: "Aldehyde family: ethanal", formula: "CH₃CHO", family: "Aldehyde", idea: "The terminal carbonyl group identifies ethanal as an aldehyde." },
+        { title: "Carboxylic acid family: ethanoic acid", formula: "CH₃COOH", family: "Carboxylic acid", idea: "The –COOH group identifies the final molecule as a carboxylic acid." }
+      ]
+    },
+    {
+      name: "Ethanol to ethene",
+      overview: "Recognise the change from an alcohol family to an alkene family in a simplified organic conversion.",
+      steps: [
+        { title: "Starting molecule: ethanol", formula: "CH₃CH₂OH", family: "Alcohol", idea: "Ethanol contains the –OH functional group." },
+        { title: "Compare the molecular structure", formula: "C₂H₆O → C₂H₄", family: "Structural comparison", idea: "The displayed formula comparison shows a change in hydrogen and oxygen content." },
+        { title: "Product family: ethene", formula: "CH₂=CH₂", family: "Alkene", idea: "The carbon–carbon double bond is the defining feature of an alkene." }
+      ]
+    },
+    {
+      name: "Ethene to ethane",
+      overview: "Compare an unsaturated hydrocarbon with its saturated counterpart.",
+      steps: [
+        { title: "Starting molecule: ethene", formula: "CH₂=CH₂", family: "Alkene", idea: "Ethene contains one carbon–carbon double bond." },
+        { title: "Bond-type change", formula: "C=C → C–C", family: "Structural change", idea: "The key conceptual change is from a carbon–carbon double bond to a single bond." },
+        { title: "Product molecule: ethane", formula: "CH₃–CH₃", family: "Alkane", idea: "Ethane has only carbon–carbon single bonds and belongs to the alkane family." }
+      ]
+    },
+    {
+      name: "Ethanol and ethanoic acid to an ester",
+      overview: "Explore how an alcohol and a carboxylic acid are associated with the ester family.",
+      steps: [
+        { title: "Alcohol component: ethanol", formula: "CH₃CH₂OH", family: "Alcohol", idea: "The –OH group identifies the alcohol component." },
+        { title: "Acid component: ethanoic acid", formula: "CH₃COOH", family: "Carboxylic acid", idea: "The –COOH group identifies the carboxylic acid component." },
+        { title: "Ester family: ethyl ethanoate", formula: "CH₃COOCH₂CH₃", family: "Ester", idea: "The –COO– linkage is the characteristic functional group of an ester." }
+      ]
+    },
+    {
+      name: "Ethane to chloroethane",
+      overview: "Identify a substitution pattern by comparing an alkane with a haloalkane.",
+      steps: [
+        { title: "Starting molecule: ethane", formula: "CH₃–CH₃", family: "Alkane", idea: "Ethane is a saturated hydrocarbon." },
+        { title: "Compare the structures", formula: "C₂H₆ → C₂H₅Cl", family: "Substitution pattern", idea: "One hydrogen in the displayed carbon framework is replaced by chlorine." },
+        { title: "Product family: chloroethane", formula: "CH₃CH₂Cl", family: "Haloalkane", idea: "The carbon–chlorine bond identifies the product as a haloalkane." }
+      ]
+    }
+  ];
+  const [pathwayIndex, setPathwayIndex] = useState(0);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [showAll, setShowAll] = useState(false);
+  const pathway = pathways[pathwayIndex];
+  const step = pathway.steps[stepIndex];
+  const choosePathway = value => { setPathwayIndex(Number(value)); setStepIndex(0); setShowAll(false); };
+  return (
+    <div>
+      <h2 style={{marginTop:0}}>Organic Synthesis Pathway Explorer</h2>
+      <p style={{color:"#68748b",lineHeight:1.65}}>Explore conceptual organic conversion pathways and see how molecular structures and functional-group families are related.</p>
+      <label style={{display:"grid",gap:7,maxWidth:460,fontWeight:650}}>Choose a pathway
+        <select value={pathwayIndex} onChange={event=>choosePathway(event.target.value)} style={{...styles.input,background:"#fff"}}>
+          {pathways.map((item,index)=><option key={item.name} value={index}>{item.name}</option>)}
+        </select>
+      </label>
+      <p style={{color:"#52627a",lineHeight:1.6,marginTop:12}}>{pathway.overview}</p>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:9,marginTop:14}}>
+        {pathway.steps.map((item,index)=>(
+          <button key={item.title} type="button" onClick={()=>{setStepIndex(index);setShowAll(false);}} aria-pressed={stepIndex===index} style={{...styles.panel,margin:0,padding:12,textAlign:"left",border:stepIndex===index?"2px solid #315efb":"1px solid #dce5f2",background:stepIndex===index?"#eef3ff":"#fff",color:"#24324b",cursor:"pointer"}}>
+            <div style={{fontSize:11,color:"#68748b",fontWeight:700}}>STAGE {index+1}</div>
+            <div style={{fontWeight:750,marginTop:5}}>{item.family}</div>
+            <div style={{fontSize:18,fontWeight:800,marginTop:8,overflowWrap:"anywhere"}}>{item.formula}</div>
+          </button>
+        ))}
+      </div>
+      <div style={{marginTop:14,padding:16,border:"1px solid #dce5f2",borderRadius:12}}>
+        <div style={{fontSize:12,color:"#68748b"}}>PATHWAY EXPLANATION · STEP {stepIndex+1} OF {pathway.steps.length}</div>
+        <div role="progressbar" aria-label="Pathway learning progress" aria-valuemin={1} aria-valuemax={pathway.steps.length} aria-valuenow={stepIndex+1} style={{height:7,background:"#e7edf7",borderRadius:99,overflow:"hidden",marginTop:9}}>
+          <div style={{height:"100%",width:((stepIndex+1)/pathway.steps.length*100)+"%",background:"#315efb",transition:"width 200ms ease"}}/>
+        </div>
+        <h3 style={{marginBottom:6}}>{step.title}</h3>
+        <div style={{fontSize:27,fontWeight:850,color:"#2448b9",margin:"12px 0",overflowWrap:"anywhere"}}>{step.formula}</div>
+        <p style={{margin:"6px 0",color:"#52627a"}}><strong>Organic family:</strong> {step.family}</p>
+        <p style={{lineHeight:1.7,color:"#34445f"}}>{step.idea}</p>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+          <button type="button" disabled={stepIndex===0} onClick={()=>setStepIndex(value=>Math.max(0,value-1))} style={{...styles.button,padding:"9px 13px"}}>Previous</button>
+          <button type="button" onClick={()=>setStepIndex(value=>value===pathway.steps.length-1?0:value+1)} style={{...styles.button,padding:"9px 13px"}}>{stepIndex===pathway.steps.length-1?"Replay pathway":"Next step"}</button>
+          <button type="button" onClick={()=>setShowAll(value=>!value)} style={{...styles.button,padding:"9px 13px",background:"#edf1fa",color:"#24324b"}}>{showAll?"Hide pathway summary":"View full pathway"}</button>
+        </div>
+      </div>
+      {showAll&&<div style={{marginTop:14,padding:15,border:"1px solid #dce5f2",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Complete conceptual sequence</h3>
+        <ol style={{paddingLeft:22,lineHeight:1.8,marginBottom:0}}>
+          {pathway.steps.map(item=><li key={item.title}><strong>{item.formula}</strong> — {item.family}: {item.idea}</li>)}
+        </ol>
+      </div>}
+      <div style={{marginTop:14,padding:13,background:"#f5f7fb",borderRadius:10,color:"#52627a",fontSize:12,lineHeight:1.6}}>
+        Learning model only. This explorer omits reagents, quantities, conditions and laboratory procedures; it is intended to teach structural relationships and organic reaction concepts, not to guide practical chemical synthesis.
+      </div>
+    </div>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -3695,7 +3798,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics", "Chemical Equilibrium", "Thermochemistry", "Chemical Solutions", "Isomerism Explorer", "Functional Groups", "Reaction Classification"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics", "Chemical Equilibrium", "Thermochemistry", "Chemical Solutions", "Isomerism Explorer", "Functional Groups", "Reaction Classification", "Synthesis Pathways"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -3986,6 +4089,7 @@ function ChemistryLab({ styles }) {
       {tab === "Chemical Solutions" && <div style={card}><ChemicalSolutionsLab styles={styles} /></div>}
       {tab === "Isomerism Explorer" && <div style={card}><ChemicalIsomerismLab styles={styles} /></div>}
       {tab === "Functional Groups" && <div style={card}><OrganicFunctionalGroupLab styles={styles} /></div>}\n      {tab === "Reaction Classification" && <div style={card}><OrganicReactionClassificationLab styles={styles} /></div>}
+      {tab === "Synthesis Pathways" && <div style={card}><OrganicSynthesisPathwayLab styles={styles} /></div>}
 
       {tab === "Electrochemistry" && <div style={card}><ElectrochemistryCellLab styles={styles} /></div>}
 
