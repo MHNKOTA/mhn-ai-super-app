@@ -1019,10 +1019,13 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     }
 
     const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-    // Activate the dedicated four-part validator from the chapter name itself.
-    // Do not let a class or subject label variation silently bypass it.
+    // Keep the dedicated chapter workflow limited to its verified syllabus.
+    // In particular, never apply Maharashtra-specific prompts or validators to CBSE.
     const isLinearEquationsChapter =
       resourceType === "Chapter Notes" &&
+      board === "Maharashtra State Board" &&
+      className === "Class 10" &&
+      ["Mathematics", "Mathematics 1 (Algebra)"].includes(subject) &&
       /linear equations in two variables/i.test(String(topic || "").trim());
     const fixedChapterRoadmap = [
       "Contents Roadmap for Chapter 1: Linear Equations in Two Variables",
