@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
+import "mathlive";
 
 import {
   Search, Sparkles, BookOpen, GraduationCap, Atom,
@@ -371,6 +372,24 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
   const recognitionRef = React.useRef(null);
   const keepListeningRef = React.useRef(false);
   const valueRef = React.useRef(value || "");
+  const [mathEditorOpen, setMathEditorOpen] = useState(false);
+  const [mathLatex, setMathLatex] = useState("");
+  const mathFieldRef = React.useRef(null);
+
+  useEffect(() => {
+    if (!mathEditorOpen || !mathFieldRef.current) return;
+    const mathfield = mathFieldRef.current;
+    mathfield.value = mathLatex;
+    mathfield.mathVirtualKeyboardPolicy = "manual";
+    const handleMathInput = () => setMathLatex(mathfield.value);
+    mathfield.addEventListener("input", handleMathInput);
+    mathfield.focus();
+    return () => {
+      mathfield.removeEventListener("input", handleMathInput);
+      try { window.mathVirtualKeyboard?.hide(); } catch { /* Ignore keyboard cleanup errors. */ }
+    };
+  }, [mathEditorOpen]);
+
 
   function insertMathToken(token) {
     const current = valueRef.current || "";
@@ -482,6 +501,11 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
         placeholder={placeholder}
         required
       />
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8, marginBottom: 8 }}>
+        <button type="button" onClick={() => { setMathLatex(""); setMathEditorOpen(true); }} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9", border: "1px solid #cbd7ff" }}>
+          ∑ Open full Math Editor
+        </button>
+      </div>
       <div style={{ marginTop: 8, marginBottom: 10 }}>
         <div style={{ color: "#68748b", fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Math symbols – tap to insert</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: 6 }}>
@@ -510,6 +534,36 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
         </span>
       </div>
       {voiceError && <p role="status" style={{ color: "#b42318", fontSize: 12, marginTop: 0 }}>{voiceError}</p>}
+
+      {mathEditorOpen && (
+        <div role="dialog" aria-modal="true" aria-label="Full mathematical equation editor"
+          style={{ position: "fixed", inset: 0, zIndex: 10000, background: "rgba(12,22,42,.62)", display: "flex", alignItems: "center", justifyContent: "center", padding: 14 }}
+          onMouseDown={event => { if (event.target === event.currentTarget) setMathEditorOpen(false); }}>
+          <div style={{ width: "min(760px, 100%)", maxHeight: "min(88dvh, 760px)", overflowY: "auto", background: "white", borderRadius: 16, padding: 18, boxShadow: "0 20px 70px rgba(0,0,0,.28)" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
+              <div>
+                <h3 style={{ margin: 0, color: "#172b55" }}>Full Math Editor</h3>
+                <p style={{ margin: "4px 0 0", color: "#68748b", fontSize: 12 }}>Build fractions, powers, roots, equations, matrices and more.</p>
+              </div>
+              <button type="button" aria-label="Close math editor" onClick={() => setMathEditorOpen(false)} style={{ border: "1px solid #d7e0ef", borderRadius: 9, background: "#f4f7fc", padding: "8px 12px", cursor: "pointer" }}>✕</button>
+            </div>
+            <math-field ref={mathFieldRef} smart-fence virtual-keyboard-mode="manual" aria-label="Enter a mathematical expression"
+              style={{ display: "block", width: "100%", minHeight: 104, padding: 14, border: "1px solid #b9c8e2", borderRadius: 10, fontSize: "1.45rem", background: "#fbfcff", boxSizing: "border-box" }} />
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+              <button type="button" onClick={() => window.mathVirtualKeyboard?.show()} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9" }}>Show math keyboard</button>
+              <button type="button" onClick={() => { if (mathFieldRef.current) mathFieldRef.current.value = ""; setMathLatex(""); }} style={{ ...styles.button, background: "#f4f7fc", color: "#334155" }}>Clear</button>
+              <button type="button" disabled={!mathLatex.trim()} onClick={() => {
+                const expression = mathLatex.trim();
+                const updated = [valueRef.current.trim(), "$" + expression + "$"].filter(Boolean).join(" ");
+                valueRef.current = updated;
+                onChange(updated);
+                setMathEditorOpen(false);
+              }} style={styles.button}>Insert into question</button>
+            </div>
+            <p style={{ color: "#68748b", fontSize: 11, lineHeight: 1.5, marginBottom: 0 }}>The formatted expression is inserted as LaTeX so MHN AI can read the mathematical structure.</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
