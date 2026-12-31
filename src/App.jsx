@@ -3874,6 +3874,7 @@ Important:
                 <ScientificCalculator styles={styles} onInsert={value => setSearchQuery(current => [current.trim(), value].filter(Boolean).join(" "))} />
 
                 <button
+                  className="mhn-primary-submit"
                   style={styles.button}
                   type="submit"
                   disabled={searchLoading || !session}
