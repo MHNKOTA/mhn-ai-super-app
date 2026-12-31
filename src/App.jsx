@@ -1916,9 +1916,10 @@ function PhysicsLab({ styles }) {
     ,{ id: "power", name: "Power", first: "Work", firstUnit: "J", second: "Time", secondUnit: "s", formula: "Power = Work ÷ Time", note: "Power describes how quickly work is done or energy is transferred. This calculator uses average power.", defaults: ["100", "5"] }
     ,{ id: "acceleration", name: "Acceleration", first: "Change in velocity", firstUnit: "m/s", second: "Time", secondUnit: "s", formula: "Acceleration = Change in velocity ÷ Time", note: "Average acceleration describes how quickly velocity changes over a time interval.", defaults: ["20", "4"] }
     ,{ id: "momentum", name: "Momentum", first: "Mass", firstUnit: "kg", second: "Velocity", secondUnit: "m/s", formula: "Momentum = Mass × Velocity", note: "Momentum describes the motion of an object and depends on its mass and velocity. This is a simplified one-dimensional model.", defaults: ["5", "4"] }
+    ,{ id: "impulse", name: "Impulse", first: "Force", firstUnit: "N", second: "Time interval", secondUnit: "s", formula: "Impulse = Force × Time interval", note: "Impulse is the change in momentum produced by a force acting over a time interval. This simplified model assumes a constant net force.", defaults: ["10", "2"] }
   ];
   const [selected, setSelected] = useState("motion");
-  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"], density: ["10", "2"], pressure: ["100", "2"], work: ["10", "5"], power: ["100", "5"], acceleration: ["20", "4"], momentum: ["5", "4"] });
+  const [values, setValues] = useState({ motion: ["100", "20"], force: ["5", "2"], energy: ["2", "4"], waves: ["5", "2"], electricity: ["12", "2"], density: ["10", "2"], pressure: ["100", "2"], work: ["10", "5"], power: ["100", "5"], acceleration: ["20", "4"], momentum: ["5", "4"], impulse: ["10", "2"] });
   const experiment = experiments.find(item => item.id === selected) || experiments[0];
   const firstValue = Number(values[selected][0]);
   const secondValue = Number(values[selected][1]);
@@ -1954,8 +1955,10 @@ function PhysicsLab({ styles }) {
   } else if (selected === "acceleration") {
     if (secondValue <= 0) warning = "Time must be greater than zero.";
     else { answer = firstValue / secondValue; answerUnit = "m/s²"; answerLabel = "Average acceleration"; }
-  } else {
+  } else if (selected === "momentum") {
     answer = firstValue * secondValue; answerUnit = "kg·m/s"; answerLabel = "Momentum";
+  } else if (selected === "impulse") {
+    answer = firstValue * secondValue; answerUnit = "N·s"; answerLabel = "Impulse";
   }
   function updateValue(index, value) {
     setValues(current => ({ ...current, [selected]: current[selected].map((item, i) => i === index ? value : item) }));
