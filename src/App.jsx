@@ -1025,7 +1025,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
       resourceType === "Chapter Notes" &&
       board === "Maharashtra State Board" &&
       className === "Class 10" &&
-      ["Mathematics", "Mathematics 1 (Algebra)"].includes(subject) &&
+      ["Mathematics", "Mathematics 1 (Algebra)", "Maths 1 Algebra"].includes(subject) &&
       /linear equations in two variables/i.test(String(topic || "").trim());
     const fixedChapterRoadmap = [
       "Contents Roadmap for Chapter 1: Linear Equations in Two Variables",
@@ -1236,16 +1236,16 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           const lower = textAnswer.toLowerCase();
           // Strict full-body scope checks: headings alone are insufficient because generated
           // models sometimes place later lessons under an allowed heading.
-          if (part === 1 && /\\b(substitution method|method of substitution|graphical method|graphical solution|determinants?|cramer'?s rule|equations reducible|reducible equations|word problems?)\\b/i.test(textAnswer)) {
+          if (part === 1 && /\b(substitution method|method of substitution|graphical method|graphical solution|determinants?|cramer'?s rule|equations reducible|reducible equations|word problems?)\b/i.test(textAnswer)) {
             failScope("Part 1 contains material assigned to Parts 2–4; keep this section to foundations and elimination only");
           }
-          if (part === 2 && /\\b(cramer'?s rule|equations reducible|reducible equations|reciprocal substitution|word problems?)\\b/i.test(textAnswer)) {
+          if (part === 2 && /\b(cramer'?s rule|equations reducible|reducible equations|reciprocal substitution|word problems?)\b/i.test(textAnswer)) {
             failScope("Part 2 contains material assigned to Parts 3–4; keep it to substitution, graphical solutions and 2×2 determinants");
           }
-          if (part === 3 && /\\b(introduction to linear equations|elimination method|equating coefficients|graphical method|graphical solution)\\b/i.test(textAnswer)) {
+          if (part === 3 && /\b(introduction to linear equations|elimination method|equating coefficients|graphical method|graphical solution)\b/i.test(textAnswer)) {
             failScope("Part 3 repeats material assigned to Parts 1–2");
           }
-          if (part === 4 && /\\b(introduction to linear equations|elimination method explained|substitution method explained|graphical method explained|cramer'?s rule explained)\\b/i.test(textAnswer)) {
+          if (part === 4 && /\b(introduction to linear equations|elimination method explained|substitution method explained|graphical method explained|cramer'?s rule explained)\b/i.test(textAnswer)) {
             failScope("Part 4 must be a revision and practice section, not another full lesson");
           }
           if (/\\\\begin\\s*\\{aligned\\}|\\\\end\\s*\\{aligned\\}|&=|\\\\text\\s*\\{/i.test(textAnswer)) {
