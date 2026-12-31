@@ -3183,6 +3183,86 @@ function ThermochemistryLab({ styles }) {
   );
 }
 
+
+function ChemicalSolutionsLab({ styles }) {
+  const [moles,setMoles]=useState(0.5);
+  const [volume,setVolume]=useState(1);
+  const [stockM,setStockM]=useState(2);
+  const [stockV,setStockV]=useState(100);
+  const [finalV,setFinalV]=useState(250);
+  const [stage,setStage]=useState(0);
+  const molarity=moles/volume;
+  const dilutedM=stockM*stockV/finalV;
+  const particles=Array.from({length:Math.max(4,Math.min(48,Math.round(moles*34)))},(_,i)=>({x:35+((i*47+13)%190),y:45+((i*67+29)%112)}));
+  const steps=[
+    {title:"What is a solution?",detail:"A solution is a homogeneous mixture. The solute is the substance being dissolved, and the solvent is the medium that dissolves it."},
+    {title:"Molarity",detail:"Molarity is the amount of solute in moles divided by the total solution volume in litres: M = n ÷ V."},
+    {title:"Dilution",detail:"When solvent is added to a stock solution, the amount of dissolved solute stays the same while the concentration decreases. The relationship is M₁V₁ = M₂V₂."},
+    {title:"Compare concentrations",detail:"For the same solute, a larger molarity means more moles of solute per litre of solution. Always use consistent units, especially litres in the molarity formula."}
+  ];
+  return (
+    <div>
+      <h2 style={{marginTop:0}}>Chemical Solutions & Concentration Simulator</h2>
+      <p style={{color:"#68748b",lineHeight:1.6}}>Explore solute, solvent, molarity and dilution with a digital particle model and live calculations.</p>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
+        <label style={{display:"grid",gap:6,fontWeight:650}}>Amount of solute: {moles.toFixed(2)} mol
+          <input aria-label="Amount of solute in moles" type="range" min="0.1" max="1.5" step="0.05" value={moles} onChange={e=>setMoles(Number(e.target.value))}/>
+        </label>
+        <label style={{display:"grid",gap:6,fontWeight:650}}>Solution volume: {volume.toFixed(2)} L
+          <input aria-label="Solution volume in litres" type="range" min="0.25" max="2" step="0.05" value={volume} onChange={e=>setVolume(Number(e.target.value))}/>
+        </label>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:9,marginTop:12}}>
+        <div style={{padding:12,background:"#eff4ff",borderRadius:10}}><div style={{fontSize:11,color:"#68748b"}}>Calculated molarity</div><strong style={{fontSize:21}}>{molarity.toFixed(3)} mol/L</strong></div>
+        <div style={{padding:12,background:"#eaf8f3",borderRadius:10}}><div style={{fontSize:11,color:"#34765f"}}>Solute amount</div><strong>{moles.toFixed(2)} mol</strong></div>
+        <div style={{padding:12,background:"#fff4e8",borderRadius:10}}><div style={{fontSize:11,color:"#8b6337"}}>Solution volume</div><strong>{volume.toFixed(2)} L</strong></div>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Digital solution particle model</h3>
+        <div style={{display:"flex",gap:15,flexWrap:"wrap",fontSize:12,color:"#68748b",marginBottom:8}}><span>● Solute particles</span><span style={{color:"#65a7e8"}}>● Solvent particles</span></div>
+        <svg viewBox="0 0 270 190" role="img" aria-label="Digital beaker with solute and solvent particles" style={{width:"100%",maxWidth:390,display:"block",margin:"0 auto"}}>
+          <path d="M25 18 L39 174 Q135 188 231 174 L245 18" fill="none" stroke="#9aabc2" strokeWidth="5" strokeLinecap="round"/>
+          <path d="M34 72 L43 168 Q135 181 227 168 L236 72 Z" fill="#8bc8f2" opacity=".22"/>
+          {Array.from({length:32},(_,i)=><circle key={"s"+i} cx={43+((i*37+9)%184)} cy={86+((i*23+11)%77)} r="3.5" fill="#65a7e8" opacity=".8"/>)}
+          {particles.map((p,i)=><circle key={"p"+i} cx={p.x} cy={p.y+35} r="5" fill="#e59b45" stroke="#fff" strokeWidth="1.2"/>)}
+          <path d="M34 72 Q135 66 236 72" fill="none" stroke="#65a7e8" strokeWidth="2"/>
+          <text x="135" y="12" fill="#68748b" fontSize="10" textAnchor="middle">Conceptual beaker view</text>
+        </svg>
+        <p style={{fontSize:12,color:"#68748b",textAlign:"center",marginBottom:0}}>Orange dots represent solute; blue dots represent solvent. Particle counts are illustrative and not to scale.</p>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Dilution calculator</h3>
+        <p style={{fontSize:12,color:"#68748b"}}>Use M₁V₁ = M₂V₂. Enter the stock concentration and choose the stock and final volumes.</p>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:12}}>
+          <label style={{display:"grid",gap:6,fontWeight:650}}>Stock molarity: {stockM.toFixed(1)} M<input aria-label="Stock solution molarity" type="range" min="0.5" max="5" step="0.1" value={stockM} onChange={e=>setStockM(Number(e.target.value))}/></label>
+          <label style={{display:"grid",gap:6,fontWeight:650}}>Stock volume: {stockV} mL<input aria-label="Stock solution volume" type="range" min="25" max="200" step="5" value={stockV} onChange={e=>setStockV(Number(e.target.value))}/></label>
+          <label style={{display:"grid",gap:6,fontWeight:650}}>Final volume: {finalV} mL<input aria-label="Final solution volume" type="range" min="50" max="500" step="5" value={finalV} onChange={e=>setFinalV(Number(e.target.value))}/></label>
+        </div>
+        <div style={{marginTop:12,padding:12,background:"#f3f6ff",borderRadius:10}}>
+          <div style={{fontSize:12,color:"#68748b"}}>Calculated final concentration, M₂</div>
+          <strong style={{fontSize:22}}>{dilutedM.toFixed(3)} M</strong>
+          <div style={{fontSize:11,color:"#68748b",marginTop:5}}>M₂ = ({stockM.toFixed(1)} × {stockV}) ÷ {finalV} = {dilutedM.toFixed(3)} M</div>
+          {#if finalV < stockV}
+          <div style={{fontSize:12,color:"#a65a23",marginTop:6}}>Note: final volume is smaller than stock volume. This is a mathematical comparison; typical dilution has a larger final volume.</div>
+          {/if}
+        </div>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Step-by-step learning guide</h3>
+        <div style={{fontSize:12,color:"#68748b"}}>Step {stage+1} of {steps.length}</div>
+        <div role="progressbar" aria-label="Solutions learning progress" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={stage+1} style={{height:7,background:"#e7edf7",borderRadius:999,overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:(((stage+1)/steps.length)*100)+"%",background:"#315efb",transition:"width 250ms ease"}}/></div>
+        <h4 style={{marginBottom:5}}>{steps[stage].title}</h4>
+        <p style={{lineHeight:1.65,color:"#42516a"}}>{steps[stage].detail}</p>
+        <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+          <button type="button" disabled={stage===0} onClick={()=>setStage(v=>Math.max(0,v-1))} style={{...styles.button,padding:"8px 12px"}}>Previous</button>
+          <button type="button" onClick={()=>setStage(v=>v===steps.length-1?0:v+1)} style={{...styles.button,padding:"8px 12px"}}>{stage===steps.length-1?"Replay guide":"Next step"}</button>
+        </div>
+      </div>
+      <p style={{fontSize:11,color:"#68748b",lineHeight:1.5,marginBottom:0,marginTop:12}}>Educational digital model only. This module explains concentration calculations and does not provide instructions for preparing or handling chemicals.</p>
+    </div>
+  );
+}
+
 function ChemistryLab({ styles }) {
   const [tab, setTab] = useState("Atomic Structure");
   const [elementSymbol, setElementSymbol] = useState("O");
@@ -3372,7 +3452,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics", "Chemical Equilibrium", "Thermochemistry"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis", "Chemical Kinetics", "Chemical Equilibrium", "Thermochemistry", "Chemical Solutions"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -3660,6 +3740,7 @@ function ChemistryLab({ styles }) {
       {tab === "Chemical Kinetics" && <div style={card}><ChemicalKineticsLab styles={styles} /></div>}
       {tab === "Chemical Equilibrium" && <div style={card}><ChemicalEquilibriumLab styles={styles} /></div>}
       {tab === "Thermochemistry" && <div style={card}><ThermochemistryLab styles={styles} /></div>}
+      {tab === "Chemical Solutions" && <div style={card}><ChemicalSolutionsLab styles={styles} /></div>}
 
       {tab === "Electrochemistry" && <div style={card}><ElectrochemistryCellLab styles={styles} /></div>}
 
