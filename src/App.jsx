@@ -2286,6 +2286,106 @@ function OrganicChemistryLab({ styles }) {
   );
 }
 
+function AdvancedOrganicMechanismLab({ styles }) {
+  const mechanisms = [
+    {
+      id: "electrophilic-addition",
+      name: "Electrophilic addition",
+      reaction: "CH₂=CH₂ + HBr → CH₃–CH₂Br",
+      type: "Addition to an alkene",
+      overview: "The electron-rich π bond of ethene interacts with the electrophile. A carbocation intermediate is then represented before the nucleophile completes the addition.",
+      stages: [
+        { title: "Recognise the electron-rich bond", equation: "CH₂=CH₂  +  H–Br", detail: "The C=C double bond contains a π electron pair. In this simplified model, that pair is the electron source for the first step.", movement: "π electrons move towards H; the H–Br bond pair moves to Br.", intermediate: "Ethene + H–Br", focus: "π bond" },
+        { title: "Show the intermediate", equation: "CH₃–CH₂⁺  +  Br⁻", detail: "The simplified pathway forms a carbocation intermediate and a bromide ion. The positively charged carbon is electron-deficient.", movement: "The H–Br bond has been represented as broken heterolytically.", intermediate: "Carbocation + bromide ion", focus: "C⁺" },
+        { title: "Complete the addition", equation: "CH₃–CH₂⁺  +  Br⁻  →  CH₃–CH₂Br", detail: "A lone pair on bromide is donated to the electron-deficient carbon, forming the C–Br bond.", movement: "A lone pair on Br⁻ moves towards the positively charged carbon.", intermediate: "Bromoethane", focus: "C–Br bond" }
+      ]
+    },
+    {
+      id: "nucleophilic-substitution",
+      name: "Nucleophilic substitution (SN2)",
+      reaction: "CH₃Br + OH⁻ → CH₃OH + Br⁻",
+      type: "One-step substitution model",
+      overview: "A nucleophile donates an electron pair to an electron-deficient carbon while the leaving group departs. The simplified SN2 model is concerted: bond formation and bond breaking occur together.",
+      stages: [
+        { title: "Identify the roles", equation: "⁻OH  +  CH₃–Br", detail: "Hydroxide is the nucleophile because it has a lone pair and a negative charge. The carbon attached to bromine is the reaction centre.", movement: "The oxygen lone pair is directed towards the carbon; the C–Br bond is the bond that changes.", intermediate: "Nucleophile + substrate", focus: "C–Br" },
+        { title: "Concerted electron movement", equation: "⁻OH  →  CH₃  →  Br", detail: "In the SN2 model, the incoming nucleophile forms a bond as the C–Br bond pair moves to bromine. No carbocation intermediate is formed.", movement: "O lone pair → carbon; C–Br bond pair → Br.", intermediate: "Single transition-state event", focus: "Two arrows" },
+        { title: "Show the products", equation: "CH₃OH  +  Br⁻", detail: "The carbon–oxygen bond is formed and bromide leaves with the bonding electron pair. This is a substitution: one group replaces another.", movement: "The new C–O bond remains; bromide is the leaving ion.", intermediate: "Methanol + bromide ion", focus: "C–O bond" }
+      ]
+    },
+    {
+      id: "elimination",
+      name: "Elimination (E2 model)",
+      reaction: "R–CH₂–CH₂–Br + OH⁻ → R–CH=CH₂ + H₂O + Br⁻",
+      type: "Formation of an alkene",
+      overview: "The simplified E2 model shows removal of a hydrogen and a leaving group while a carbon–carbon double bond forms in one concerted step.",
+      stages: [
+        { title: "Identify the bonds involved", equation: "R–CH₂–CH₂–Br  +  OH⁻", detail: "The model tracks a hydrogen on the neighbouring carbon and the C–Br bond. The product pattern will contain a C=C double bond.", movement: "The base is shown abstractly accepting H; the C–Br bond is the leaving bond.", intermediate: "Substrate + base", focus: "β-H and C–Br" },
+        { title: "Show the concerted changes", equation: "Base → H;  C–H → C=C;  C–Br → Br⁻", detail: "The E2 representation links three electron-pair movements in one step: hydrogen removal, π-bond formation, and leaving-group departure.", movement: "The C–H electron pair contributes to the new π bond as bromide leaves.", intermediate: "Concerted elimination", focus: "C=C formation" },
+        { title: "Show the alkene product", equation: "R–CH=CH₂  +  H₂O  +  Br⁻", detail: "The carbon–carbon double bond is now present. The overall pattern is elimination because atoms or groups are removed from adjacent carbon atoms.", movement: "The new π bond is the key structural change.", intermediate: "Alkene product", focus: "C=C bond" }
+      ]
+    }
+  ];
+  const [mechanismId, setMechanismId] = useState("electrophilic-addition");
+  const [step, setStep] = useState(0);
+  const mechanism = mechanisms.find(item => item.id === mechanismId) || mechanisms[0];
+  const current = mechanism.stages[step];
+  const progress = ((step + 1) / mechanism.stages.length) * 100;
+  return (
+    <div>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <h2 style={{ margin: "0 0 4px" }}>Advanced Organic Reaction Mechanisms</h2>
+        <span style={{ fontSize: 11, fontWeight: 700, padding: "5px 9px", borderRadius: 20, background: "#e9f6ef", color: "#17643a" }}>Interactive theory model</span>
+      </div>
+      <p style={{ color: "#68748b", lineHeight: 1.6, marginTop: 4 }}>Follow electron-pair movement, identify intermediates, and understand how bonds change during common organic mechanisms.</p>
+      <label style={{ display: "grid", gap: 7, maxWidth: 520, fontWeight: 650 }}>
+        Select a reaction mechanism
+        <select value={mechanismId} onChange={event => { setMechanismId(event.target.value); setStep(0); }} style={styles.input}>
+          {mechanisms.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </label>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10, marginTop: 14 }}>
+        <div style={{ padding: 12, borderRadius: 10, background: "#f3f6ff" }}><div style={{ fontSize: 11, color: "#68748b" }}>Mechanism family</div><strong>{mechanism.type}</strong></div>
+        <div style={{ padding: 12, borderRadius: 10, background: "#f3f6ff" }}><div style={{ fontSize: 11, color: "#68748b" }}>Number of stages</div><strong>{mechanism.stages.length} guided steps</strong></div>
+      </div>
+      <div style={{ marginTop: 14, padding: 14, borderRadius: 12, background: "#101b36", color: "#fff" }}>
+        <div style={{ color: "#aebfdd", fontSize: 11 }}>Overall reaction pattern</div>
+        <div style={{ fontSize: 17, fontWeight: 750, lineHeight: 1.7, marginTop: 5, overflowWrap: "anywhere" }}>{mechanism.reaction}</div>
+        <p style={{ color: "#dce7f8", fontSize: 12, lineHeight: 1.6, margin: "8px 0 0" }}>{mechanism.overview}</p>
+      </div>
+      <div style={{ marginTop: 14, border: "1px solid #dfe7f5", borderRadius: 12, padding: 14, background: "#f8faff" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <strong>Electron movement visualiser</strong>
+          <span style={{ fontSize: 12, color: "#68748b" }}>Step {step + 1} of {mechanism.stages.length}</span>
+        </div>
+        <div style={{ height: 7, background: "#e2e8f2", borderRadius: 10, overflow: "hidden", margin: "9px 0 14px" }}>
+          <div role="progressbar" aria-label="Mechanism learning progress" aria-valuemin={1} aria-valuemax={mechanism.stages.length} aria-valuenow={step + 1} style={{ height: "100%", width: progress + "%", background: "#315efb", transition: "width 250ms ease" }} />
+        </div>
+        <div style={{ background: "#fff", border: "1px solid #e1e8f5", borderRadius: 10, padding: 12 }}>
+          <div style={{ fontSize: 11, color: "#68748b" }}>Current stage</div>
+          <h3 style={{ margin: "5px 0 8px" }}>{current.title}</h3>
+          <div style={{ padding: 12, borderRadius: 9, background: "#101b36", color: "#fff", fontSize: 16, fontWeight: 750, lineHeight: 1.8, overflowWrap: "anywhere" }}>{current.equation}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 9, marginTop: 10 }}>
+            <div style={{ padding: 10, borderRadius: 8, background: "#edf3ff" }}><div style={{ fontSize: 10, color: "#68748b" }}>Electron-pair movement</div><strong style={{ fontSize: 13 }}>{current.movement}</strong></div>
+            <div style={{ padding: 10, borderRadius: 8, background: "#f5f7fa" }}><div style={{ fontSize: 10, color: "#68748b" }}>Species / structure focus</div><strong style={{ fontSize: 13 }}>{current.focus}</strong></div>
+          </div>
+          <p style={{ lineHeight: 1.7, color: "#42516a", marginBottom: 0 }}>{current.detail}</p>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+          <button type="button" disabled={step === 0} onClick={() => setStep(value => Math.max(0, value - 1))} style={{ ...styles.button, padding: "9px 13px" }}>Previous step</button>
+          <button type="button" onClick={() => setStep(value => value >= mechanism.stages.length - 1 ? 0 : value + 1)} style={{ ...styles.button, padding: "9px 13px" }}>{step === mechanism.stages.length - 1 ? "Replay mechanism" : "Next step"}</button>
+        </div>
+      </div>
+      <div style={{ marginTop: 14, padding: 12, borderRadius: 10, border: "1px solid #e1e8f5" }}>
+        <strong>Mechanism vocabulary</strong>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 8, marginTop: 9 }}>
+          {[["Nucleophile","An electron-pair donor."],["Electrophile","An electron-pair acceptor."],["Leaving group","A group that departs with the bonding electron pair."],["Intermediate","A species formed in one stage and used in a later stage."],["Concerted step","Bond changes represented as occurring in one step."]].map(([term,definition]) => <div key={term} style={{ padding: 10, borderRadius: 8, background: "#f7f9fe" }}><strong style={{ fontSize: 12 }}>{term}</strong><div style={{ fontSize: 11, color: "#68748b", marginTop: 4 }}>{definition}</div></div>)}
+        </div>
+      </div>
+      <p style={{ margin: "12px 0 0", fontSize: 11, color: "#68748b", lineHeight: 1.5 }}>Theory-only digital learning model. Reaction equations and electron movements are schematic; no laboratory conditions, preparation steps, or chemical-handling instructions are provided.</p>
+    </div>
+  );
+}
+
 function CoordinationChemistryLab({ styles }) {
   const examples = [
     { id:"hexaammine-cobalt", name:"Hexaamminecobalt(III) chloride", formula:"[Co(NH₃)₆]Cl₃", complex:"[Co(NH₃)₆]³⁺", metal:"Co", oxidation:3, ligand:"NH₃ (ammine)", ligandCount:6, coordination:6, geometry:"Octahedral", charge:3, note:"Six neutral ammonia ligands surround Co³⁺. The complex ion has a +3 charge, so cobalt is in the +3 oxidation state." },
@@ -2557,7 +2657,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Inorganic Chemistry"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Inorganic Chemistry"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -2834,6 +2934,8 @@ function ChemistryLab({ styles }) {
       )}
 
       {tab === "Organic Chemistry" && <div style={card}><OrganicChemistryLab styles={styles} /></div>}
+
+      {tab === "Reaction Mechanisms" && <div style={card}><AdvancedOrganicMechanismLab styles={styles} /></div>}
 
       {tab === "Inorganic Chemistry" && <div style={card}><CoordinationChemistryLab styles={styles} /></div>}
 
