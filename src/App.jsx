@@ -2351,6 +2351,7 @@ function CoordinationChemistryLab({ styles }) {
       <div style={{marginTop:16,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
         <h3 style={{marginTop:0}}>Step-by-step coordination guide</h3>
         <div style={{fontSize:12,color:"#68748b"}}>Step {step+1} of {steps.length}</div>
+        <div role="progressbar" aria-label="Coordination guide progress" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={step+1} style={{height:7,background:"#e7edf7",borderRadius:999,overflow:"hidden",marginTop:9,marginBottom:13}}><div style={{height:"100%",width:(((step+1)/steps.length)*100)+"%",background:"#315efb",borderRadius:999,transition:"width 250ms ease"}} /></div>
         <p style={{lineHeight:1.7,minHeight:52}}>{steps[step]}</p>
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
           <button type="button" onClick={()=>setStep(value=>Math.max(0,value-1))} disabled={step===0} style={{...styles.button,padding:"8px 12px"}}>Previous</button>
