@@ -1981,6 +1981,240 @@ function PhysicsLab({ styles }) {
   );
 }
 
+
+function ChemistryLab({ styles }) {
+  const [tab, setTab] = useState("Atomic Structure");
+  const [elementSymbol, setElementSymbol] = useState("O");
+  const [ph, setPh] = useState(7);
+  const [bondType, setBondType] = useState("ionic");
+  const [reactionIndex, setReactionIndex] = useState(0);
+  const [reactionResult, setReactionResult] = useState("");
+  const [reactionError, setReactionError] = useState("");
+
+  const elements = [
+    { symbol: "H", name: "Hydrogen", number: 1, mass: 1, group: "Non-metal", shells: "1", use: "Found in water and many compounds." },
+    { symbol: "He", name: "Helium", number: 2, mass: 4, group: "Noble gas", shells: "2", use: "A very unreactive gas used in balloons and scientific equipment." },
+    { symbol: "Li", name: "Lithium", number: 3, mass: 7, group: "Alkali metal", shells: "2, 1", use: "A light metal used in rechargeable batteries." },
+    { symbol: "C", name: "Carbon", number: 6, mass: 12, group: "Non-metal", shells: "2, 4", use: "The element forms the basis of organic chemistry." },
+    { symbol: "N", name: "Nitrogen", number: 7, mass: 14, group: "Non-metal", shells: "2, 5", use: "Makes up most of Earth's atmosphere." },
+    { symbol: "O", name: "Oxygen", number: 8, mass: 16, group: "Non-metal", shells: "2, 6", use: "Essential for respiration and supports combustion." },
+    { symbol: "F", name: "Fluorine", number: 9, mass: 19, group: "Halogen", shells: "2, 7", use: "A highly reactive halogen; fluorides are used in dental care." },
+    { symbol: "Ne", name: "Neon", number: 10, mass: 20, group: "Noble gas", shells: "2, 8", use: "A noble gas used in illuminated signs." },
+    { symbol: "Na", name: "Sodium", number: 11, mass: 23, group: "Alkali metal", shells: "2, 8, 1", use: "A reactive metal present in common salt compounds." },
+    { symbol: "Mg", name: "Magnesium", number: 12, mass: 24, group: "Alkaline earth metal", shells: "2, 8, 2", use: "A light metal used in alloys." },
+    { symbol: "Al", name: "Aluminium", number: 13, mass: 27, group: "Metal", shells: "2, 8, 3", use: "A light, corrosion-resistant metal used in many products." },
+    { symbol: "Si", name: "Silicon", number: 14, mass: 28, group: "Metalloid", shells: "2, 8, 4", use: "Important in computer chips and glass materials." },
+    { symbol: "P", name: "Phosphorus", number: 15, mass: 31, group: "Non-metal", shells: "2, 8, 5", use: "An essential element in DNA and living cells." },
+    { symbol: "S", name: "Sulfur", number: 16, mass: 32, group: "Non-metal", shells: "2, 8, 6", use: "Used in many industrial compounds." },
+    { symbol: "Cl", name: "Chlorine", number: 17, mass: 35, group: "Halogen", shells: "2, 8, 7", use: "Chlorine compounds are used for water disinfection." },
+    { symbol: "Ar", name: "Argon", number: 18, mass: 40, group: "Noble gas", shells: "2, 8, 8", use: "An unreactive gas used in lighting and welding environments." },
+    { symbol: "K", name: "Potassium", number: 19, mass: 39, group: "Alkali metal", shells: "2, 8, 8, 1", use: "An essential element for living organisms." },
+    { symbol: "Ca", name: "Calcium", number: 20, mass: 40, group: "Alkaline earth metal", shells: "2, 8, 8, 2", use: "Important for bones and teeth." }
+  ];
+  const selectedElement = elements.find(item => item.symbol === elementSymbol) || elements[5];
+  const reactions = [
+    { label: "Hydrogen + oxygen → water", equation: "H2 + O2 -> H2O" },
+    { label: "Nitrogen + hydrogen → ammonia", equation: "N2 + H2 -> NH3" },
+    { label: "Iron + oxygen → iron oxide", equation: "Fe + O2 -> Fe2O3" },
+    { label: "Methane + oxygen → carbon dioxide + water", equation: "CH4 + O2 -> CO2 + H2O" }
+  ];
+  const bonding = bondType === "ionic"
+    ? { title: "Ionic bonding: sodium chloride (NaCl)", description: "A sodium atom transfers one electron to a chlorine atom. This forms Na⁺ and Cl⁻ ions. Oppositely charged ions attract each other.", diagram: "Na  →  e⁻  →  Cl     |     Na⁺  ⋯  Cl⁻", note: "The attraction between oppositely charged ions is called an ionic bond." }
+    : { title: "Covalent bonding: water (H₂O)", description: "An oxygen atom shares electron pairs with two hydrogen atoms. The shared pairs form covalent bonds.", diagram: "H  —  O  —  H", note: "A covalent bond is formed when atoms share one or more pairs of electrons." };
+
+  function parseFormula(formula) {
+    const counts = {};
+    const tokens = formula.match(/[A-Z][a-z]?\d*/g);
+    if (!tokens || tokens.join("") !== formula) return null;
+    tokens.forEach(token => {
+      const match = token.match(/^([A-Z][a-z]?)(\d*)$/);
+      const symbol = match[1];
+      counts[symbol] = (counts[symbol] || 0) + (match[2] ? Number(match[2]) : 1);
+    });
+    return counts;
+  }
+
+  function balanceEquation(equation) {
+    const sides = equation.split("->");
+    if (sides.length !== 2) return null;
+    const left = sides[0].split("+").map(x => x.trim());
+    const right = sides[1].split("+").map(x => x.trim());
+    const formulas = left.concat(right);
+    if (formulas.length < 2 || formulas.length > 5 || formulas.some(x => !x)) return null;
+    const parsed = formulas.map(parseFormula);
+    if (parsed.some(x => !x)) return null;
+    const elementsFound = Array.from(new Set(parsed.flatMap(x => Object.keys(x))));
+    if (!elementsFound.length || elementsFound.length > 5) return null;
+    const max = 12;
+    const coeffs = new Array(formulas.length).fill(1);
+    let solution = null;
+    function search(index) {
+      if (solution) return;
+      if (index === coeffs.length) {
+        const totals = elementsFound.map(el => {
+          let leftTotal = 0, rightTotal = 0;
+          parsed.forEach((item, i) => {
+            const count = (item[el] || 0) * coeffs[i];
+            if (i < left.length) leftTotal += count;
+            else rightTotal += count;
+          });
+          return leftTotal - rightTotal;
+        });
+        if (totals.every(value => value === 0) && coeffs.some(value => value !== 1)) solution = coeffs.slice();
+        return;
+      }
+      const start = index === 0 ? 1 : 1;
+      const end = index === 0 ? 1 : max;
+      for (let value = start; value <= end; value++) {
+        coeffs[index] = value;
+        search(index + 1);
+        if (solution) return;
+      }
+    }
+    search(0);
+    return solution ? { left, right, coeffs: solution } : null;
+  }
+
+  function runBalancer() {
+    setReactionError("");
+    setReactionResult("");
+    const result = balanceEquation(reactions[reactionIndex].equation);
+    if (!result) {
+      setReactionError("Could not balance this equation within the supported search range.");
+      return;
+    }
+    const formatSide = items => items.map((formula, i) => (result.coeffs[i] === 1 ? "" : result.coeffs[i] + " ") + formula).join(" + ");
+    setReactionResult(formatSide(result.left) + "  →  " + formatSide(result.right));
+  }
+
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding"];
+  const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
+  const muted = { color: "#68748b", lineHeight: 1.6 };
+  const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
+
+  return (
+    <section style={styles.panel}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <FlaskConical size={30} color="#315efb" />
+        <div>
+          <h1 style={{ ...styles.heading, margin: 0 }}>MHN Interactive Chemistry Lab</h1>
+          <p style={{ ...muted, margin: "6px 0 0" }}>Explore chemistry through safe, interactive digital learning tools.</p>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "20px 0" }}>
+        {tabs.map(item => (
+          <button key={item} type="button" onClick={() => setTab(item)} style={{ ...smallButton, background: tab === item ? "#315efb" : "#edf1fa", color: tab === item ? "#fff" : "#24324b" }}>{item}</button>
+        ))}
+      </div>
+
+      {tab === "Atomic Structure" && (
+        <div style={card}>
+          <h2 style={{ marginTop: 0 }}>Atomic Structure Simulator</h2>
+          <p style={muted}>Choose an element to explore its nucleus, protons, neutrons and electrons in a simplified atomic model.</p>
+          <label style={{ display: "grid", gap: 7, maxWidth: 300, fontWeight: 600 }}>
+            Select element
+            <select value={elementSymbol} onChange={event => setElementSymbol(event.target.value)} style={styles.input}>
+              {elements.map(item => <option key={item.symbol} value={item.symbol}>{item.name} ({item.symbol})</option>)}
+            </select>
+          </label>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginTop: 16 }}>
+            {[["Atomic number", selectedElement.number], ["Protons", selectedElement.number], ["Neutrons (rounded mass)", selectedElement.mass - selectedElement.number], ["Electrons (neutral atom)", selectedElement.number], ["Shell arrangement", selectedElement.shells]].map(([label, value]) => (
+              <div key={label} style={{ ...card, padding: 12 }}>
+                <div style={{ ...muted, fontSize: 12 }}>{label}</div>
+                <strong style={{ display: "block", fontSize: 20, marginTop: 5, color: "#173b87" }}>{value}</strong>
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 14, padding: 14, borderRadius: 12, background: "#eaf2ff", textAlign: "center" }}>
+            <div style={{ fontSize: 30, fontWeight: 800, color: "#2448b9" }}>{selectedElement.symbol}</div>
+            <strong>{selectedElement.name}</strong>
+            <p style={{ ...muted, marginBottom: 0 }}>{selectedElement.use}</p>
+          </div>
+          <p style={{ ...muted, fontSize: 12, marginBottom: 0 }}>Note: This is a simplified Bohr-style learning model. Atomic masses are rounded to whole numbers.</p>
+        </div>
+      )}
+
+      {tab === "Periodic Table" && (
+        <div style={card}>
+          <h2 style={{ marginTop: 0 }}>Periodic Table Explorer</h2>
+          <p style={muted}>Select an element to view its atomic number, approximate mass, classification and electron-shell arrangement. This starter explorer includes the first 20 elements.</p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(72px, 1fr))", gap: 7 }}>
+            {elements.map(item => (
+              <button key={item.symbol} type="button" onClick={() => { setElementSymbol(item.symbol); setTab("Periodic Table"); }} style={{ border: elementSymbol === item.symbol ? "2px solid #315efb" : "1px solid #d9e2f0", borderRadius: 10, padding: 9, background: elementSymbol === item.symbol ? "#eaf2ff" : "#fff", cursor: "pointer", minHeight: 76 }}>
+                <span style={{ display: "block", fontSize: 11, color: "#68748b" }}>{item.number}</span>
+                <strong style={{ display: "block", fontSize: 21, color: "#173b87" }}>{item.symbol}</strong>
+                <span style={{ display: "block", fontSize: 10, color: "#52627a" }}>{item.name}</span>
+              </button>
+            ))}
+          </div>
+          <div style={{ marginTop: 14, ...card }}>
+            <h3 style={{ margin: "0 0 6px" }}>{selectedElement.name} ({selectedElement.symbol})</h3>
+            <p style={muted}>Atomic number: {selectedElement.number} · Approx. mass: {selectedElement.mass}</p>
+            <p style={muted}>Classification: {selectedElement.group} · Electron shells: {selectedElement.shells}</p>
+            <p style={{ ...muted, marginBottom: 0 }}>{selectedElement.use}</p>
+          </div>
+        </div>
+      )}
+
+      {tab === "pH Simulator" && (
+        <div style={card}>
+          <h2 style={{ marginTop: 0 }}>pH Scale Simulator</h2>
+          <p style={muted}>Move the slider to explore the pH scale. This is a digital model; it does not test or mix real substances.</p>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#52627a" }}><span>Acidic</span><span>Neutral</span><span>Basic / alkaline</span></div>
+          <input aria-label="Simulated pH value" type="range" min="0" max="14" step="1" value={ph} onChange={event => setPh(Number(event.target.value))} style={{ width: "100%", margin: "20px 0" }} />
+          <div style={{ textAlign: "center", padding: 22, borderRadius: 14, background: ph < 7 ? "#fff1e8" : ph === 7 ? "#eaf2ff" : "#eef9ef", border: "1px solid #d9e2f0" }}>
+            <div style={{ fontSize: 13, color: "#52627a" }}>Simulated pH</div>
+            <div style={{ fontSize: 44, fontWeight: 800, color: "#173b87" }}>{ph}</div>
+            <strong>{ph < 7 ? "Acidic" : ph === 7 ? "Neutral" : "Basic (alkaline)"}</strong>
+            <p style={{ ...muted, marginBottom: 0 }}>{ph < 7 ? "A pH below 7 is acidic. Lower values indicate greater acidity." : ph === 7 ? "A pH of 7 is neutral in the usual school-level model." : "A pH above 7 is basic. Higher values indicate greater alkalinity."}</p>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, color: "#68748b", fontSize: 12 }}><span>0 · Strongly acidic</span><span>14 · Strongly basic</span></div>
+        </div>
+      )}
+
+      {tab === "Equation Balancer" && (
+        <div style={card}>
+          <h2 style={{ marginTop: 0 }}>Chemical Equation Balancer</h2>
+          <p style={muted}>Choose a practice reaction and balance it by finding whole-number coefficients that conserve each type of atom.</p>
+          <label style={{ display: "grid", gap: 7, maxWidth: 520, fontWeight: 600 }}>
+            Practice reaction
+            <select value={reactionIndex} onChange={event => { setReactionIndex(Number(event.target.value)); setReactionResult(""); setReactionError(""); }} style={styles.input}>
+              {reactions.map((item, index) => <option key={item.equation} value={index}>{item.label}</option>)}
+            </select>
+          </label>
+          <div style={{ ...card, background: "#fff", marginTop: 14, overflowWrap: "anywhere" }}>
+            <div style={{ color: "#68748b", fontSize: 12 }}>Unbalanced equation</div>
+            <strong style={{ fontSize: 20 }}>{reactions[reactionIndex].equation.replace("->", "→")}</strong>
+          </div>
+          <button type="button" style={{ ...smallButton, marginTop: 14 }} onClick={runBalancer}>Balance equation</button>
+          {reactionResult && <div aria-live="polite" style={{ marginTop: 14, padding: 14, borderRadius: 12, background: "#eaf2ff", border: "1px solid #d4e2ff" }}><div style={{ color: "#52627a", fontSize: 12 }}>Balanced equation</div><strong style={{ display: "block", fontSize: 21, color: "#173b87", marginTop: 5, overflowWrap: "anywhere" }}>{reactionResult}</strong></div>}
+          {reactionError && <p role="alert" style={{ color: "#a33b22" }}>{reactionError}</p>}
+          <p style={{ ...muted, fontSize: 12, marginBottom: 0 }}>This version supports the listed practice reactions. It does not yet accept arbitrary typed chemical formulas.</p>
+        </div>
+      )}
+
+      {tab === "Chemical Bonding" && (
+        <div style={card}>
+          <h2 style={{ marginTop: 0 }}>Chemical Bonding Explorer</h2>
+          <p style={muted}>Compare two important types of chemical bonding using simplified classroom models.</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" onClick={() => setBondType("ionic")} style={{ ...smallButton, background: bondType === "ionic" ? "#315efb" : "#edf1fa", color: bondType === "ionic" ? "#fff" : "#24324b" }}>Ionic bond</button>
+            <button type="button" onClick={() => setBondType("covalent")} style={{ ...smallButton, background: bondType === "covalent" ? "#315efb" : "#edf1fa", color: bondType === "covalent" ? "#fff" : "#24324b" }}>Covalent bond</button>
+          </div>
+          <div style={{ ...card, marginTop: 14, background: "#fff" }}>
+            <h3 style={{ marginTop: 0 }}>{bonding.title}</h3>
+            <div style={{ padding: 18, borderRadius: 12, background: "#eaf2ff", textAlign: "center", fontSize: 22, fontWeight: 750, color: "#173b87", overflowWrap: "anywhere" }}>{bonding.diagram}</div>
+            <p style={muted}>{bonding.description}</p>
+            <strong>{bonding.note}</strong>
+          </div>
+          <p style={{ ...muted, fontSize: 12, marginBottom: 0 }}>The diagrams are conceptual representations and are not to scale.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 // ======================================================
 // MAIN APPLICATION
 // ======================================================
@@ -2169,6 +2403,7 @@ export default function App() {
     { name: "AI Tutor", icon: Brain },
     { name: "Equation Solver", icon: Calculator },
     { name: "Physics Lab", icon: Atom },
+    { name: "Chemistry Lab", icon: FlaskConical },
     { name: "Study Resources", icon: BookOpen },
     { name: "Practice Tests", icon: ClipboardList },
     { name: "Digital Library", icon: Library },
@@ -5340,7 +5575,8 @@ Important:
           active !== "AI Tutor" &&
           active !== "AI Search" &&
           active !== "Practice Tests" &&
-          active !== "Physics Lab" && (
+          active !== "Physics Lab" &&
+          active !== "Chemistry Lab" && (
             <section style={styles.panel}>
               <Sparkles size={30} color="#315efb" />
               <h1 style={styles.heading}>{active}</h1>
@@ -5360,6 +5596,7 @@ Important:
           )}
 
         {active === "Physics Lab" && <PhysicsLab styles={styles} />}
+        {active === "Chemistry Lab" && <ChemistryLab styles={styles} />}
 
         <footer style={{
           marginTop: 45,
