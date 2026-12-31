@@ -2310,35 +2310,53 @@ export default function App() {
     setLoading(true);
     setMessage("");
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password
+      });
 
-    if (error) {
-      setMessage(error.message);
-    } else {
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+
+      // Enter the app immediately from the returned session. Do not rely only
+      // on the auth-state listener, which can be delayed in installed PWAs.
+      if (data?.session) {
+        setSession(data.session);
+        setSessionLoading(false);
+      }
+
       const user = data?.user;
       const metadataName = String(user?.user_metadata?.full_name || "").trim();
       if (user?.id && metadataName) {
-        const { data: existingProfile, error: profileReadError } = await supabase
-          .from("mhn_student_profiles")
-          .select("user_id")
-          .eq("user_id", user.id)
-          .maybeSingle();
-        if (!profileReadError && !existingProfile) {
-          const { error: profileWriteError } = await supabase.from("mhn_student_profiles").insert({
-            user_id: user.id,
-            full_name: metadataName
-          });
-          if (profileWriteError) console.error("Student profile sync failed:", profileWriteError.message);
+        try {
+          const { data: existingProfile, error: profileReadError } = await supabase
+            .from("mhn_student_profiles")
+            .select("user_id")
+            .eq("user_id", user.id)
+            .maybeSingle();
+          if (!profileReadError && !existingProfile) {
+            const { error: profileWriteError } = await supabase.from("mhn_student_profiles").insert({
+              user_id: user.id,
+              full_name: metadataName
+            });
+            if (profileWriteError) console.error("Student profile sync failed:", profileWriteError.message);
+          }
+        } catch (profileError) {
+          console.error("Student profile sync failed:", profileError);
         }
       }
+
       setPassword("");
       setMessage("Login successful.");
+    } catch (loginError) {
+      setMessage(loginError?.message || "Unable to sign in. Please check your connection and try again.");
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   }
 
   // STUDENT / USER REGISTRATION
