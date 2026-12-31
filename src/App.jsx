@@ -2754,6 +2754,91 @@ function ReactionEnergyProfileLab({ styles }) {
 }
 
 
+
+function ElectrolysisFaradayLab({ styles }) {
+  const metals = [
+    {id:"cu",name:"Copper (Cu²⁺)",symbol:"Cu",ion:"Cu²⁺",molarMass:63.546,electrons:2},
+    {id:"ag",name:"Silver (Ag⁺)",symbol:"Ag",ion:"Ag⁺",molarMass:107.868,electrons:1},
+    {id:"zn",name:"Zinc (Zn²⁺)",symbol:"Zn",ion:"Zn²⁺",molarMass:65.38,electrons:2},
+    {id:"al",name:"Aluminium (Al³⁺)",symbol:"Al",ion:"Al³⁺",molarMass:26.982,electrons:3}
+  ];
+  const [metalId,setMetalId]=useState("cu");
+  const [current,setCurrent]=useState(2);
+  const [seconds,setSeconds]=useState(1800);
+  const [stage,setStage]=useState(0);
+  const metal=metals.find(item=>item.id===metalId)||metals[0];
+  const faraday=96485;
+  const charge=current*seconds;
+  const moles=charge/(metal.electrons*faraday);
+  const mass=moles*metal.molarMass;
+  const stages=[
+    {title:"Understand the process",detail:"Electrolysis uses an external electrical energy source to drive a non-spontaneous redox reaction. Oxidation occurs at the anode and reduction occurs at the cathode."},
+    {title:"Apply Faraday's first law",detail:"The mass deposited or liberated at an electrode is directly proportional to the total electric charge passed through the electrolyte: m ∝ Q."},
+    {title:"Calculate the electric charge",detail:"Electric charge is calculated using Q = I × t, where current I is measured in amperes and time t is measured in seconds."},
+    {title:"Calculate the deposited mass",detail:"Using Faraday's law: m = (M × I × t) / (n × F). M is molar mass, n is electrons transferred per ion, and F is Faraday's constant."}
+  ];
+  const inputStyle={...styles.input,width:"100%",boxSizing:"border-box"};
+  return (
+    <div>
+      <h2 style={{marginTop:0}}>Electrolysis & Faraday's Laws Simulator</h2>
+      <p style={{color:"#68748b",lineHeight:1.6}}>Explore electrolysis concepts and calculate a theoretical deposited mass using Faraday's first law. All values are used in a digital learning model.</p>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
+        <label style={{display:"grid",gap:7,fontWeight:650}}>Metal ion model
+          <select value={metalId} onChange={event=>setMetalId(event.target.value)} style={inputStyle}>{metals.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
+        </label>
+        <label style={{display:"grid",gap:7,fontWeight:650}}>Current: {current.toFixed(1)} A
+          <input aria-label="Current in amperes" type="range" min="0" max="5" step="0.1" value={current} onChange={event=>setCurrent(Number(event.target.value))}/>
+        </label>
+        <label style={{display:"grid",gap:7,fontWeight:650}}>Time: {seconds} seconds
+          <input aria-label="Time in seconds" type="range" min="0" max="3600" step="30" value={seconds} onChange={event=>setSeconds(Number(event.target.value))}/>
+        </label>
+      </div>
+      <div style={{marginTop:14,padding:14,background:"#101b36",borderRadius:14,color:"#fff"}}>
+        <div style={{fontSize:12,color:"#a9bddc"}}>Conceptual electrode model</div>
+        <svg viewBox="0 0 440 190" role="img" aria-label={"Electrolysis concept: "+metal.ion+" ions gain electrons at the cathode to form "+metal.symbol+"."} style={{width:"100%",display:"block"}}>
+          <rect x="82" y="40" width="276" height="118" rx="13" fill="#6d9ed0" opacity=".17" stroke="#9bb7dc" strokeWidth="2"/>
+          <path d="M155 18 V125 M285 18 V125" stroke="#dce5f2" strokeWidth="12" strokeLinecap="round"/>
+          <path d="M155 18 V5 H285 V18" stroke="#f5d27e" strokeWidth="2.5" fill="none"/>
+          <text x="155" y="15" textAnchor="middle" fill="#fff" fontSize="11">Anode (+)</text>
+          <text x="285" y="15" textAnchor="middle" fill="#fff" fontSize="11">Cathode (−)</text>
+          <g fill="#8dd9ff" fontSize="12" fontWeight="700">
+            <text x="185" y="76">{metal.ion}</text><text x="228" y="110">{metal.ion}</text><text x="170" y="133">{metal.ion}</text>
+          </g>
+          <path d="M245 72 L278 72 M245 105 L278 105" stroke="#8de6c6" strokeWidth="2" strokeDasharray="4 4"/>
+          <text x="286" y="145" fill="#8de6c6" fontSize="10" textAnchor="middle">{metal.symbol} deposit (concept)</text>
+          <text x="220" y="181" fill="#a9bddc" fontSize="10" textAnchor="middle">Schematic only · not to scale</text>
+        </svg>
+        <div style={{fontSize:12,color:"#bdcbe0",textAlign:"center"}}>{metal.ion} + {metal.electrons}e⁻ → {metal.symbol}(s) at the cathode (reduction)</div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:9,marginTop:12}}>
+        <div style={{padding:12,background:"#f3f6ff",borderRadius:10}}><div style={{fontSize:11,color:"#68748b"}}>Charge (Q = It)</div><strong>{charge.toFixed(1)} C</strong></div>
+        <div style={{padding:12,background:"#eaf8f3",borderRadius:10}}><div style={{fontSize:11,color:"#34765f"}}>Theoretical mass</div><strong>{mass.toFixed(4)} g</strong></div>
+        <div style={{padding:12,background:"#fff4e8",borderRadius:10}}><div style={{fontSize:11,color:"#8b6337"}}>Electrons per ion (n)</div><strong>{metal.electrons}</strong></div>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Calculation steps</h3>
+        <p style={{fontFamily:"monospace",overflowWrap:"anywhere"}}>Q = I × t = {current.toFixed(1)} × {seconds} = {charge.toFixed(1)} C</p>
+        <p style={{fontFamily:"monospace",overflowWrap:"anywhere"}}>m = (M × Q) / (n × F)</p>
+        <p style={{fontFamily:"monospace",overflowWrap:"anywhere"}}>m = ({metal.molarMass} × {charge.toFixed(1)}) / ({metal.electrons} × 96485)</p>
+        <p style={{fontWeight:750,color:"#2456c5",fontSize:18,marginBottom:0}}>m = {mass.toFixed(4)} g</p>
+        <p style={{fontSize:12,color:"#68748b",lineHeight:1.5}}>Assumes 100% current efficiency and the selected ion's stated electron transfer. Actual processes can differ.</p>
+      </div>
+      <div style={{marginTop:14,padding:14,border:"1px solid #e1e8f5",borderRadius:12}}>
+        <h3 style={{marginTop:0}}>Step-by-step learning guide</h3>
+        <div style={{fontSize:12,color:"#68748b"}}>Step {stage+1} of {stages.length}</div>
+        <div role="progressbar" aria-label="Faraday law learning progress" aria-valuemin={1} aria-valuemax={stages.length} aria-valuenow={stage+1} style={{height:7,background:"#e7edf7",borderRadius:999,overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:(((stage+1)/stages.length)*100)+"%",background:"#315efb",transition:"width 250ms ease"}}/></div>
+        <h4 style={{marginBottom:5}}>{stages[stage].title}</h4>
+        <p style={{lineHeight:1.65,color:"#42516a"}}>{stages[stage].detail}</p>
+        <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+          <button type="button" disabled={stage===0} onClick={()=>setStage(value=>Math.max(0,value-1))} style={{...styles.button,padding:"8px 12px"}}>Previous</button>
+          <button type="button" onClick={()=>setStage(value=>value===stages.length-1?0:value+1)} style={{...styles.button,padding:"8px 12px"}}>{stage===stages.length-1?"Replay guide":"Next step"}</button>
+        </div>
+      </div>
+      <p style={{fontSize:11,color:"#68748b",lineHeight:1.5,marginBottom:0,marginTop:12}}>Theory-only digital simulator. This is not an instruction for assembling or operating electrolysis equipment.</p>
+    </div>
+  );
+}
+
 function ElectrochemistryCellLab({ styles }) {
   const cells = [
     {id:"daniell",name:"Daniell cell",anode:"Zn",cathode:"Cu",anodeIon:"Zn²⁺",cathodeIon:"Cu²⁺",oxidation:"Zn(s) → Zn²⁺(aq) + 2e⁻",reduction:"Cu²⁺(aq) + 2e⁻ → Cu(s)",notation:"Zn(s) | Zn²⁺(aq) || Cu²⁺(aq) | Cu(s)",potential:"+1.10 V",explain:"Zinc is oxidised at the anode. Copper(II) ions are reduced at the cathode. Electrons travel through the external circuit from zinc to copper."},
@@ -3025,7 +3110,7 @@ function ChemistryLab({ styles }) {
     }
   }
 
-  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry"];
+  const tabs = ["Atomic Structure", "Periodic Table", "pH Simulator", "Equation Balancer", "Chemical Bonding", "Organic Chemistry", "Reaction Mechanisms", "Reaction Predictor", "Inorganic Chemistry", "Energy Profiles", "Electrochemistry", "Electrolysis"];
   const card = { background: "#f7f9fe", border: "1px solid #e1e8f5", borderRadius: 14, padding: 16 };
   const muted = { color: "#68748b", lineHeight: 1.6 };
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
@@ -3312,6 +3397,8 @@ function ChemistryLab({ styles }) {
       {tab === "Energy Profiles" && <div style={card}><ReactionEnergyProfileLab styles={styles} /></div>}
 
       {tab === "Electrochemistry" && <div style={card}><ElectrochemistryCellLab styles={styles} /></div>}
+
+      {tab === "Electrolysis" && <div style={card}><ElectrolysisFaradayLab styles={styles} /></div>}
 
       {tab === "Chemical Bonding" && (
         <div style={card}>
