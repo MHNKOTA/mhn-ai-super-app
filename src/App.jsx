@@ -947,6 +947,50 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   const [qualityLoading, setQualityLoading] = useState(false);
   const [qualityReport, setQualityReport] = useState("");
   const [qualityApproved, setQualityApproved] = useState(false);
+  const [myGeneratedResources, setMyGeneratedResources] = useState([]);
+  const savedResourcesKey = "mhn-ai-generated-resources:" + (session?.user?.id || "guest");
+
+  useEffect(() => {
+    if (isAdmin || !session?.user?.id) { setMyGeneratedResources([]); return; }
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(savedResourcesKey) || "[]");
+      setMyGeneratedResources(Array.isArray(saved) ? saved : []);
+    } catch (_) { setMyGeneratedResources([]); }
+  }, [savedResourcesKey, isAdmin, session?.user?.id]);
+
+  function saveToMyGeneratedResources() {
+    if (isAdmin || !session?.user?.id || !title.trim() || !content.trim()) return;
+    const item = {
+      id: "saved-" + Date.now(),
+      title: title.trim(),
+      resource_type: resourceType,
+      board,
+      class_name: className,
+      subject,
+      topic: topic.trim(),
+      language,
+      content: content.trim(),
+      saved_at: new Date().toISOString()
+    };
+    const next = [item, ...myGeneratedResources].slice(0, 100);
+    try {
+      window.localStorage.setItem(savedResourcesKey, JSON.stringify(next));
+      setMyGeneratedResources(next);
+      setNotice("Saved in My Generated Resources on this device.");
+    } catch (_) {
+      setError("Unable to save on this device. Please check available browser storage.");
+    }
+  }
+
+  function removeMyGeneratedResource(id) {
+    const next = myGeneratedResources.filter(item => item.id !== id);
+    try {
+      window.localStorage.setItem(savedResourcesKey, JSON.stringify(next));
+      setMyGeneratedResources(next);
+    } catch (_) {
+      setError("Unable to update saved resources on this device.");
+    }
+  }
 
   const portalTypes = {
     student: ["Important Chapter Notes", "Important Questions", "Revision Notes", "Practice Worksheet", "Concept Explanation", "Five-Year Pattern Question Paper", "Handwritten-Style Notes", "Diagram Creator", "Graph Creator"],
@@ -1743,6 +1787,27 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           <h3>{title || "Your generated learning resource"}</h3>
           <p style={{ color: "#68748b", fontSize: 12 }}>AI-generated study material for personal practice. Check important facts and answers against your textbook or teacher guidance.</p>
           <div className="tutor-answer"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{content}</ReactMarkdown></div>
+          <button type="button" style={{ ...styles.button, marginTop: 12 }} onClick={saveToMyGeneratedResources}>Save to My Generated Resources</button>
+        </div>
+      )}
+      {!isAdmin && (
+        <div style={{ ...styles.panel, marginTop: 16 }}>
+          <h3>My Generated Resources</h3>
+          <p style={{ color: "#68748b", fontSize: 12 }}>Your saved papers, notes, diagrams and graphs on this device.</p>
+          {!myGeneratedResources.length && <p>No saved resources yet. Generate a resource and select “Save to My Generated Resources”.</p>}
+          {myGeneratedResources.map(item => (
+            <div key={item.id} style={{ borderTop: "1px solid #e5eaf2", padding: "14px 0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+                <strong>{item.title}</strong>
+                <button type="button" style={{ ...styles.button, background: "#b42318" }} onClick={() => removeMyGeneratedResource(item.id)}>Remove</button>
+              </div>
+              <p style={{ color: "#68748b", fontSize: 12 }}>{item.resource_type} · {item.board} · {item.class_name} · {item.subject} · {new Date(item.saved_at).toLocaleDateString()}</p>
+              <details>
+                <summary style={{ cursor: "pointer", color: "#315efb", fontWeight: 600 }}>Open saved resource</summary>
+                <div className="tutor-answer"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{item.content}</ReactMarkdown></div>
+              </details>
+            </div>
+          ))}
         </div>
       )}
       {isAdmin && content && (
