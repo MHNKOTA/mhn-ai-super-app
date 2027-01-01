@@ -1477,7 +1477,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         setTitle(generatedTitle);
         setCompletedParts([...generatedParts]);
         setResumeKey(requestKey);
-        setNotice("Completed sections are saved in the editor. Select Generate AI Resource again to resume from the next missing section.");
+        setNotice("Completed sections are retained in the editor. Select Resume Chapter Generation to continue from the next missing section.");
       }
     } finally { setLoading(false); }
   }
@@ -1698,14 +1698,14 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             </select>
             <label>Course / programme (optional)</label>
             <input style={styles.input} value={course} onChange={e => setCourse(e.target.value)} placeholder="Example: B.Ed. 2nd Year" />
-            <label>One chapter / topic (generate one at a time)</label>
+            <label>Chapter / topic</label>
             <input style={styles.input} value={topic} onChange={e => setTopic(e.target.value)} placeholder="Enter one chapter name, e.g. Linear Equations in Two Variables" required />
-            <p style={{ color: "#68748b", fontSize: 12, marginTop: -6 }}>Generate and save this chapter as its own draft. Enter the next chapter separately after reviewing this one.</p>
+            <p style={{ color: "#68748b", fontSize: 12, marginTop: -6 }}>Enter one chapter name. For Class 10 Maharashtra State Board Mathematics — Linear Equations in Two Variables, one click generates all four parts and combines them into one chapter draft. Other resources generate as one draft.</p>
             <label>Language</label>
             <select style={styles.input} value={language} onChange={e => setLanguage(e.target.value)}>
               <option>English</option><option>Marathi</option><option>Hindi</option>
             </select>
-            <button style={styles.button} type="submit" disabled={loading || !topic.trim()}>{loading ? "Generating..." : "Generate AI Resource"}</button>
+            <button style={styles.button} type="submit" disabled={loading || !topic.trim()}>{loading ? "Generating complete chapter..." : (resourceType === "Chapter Notes" && board === "Maharashtra State Board" && className === "Class 10" && ["Mathematics", "Mathematics 1 (Algebra)", "Maths 1 Algebra"].includes(subject) && /linear equations in two variables/i.test(String(topic || "").trim()) ? "Generate Complete Chapter (4 Parts)" : "Generate AI Resource")}</button>
           </form>
         )}
         {error && <p style={{ color: "#b42318" }}>{error}</p>}
