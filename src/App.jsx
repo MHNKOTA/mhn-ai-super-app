@@ -1086,7 +1086,8 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               ? [
                   "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed " + language + " textbook notes for Linear Equations in Two Variables.",
                   "Write ONLY Part 2: (4) substitution method, (5) graphical method, (6) 2x2 determinants. Do not repeat Part 1 or teach Cramer's Rule.",
-                    "Do not mention Cramer\'s Rule, reducible equations, reciprocal substitutions or word problems anywhere, including warnings, comparisons, previews or statements saying they are excluded. End after the determinant examples."
+                    "Begin immediately with the Part 2 section heading. Do not write a chapter introduction, chapter overview, roadmap, recap of Part 1, or definitions of linear equations/simultaneous equations already taught in Part 1. Assume those foundations are known and move directly to substitution.",
+                    "Do not mention Cramer's Rule, reducible equations, reciprocal substitutions or word problems anywhere, including warnings, comparisons, previews or statements saying they are excluded. End after the determinant examples.",
                   "Substitution: explain steps and give TWO fully worked examples, checking both equations. Graphing: make value tables for both equations, plot points, explain intersection and intersecting/parallel/coincident lines; include one worked example. Determinants: define 2x2 notation and evaluate at least THREE using ad-bc.",
                   "Use clear numbered Markdown headings, show every calculation, explain results, and keep the three topics in this order. No roadmap, title, SI units, or filler."
                 ].join("\n")
@@ -1325,7 +1326,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           const workedExamples = (textAnswer.match(/worked example|example\s+\d+/gi) || []).length;
           if (/revised problem|let'?s refine the problem|wait, this gives|let'?s adjust|recalculating:/i.test(textAnswer)) missing.push("clean textbook wording without AI drafting notes or changed questions");
           // Reject cross-part topic leakage and repeated chapter introductions.
-          const headings = textAnswer.split("\n").filter(line => /^\s*(?:#{1,6}\s*)?(?:\d+[.)]\s*)?\S/.test(line)).join("\n").toLowerCase();
+          const headings = textAnswer.split("\n").filter(line => /^\s*(?:#{1,6}\s+|\d+[.)]\s+)[^\n]+$/.test(line)).join("\n").toLowerCase();
           if (part >= 2 && /introduction to linear equations|general form of a linear equation|meaning of linear equations in two variables|simultaneous linear equations/.test(headings)) {
             missing.push("a fresh part without repeating the chapter introduction or Part 1 lessons");
           }
