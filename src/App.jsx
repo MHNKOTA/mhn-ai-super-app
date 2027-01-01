@@ -997,7 +997,16 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     if (!isAdmin) return;
     if (!topic.trim()) { setError("Enter a topic or chapter first."); return; }
 
-    const totalParts = resourceType === "Chapter Notes" ? 4 : 1;
+    // Generate one selected chapter per request. The dedicated Linear Equations
+    // workflow is the only chapter that intentionally uses four internal sections;
+    // those sections are combined into one chapter draft, never separate chapters.
+    const isLinearEquationsChapter =
+      resourceType === "Chapter Notes" &&
+      board === "Maharashtra State Board" &&
+      className === "Class 10" &&
+      ["Mathematics", "Mathematics 1 (Algebra)", "Maths 1 Algebra"].includes(subject) &&
+      /linear equations in two variables/i.test(String(topic || "").trim());
+    const totalParts = isLinearEquationsChapter ? 4 : 1;
     const requestKey = JSON.stringify([targetPortal, resourceType, board, className, subject, course, topic.trim(), language]);
     const canResume = totalParts > 1 && resumeKey === requestKey && completedParts.length > 0;
     const generatedParts = canResume ? [...completedParts] : [];
@@ -1021,12 +1030,6 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
     // Keep the dedicated chapter workflow limited to its verified syllabus.
     // In particular, never apply Maharashtra-specific prompts or validators to CBSE.
-    const isLinearEquationsChapter =
-      resourceType === "Chapter Notes" &&
-      board === "Maharashtra State Board" &&
-      className === "Class 10" &&
-      ["Mathematics", "Mathematics 1 (Algebra)", "Maths 1 Algebra"].includes(subject) &&
-      /linear equations in two variables/i.test(String(topic || "").trim());
     const fixedChapterRoadmap = [
       "Contents Roadmap for Chapter 1: Linear Equations in Two Variables",
       "Part 1:",
@@ -1690,8 +1693,9 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             </select>
             <label>Course / programme (optional)</label>
             <input style={styles.input} value={course} onChange={e => setCourse(e.target.value)} placeholder="Example: B.Ed. 2nd Year" />
-            <label>Topic / chapter</label>
-            <input style={styles.input} value={topic} onChange={e => setTopic(e.target.value)} placeholder="Enter the topic or chapter" required />
+            <label>One chapter / topic (generate one at a time)</label>
+            <input style={styles.input} value={topic} onChange={e => setTopic(e.target.value)} placeholder="Enter one chapter name, e.g. Linear Equations in Two Variables" required />
+            <p style={{ color: "#68748b", fontSize: 12, marginTop: -6 }}>Generate and save this chapter as its own draft. Enter the next chapter separately after reviewing this one.</p>
             <label>Language</label>
             <select style={styles.input} value={language} onChange={e => setLanguage(e.target.value)}>
               <option>English</option><option>Marathi</option><option>Hindi</option>
