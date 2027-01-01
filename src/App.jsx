@@ -949,7 +949,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   const [qualityApproved, setQualityApproved] = useState(false);
 
   const portalTypes = {
-    student: ["Important Chapter Notes", "Important Questions", "Revision Notes", "Practice Worksheet", "Concept Explanation"],
+    student: ["Important Chapter Notes", "Important Questions", "Revision Notes", "Practice Worksheet", "Concept Explanation", "Five-Year Pattern Question Paper", "Handwritten-Style Notes", "Diagram Creator", "Graph Creator"],
     teacher: ["Lesson Plan", "Practical Manual", "Teaching Activity", "Research Guide", "Teacher Assessment"],
     parent: ["Parent Guide", "Learning Activity", "Progress Summary"],
     school: ["Teacher Assessment", "School Report", "Important Questions", "Practice Worksheet"],
@@ -994,7 +994,8 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
 
   async function generateResource(e) {
     e.preventDefault();
-    if (!isAdmin) return;
+    if (!session?.user?.id) { setError("Please sign in to use the AI Content Engine."); return; }
+    if (!isAdmin && targetPortal !== (portal || "student")) { setError("Student access is limited to your own portal."); return; }
     if (!topic.trim()) { setError("Enter a topic or chapter first."); return; }
 
     // Generate one selected chapter per request. The dedicated Linear Equations
@@ -1107,6 +1108,10 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           : [
               "Create a high-quality MHN learning resource for the selected portal.",
               "Portal: " + targetPortal + ". Resource type: " + resourceType + ". Board: " + board + ". Class/level: " + className + ". Subject/area: " + subject + ". Course: " + course + ". Topic: " + topic + ". Language: " + language + ".",
+              resourceType === "Five-Year Pattern Question Paper" ? "Create an ORIGINAL practice paper based on verified patterns from the latest five completed calendar years (current year minus 5 through current year minus 1). Do not claim to reproduce actual past papers or cite years unless source papers are supplied and verified. Include marks, suggested duration, instructions, balanced sections and a separate answer key. Label it clearly as AI-generated practice, not an official previous-year paper." : "",
+              resourceType === "Handwritten-Style Notes" ? "Format as clear notebook-style notes with concise headings, numbered points, key definitions, examples and revision highlights. Do not claim these are actual handwritten scans." : "",
+              resourceType === "Diagram Creator" ? "Create an accurate educational diagram using a readable Mermaid flowchart or clearly labelled text diagram, followed by explanations of the labels." : "",
+              resourceType === "Graph Creator" ? "Provide a correctly labelled graph specification with axes, scale, valid plotted coordinate table and interpretation. Do not invent data." : "",
               "Write complete, accurate, clearly structured content appropriate for the stated audience and level. Use Markdown headings, definitions, explanations, practical examples and exercises where suitable. Avoid unsupported claims, repetition and filler. Begin with TITLE: followed by a concise title."
             ].join("\n");
 
@@ -1691,12 +1696,12 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
       <div style={styles.panel}>
         <h2>{isAdmin ? "MHN AI Content Engine" : "Study Resources"}</h2>
         <p style={{ color: "#68748b" }}>{isAdmin ? "Generate learning and professional resources for the five MHN portals. AI content is saved as a draft for admin review." : "Explore published notes, important questions and learning materials selected for your portal."}</p>
-        {isAdmin && (
+        {(isAdmin || session?.user?.id) && (
           <form onSubmit={generateResource}>
-            <label>Portal</label>
+            {isAdmin ? <><label>Portal</label>
             <select style={styles.input} value={targetPortal} onChange={e => setTargetPortal(e.target.value)}>
               {allPortals.map(value => <option key={value} value={value}>{value.charAt(0).toUpperCase() + value.slice(1)}</option>)}
-            </select>
+            </select></> : <p style={{ color: "#68748b", fontSize: 13 }}>Student workspace · generated resources are for your own study.</p>}
             <label>Resource type</label>
             <select style={styles.input} value={resourceType} onChange={e => setResourceType(e.target.value)}>
               {allowedTypes.map(value => <option key={value}>{value}</option>)}
@@ -1729,6 +1734,13 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         {error && <p style={{ color: "#b42318" }}>{error}</p>}
         {notice && <p style={{ color: "#16834a" }}>{notice}</p>}
       </div>
+      {!isAdmin && content && (
+        <div style={{ ...styles.panel, marginTop: 16 }}>
+          <h3>{title || "Your generated learning resource"}</h3>
+          <p style={{ color: "#68748b", fontSize: 12 }}>AI-generated study material for personal practice. Check important facts and answers against your textbook or teacher guidance.</p>
+          <div className="tutor-answer"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{content}</ReactMarkdown></div>
+        </div>
+      )}
       {isAdmin && content && (
         <div style={{ ...styles.panel, marginTop: 16 }}>
           <h3>Review generated draft</h3>
