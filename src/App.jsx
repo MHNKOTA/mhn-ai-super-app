@@ -956,7 +956,11 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     partner: ["Professional Course", "Course Notes", "Skill Worksheet"]
   };
   const allPortals = ["student", "teacher", "parent", "school", "partner"];
-  const allowedTypes = portalTypes[targetPortal] || portalTypes.student;
+  const studentOnlyTools = ["Five-Year Pattern Question Paper", "Handwritten-Style Notes", "Diagram Creator", "Graph Creator"];
+  // These four tools belong only to the student workspace. Admin keeps the original
+  // content-engine choices even when managing resources for the student portal.
+  const allowedTypes = (portalTypes[isAdmin ? targetPortal : (portal || "student")] || portalTypes.student)
+    .filter(type => !isAdmin || !studentOnlyTools.includes(type));
   const maharashtraContentSubjects = [
     ...subjects,
     "Mathematics 1 (Algebra)",
