@@ -1409,7 +1409,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           if (/revised problem|let'?s refine the problem|wait, this gives|let'?s adjust|recalculating:/i.test(textAnswer)) missing.push("clean textbook wording without AI drafting notes or changed questions");
           // Reject cross-part topic leakage and repeated chapter introductions.
           const headings = textAnswer.split("\n").filter(line => /^\s*(?:#{1,6}\s+|\d+[.)]\s+)[^\n]+$/.test(line)).join("\n").toLowerCase();
-          if (part >= 2 && /introduction to linear equations|general form of a linear equation|meaning of linear equations in two variables|simultaneous linear equations/.test(headings)) {
+          if (part >= 2 && /introduction to linear equations|general form of a linear equation|meaning of linear equations in two variables/.test(headings)) {
             missing.push("a fresh part without repeating the chapter introduction or Part 1 lessons");
           }
           if (part === 2 && /cramer'?s rule|equations reducible|reciprocal substitution|word problems?/.test(headings)) {
