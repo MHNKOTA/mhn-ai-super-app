@@ -7184,6 +7184,10 @@ Important:
 
             {!session && renderLoginForm({ heading: "Student / User Login" })}
 
+            {active === "Study Resources" && session && !isAdmin && (
+              <AIContentEngine session={session} isAdmin={false} portal="student" styles={styles} />
+            )}
+
             <div style={{ ...styles.panel, marginTop: 20 }}>
               <input
                 style={styles.input}
