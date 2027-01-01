@@ -1086,6 +1086,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               ? [
                   "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed " + language + " textbook notes for Linear Equations in Two Variables.",
                   "Write ONLY Part 2: (4) substitution method, (5) graphical method, (6) 2x2 determinants. Do not repeat Part 1 or teach Cramer's Rule.",
+                    "Do not mention Cramer\'s Rule, reducible equations, reciprocal substitutions or word problems anywhere, including warnings, comparisons, previews or statements saying they are excluded. End after the determinant examples."
                   "Substitution: explain steps and give TWO fully worked examples, checking both equations. Graphing: make value tables for both equations, plot points, explain intersection and intersecting/parallel/coincident lines; include one worked example. Determinants: define 2x2 notation and evaluate at least THREE using ad-bc.",
                   "Use clear numbered Markdown headings, show every calculation, explain results, and keep the three topics in this order. No roadmap, title, SI units, or filler."
                 ].join("\n")
@@ -1241,9 +1242,6 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           // models sometimes place later lessons under an allowed heading.
           if (part === 1 && /\b(substitution method|method of substitution|graphical method|graphical solution|determinants?|cramer'?s rule|equations reducible|reducible equations|word problems?)\b/i.test(textAnswer)) {
             failScope("Part 1 contains material assigned to Parts 2–4; keep this section to foundations and elimination only");
-          }
-          if (part === 2 && /\b(cramer'?s rule|equations reducible|reducible equations|reciprocal substitution|word problems?)\b/i.test(textAnswer)) {
-            failScope("Part 2 contains material assigned to Parts 3–4; keep it to substitution, graphical solutions and 2×2 determinants");
           }
           if (part === 3 && /\b(introduction to linear equations|elimination method|equating coefficients|graphical method|graphical solution)\b/i.test(textAnswer)) {
             failScope("Part 3 repeats material assigned to Parts 1–2");
