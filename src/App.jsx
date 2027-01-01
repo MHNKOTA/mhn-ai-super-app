@@ -1115,7 +1115,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         const requestContexts = isLinearEquationsChapter && part === 2
           ? [
               "Class 10 Maharashtra Board Mathematics: teach substitution method for simultaneous linear equations. Give the steps and two fully worked examples; verify each in both equations. Markdown only.",
-              "Class 10 Maharashtra Board Mathematics: teach graphical solution of two linear equations. Make value tables for both equations, plot points, find the intersection, and explain intersecting, parallel and coincident lines with one worked example. Markdown only.",
+              "Class 10 Maharashtra Board Mathematics: Write ONLY the numbered lesson heading \"5. Graphical Method of Solving Linear Equations\" and its content. Do not write any chapter introduction, chapter overview, roadmap, recap, definition of a linear equation, or definition of simultaneous equations; those were fully taught in Part 1. Start directly with the graphical method. Explain the plotting procedure briefly, then give a COMPLETE worked graphical example: state two specific simultaneous linear equations; make a clearly labelled value table for EACH equation with at least three (x,y) pairs; list the exact coordinate points to plot; explain how to draw both straight lines; identify and calculate/read their intersection point; state the resulting solution (x,y); and verify that point by substitution into BOTH original equations. Include a clearly labelled heading \"Worked Example: Graphical Solution\" before the worked example, and show every table, coordinate pair, intersection and verification. Then explain intersecting, parallel and coincident lines. Markdown only.";
               "Class 10 Maharashtra Board Mathematics: introduce 2x2 determinants. Explain determinant notation and evaluate three examples using ad-bc. Markdown only."
             ]
           : [context];
@@ -1346,7 +1346,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             if (!/value table|table of values/i.test(normalized) || !/intersection/i.test(normalized)) missing.push("graph value tables and intersection interpretation");
             if (!/parallel lines/i.test(normalized) || !/coincident lines/i.test(normalized)) missing.push("parallel and coincident line cases");
             if (!/substitution[\s\S]{0,1800}(worked example|example\s+1)/i.test(textAnswer)) missing.push("a complete worked substitution example");
-            if (!/graphical[\s\S]{0,2200}(worked example|example\s+\d)/i.test(textAnswer)) missing.push("a complete worked graphical example");
+            const graphicalSectionMatch = textAnswer.match(/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\d+[.)]?\s*)?graphical(?: method| solution)[^\n]*([\s\S]*?)(?=\n\s*#{1,6}\s|\n\s*\d+[.)]\s|$)/i);\n            const graphicalSection = graphicalSectionMatch ? graphicalSectionMatch[1] : "";\n            if (!/worked example|example\s*\d/i.test(graphicalSection) || !/intersection/i.test(graphicalSection) || !/(?:value table|table of values)/i.test(graphicalSection)) missing.push("a complete worked graphical example with tables and intersection");
             if (workedExamples < 3) missing.push("at least three identified worked examples across the part");
           } else if (part === 3) {
             if (!/cramer'?s rule/i.test(normalized) || !/d_x|dx/i.test(normalized) || !/d_y|dy/i.test(normalized)) missing.push("Cramer's Rule with D, Dx and Dy");
