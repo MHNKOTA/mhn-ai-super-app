@@ -1095,8 +1095,8 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
                 ? [
                     "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed " + language + " notes for Linear Equations in Two Variables.",
                     "Write ONLY Part 3: (7) Cramer's Rule, (8) equations reducible to linear form, (9) word problems. Do not repeat Parts 1-2.",
-                    "Cramer's Rule: calculate D, Dx, Dy; solve only if D is nonzero; explain both cases when D=0. Reducible equations: show reciprocal substitutions, state excluded values, reverse substitution and check original equations. Give THREE fully solved word problems with variable definitions, equation formation and verification.",
-                    "Use numbered Markdown headings, complete calculations and clear explanations. No roadmap, title or filler."
+                    "Cramer's Rule: calculate D, Dx, Dy; explicitly state that when D != 0 the system has exactly one unique solution, given by x=Dx/D and y=Dy/D. Include the exact plain-text condition 'D != 0' (do not write only D≠0 or LaTeX notation), and explain why division is valid only in this case. Then explain both D=0 outcomes: no solution or infinitely many solutions, using the consistency of the equations to distinguish them. Reducible equations: show reciprocal substitutions, state excluded values, reverse substitution and check original equations. Give THREE fully solved word problems with variable definitions, equation formation and verification.",
+                    "Begin directly with the numbered heading 'Cramer's Rule'. Do not use a generic heading named 'Introduction', do not write a chapter introduction or repeat any Part 1 or Part 2 lesson. Use numbered Markdown headings for the three assigned topics, complete calculations and clear explanations. No roadmap, title or filler."
                   ].join("\n")
                 : [
                     "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed " + language + " notes for Linear Equations in Two Variables.",
