@@ -1304,7 +1304,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             .replace(/---\s*(#{1,6}\s+)/g, "\n$1");
           const headingLines = normalizedForHeadings.split("\n")
             .map(line => line.trim().replace(/^\s{0,3}#{1,6}\s*/, "").replace(/^\d+(?:\.\d+)*[.)]?\s*/, "").trim())
-            .filter(line => line.length >= 3 && line.length <= 140 && /^[A-Z]/.test(line));
+            .filter(line => line.length >= 3 && line.length <= 140 && /^[A-Z]/.test(line) && !(part === 3 && /^step\\s+\\d+\\s*:/i.test(line)));
           const failScope = reason => {
             throw new Error("Part " + part + " was rejected: " + reason + ". This part has not been marked complete. Generate it again.");
           };
