@@ -1134,7 +1134,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               "ACTIVE_REQUEST_PART: " + part,
               "ACTIVE_REQUEST_TOPIC: " + activeTopic,
               "STRICT SCOPE: Generate ONLY the active request part and its assigned topics. Do not reproduce the chapter roadmap. Do not write, preview, summarize or teach topics assigned to any other part. Do not add headings or sections from other parts.",
-              "Board: " + board + ". Class: " + className + ". Subject: " + subject + ". Write the entire explanation, headings, examples, practice questions and answers in " + language + ". Keep mathematical symbols and equations standard.",
+              "Board: " + board + ". Class: " + className + ". Subject: " + subject + ". Write the entire explanation, headings, examples, practice questions and answers in " + language + ". MANDATORY MATH FORMATTING: write every inline equation inside single-dollar Markdown delimiters, for example $3x+2y=11$. Write every standalone equation inside double-dollar delimiters on its own line, for example $3x+2y=11$. Never output raw LaTeX commands such as \\begin, \\end, \\text, alignment markers &, or broken stacked fractions. Use simple readable fractions like $\\frac{3}{2}$ only inside valid dollar delimiters, or write a/b. Do not place equations as unformatted plain text.",
               requestContexts[i],
               "DEPTH REQUIREMENT: Write a detailed textbook lesson for the active topics only. Use clear explanations, calculations and the requested worked examples. Never fill the word count by repeating other parts."
             ].join("\n\n");
@@ -1250,6 +1250,23 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           }
           if (part === 4 && /\b(introduction to linear equations|elimination method explained|substitution method explained|graphical method explained|cramer'?s rule explained)\b/i.test(textAnswer)) {
             failScope("Part 4 must be a revision and practice section, not another full lesson");
+          }
+          if (/\\\\begin\\s*\\{aligned\\}|\\\\end\\s*\\{aligned\\}|&=|\\\\text\\s*\\{/i.test(textAnswer)) {
+            const repairPrompt = [
+              "Repair the following Class 10 mathematics lesson without changing its mathematics, examples, numerical values, order or meaning.",
+              "Rewrite EVERY equation using valid Markdown math: $...$ for inline equations and $...$ for display equations on separate lines.",
+              "Remove raw LaTeX commands such as \\begin, \\end and \\text, remove alignment ampersands, and repair malformed fractions. Use simple a/b if needed.",
+              "Return the complete corrected lesson only. Do not add a roadmap, new topics, commentary or explanations about the repair.",
+              "CONTENT TO REPAIR:",
+              textAnswer
+            ].join("\\n\\n");
+            const repaired = await supabase.functions.invoke("mhn-chapter-generator", {
+              body: { question: repairPrompt, board, className, subject, language }
+            });
+            const repairedAnswer = repaired.data?.answer || repaired.data?.response || repaired.data?.message;
+            if (!repaired.error && repaired.data?.qualityCheckPassed === true && repairedAnswer) {
+              textAnswer = String(repairedAnswer).trim();
+            }
           }
           if (/\\\\begin\\s*\\{aligned\\}|\\\\end\\s*\\{aligned\\}|&=|\\\\text\\s*\\{/i.test(textAnswer)) {
             failScope("raw or broken LaTeX detected; rewrite equations in valid Markdown math delimiters");
