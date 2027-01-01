@@ -1295,6 +1295,32 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           }
 
           const lower = textAnswer.toLowerCase();
+          // Accept equivalent textbook and LaTeX forms of a 2x2 determinant.
+          // The model may write "Determinants of order 2" (plural), use a
+          // vmatrix/bmatrix, or show multiplication with ×, *, or \cdot.
+          const hasDeterminantCoverage = value => {
+            const source = String(value || "").toLowerCase();
+            const compact = source
+              .replace(/\\(?:left|right)\b/g, "")
+              .replace(/\\(?:times|cdot)\b/g, "*")
+              .replace(/[×·]/g, "*")
+              .replace(/[−–]/g, "-")
+              .replace(/[\s$\x60{}]/g, "");
+            const hasTwoByTwoNotation =
+              /\bdeterminants?\s+of\s+order\s*2\b/.test(source) ||
+              /\bdeterminants?\s+(?:of\s+)?(?:a\s+)?2\s*[×x]\s*2\b/.test(source) ||
+              /\b2\s*[×x]\s*2\s+determinants?\b/.test(source) ||
+              /\btwo\s+by\s+two\s+determinants?\b/.test(source) ||
+              /\bdeterminants?\b[\s\S]{0,100}\b(?:vmatrix|bmatrix|matrix)\b/.test(source) ||
+              /\\begin\s*\{[vb]?matrix\}/i.test(source) ||
+              /\|\s*a\s*[, ]\s*b\s*[;,&]\s*c\s*[, ]\s*d\s*\|/i.test(source);
+            const hasEvaluationRule =
+              /ad-bc/.test(compact) ||
+              /a\*d-b\*c/.test(compact) ||
+              /a\s+times\s+d\s+minus\s+b\s+times\s+c/i.test(source) ||
+              /product\s+of\s+a\s+and\s+d\s+minus\s+(?:the\s+)?product\s+of\s+b\s+and\s+c/i.test(source);
+            return hasTwoByTwoNotation && hasEvaluationRule;
+          };
           // Strict full-body scope checks: headings alone are insufficient because generated
           // models sometimes place later lessons under an allowed heading.
           if (part === 1 && /\b(substitution method|method of substitution|graphical method|graphical solution|determinants?|cramer'?s rule|equations reducible|reducible equations|word problems?)\b/i.test(textAnswer)) {
@@ -1343,7 +1369,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           } else if (part === 2) {
             require(/substitution method|method of substitution/i.test(lower), "substitution method");
             require(/graphical method|graphical solution/i.test(lower), "graphical method");
-            require(/determinant of (?:order\s*2|a\s*)?(?:2\s*[×x]\s*2\s*)?(?:matrix|determinant)|2\s*[×x]\s*2\s*(?:matrix|determinant)|two\s+by\s+two\s+(?:matrix|determinant)|2\s*[×x]\s*2/i.test(lower) && /a\s*(?:×|\*)\s*d\s*[-−]\s*b\s*(?:×|\*)\s*c|ad\s*[-−]\s*bc|a\s+times\s+d\s+minus\s+b\s+times\s+c/i.test(lower), "2×2 determinant notation and the ad − bc evaluation rule");
+            require(hasDeterminantCoverage(textAnswer), "2×2 determinant notation and the ad − bc evaluation rule");
             require(/value table|table of values/i.test(lower) && /intersection/i.test(lower), "graphical value tables and intersection");
             require(/parallel lines/i.test(lower) && /coincident lines/i.test(lower), "parallel and coincident line cases");
             require((textAnswer.match(/worked example|example\s+\d+/gi) || []).length >= 3, "worked examples for the three assigned topics");
@@ -1398,7 +1424,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           if (part === 2) {
             if (!/substitution method|method of substitution/i.test(normalized)) missing.push("substitution method");
             if (!/graphical method|graphical solution/i.test(normalized)) missing.push("graphical method");
-            if (!/determinant of order 2|2\s*[×x]\s*2 determinant|two by two determinant/i.test(normalized) || !/ad\s*[-−]\s*bc/i.test(normalized)) missing.push("2×2 determinant definition and ad − bc evaluation");
+            if (!hasDeterminantCoverage(textAnswer)) missing.push("2×2 determinant definition and ad − bc evaluation");
             if (!/value table|table of values/i.test(normalized) || !/intersection/i.test(normalized)) missing.push("graph value tables and intersection interpretation");
             if (!/parallel lines/i.test(normalized) || !/coincident lines/i.test(normalized)) missing.push("parallel and coincident line cases");
             if (!/substitution[\s\S]{0,1800}(worked example|example\s+1)/i.test(textAnswer)) missing.push("a complete worked substitution example");
