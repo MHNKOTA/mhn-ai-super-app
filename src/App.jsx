@@ -1403,18 +1403,18 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             if (!/substitution[\s\S]{0,1800}(worked example|example\s+1)/i.test(textAnswer)) missing.push("a complete worked substitution example");
             // Include nested headings such as "Worked Example" and "Value Table".
             // Stop only at the next assigned topic, the determinant lesson.
-            const graphicalHeadingMatch = textAnswer.match(/(?:^|\\n)\\s*(?:#{1,6}\\s*)?(?:\\d+[.)]?\\s*)?graphical(?: method| solution)[^\\n]*/i);
+            const graphicalHeadingMatch = textAnswer.match(/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\d+[.)]?\s*)?graphical(?: method| solution)[^\n]*/i);
             const graphicalStart = graphicalHeadingMatch
               ? graphicalHeadingMatch.index + graphicalHeadingMatch[0].length
               : -1;
             const remainingAfterGraphical = graphicalStart >= 0
               ? textAnswer.slice(graphicalStart)
               : "";
-            const determinantHeadingMatch = remainingAfterGraphical.match(/\\n\\s*(?:#{1,6}\\s*)?(?:\\d+[.)]?\\s*)?(?:determinants?|determinant of order 2|2\\s*[×x]\\s*2 determinants?)[^\\n]*/i);
+            const determinantHeadingMatch = remainingAfterGraphical.match(/\n\s*(?:#{1,6}\s*)?(?:\d+[.)]?\s*)?(?:determinants?|determinant of order 2|2\s*[×x]\s*2 determinants?)[^\n]*/i);
             const graphicalSection = graphicalStart >= 0
               ? remainingAfterGraphical.slice(0, determinantHeadingMatch ? determinantHeadingMatch.index : remainingAfterGraphical.length)
               : "";
-            const hasGraphicalWorkedExample = /worked example|example\\s*\\d/i.test(graphicalSection);
+            const hasGraphicalWorkedExample = /worked example|example\s*\d/i.test(graphicalSection);
             const hasGraphicalTable = /(?:value table|table of values)/i.test(graphicalSection);
             const hasGraphicalIntersection = /intersection/i.test(graphicalSection);
             if (!hasGraphicalWorkedExample || !hasGraphicalTable || !hasGraphicalIntersection) {
