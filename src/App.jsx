@@ -1361,7 +1361,6 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           const partOneMissing = [];
           if (!/linear equation in two variables/.test(partOneText)) partOneMissing.push("definition of a linear equation in two variables");
           if (!/ax\s*\+\s*by\s*\+\s*c\s*=\s*0|ax\s*\+\s*by\s*=\s*c/.test(partOneText)) partOneMissing.push("standard form and its equivalent form");
-          if (!/(?:a\s*(?:and|,)\s*b\s*(?:are )?not both zero|a\s*(?:and|,)\s*b\s*(?:are )?not simultaneously zero|not both a and b are zero|at least one of a or b is non.?zero|a\s*≠\s*0[\s\S]{0,100}b\s*≠\s*0|a\^?2\s*\+\s*b\^?2\s*≠\s*0)/i.test(partOneText)) partOneMissing.push("the condition that a and b are not both zero");
           if (!/ordered pair|\(x\s*,\s*y\)/.test(partOneText)) partOneMissing.push("ordered-pair solutions");
           if (!/simultaneous linear equations|simultaneous equations/.test(partOneText)) partOneMissing.push("simultaneous equations and common solutions");
           if (!/elimination by equating coefficients|equating coefficients/.test(partOneText)) partOneMissing.push("elimination by equating coefficients");
@@ -1390,6 +1389,13 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             else body = body.slice(0, roadmapIndex).trim();
           }
           body = body.replace(/^\s*Part\s+1\s*(?:of\s*4)?\s*:?\s*/i, "").trim();
+
+          // Add the canonical coefficient condition before validation so a correct
+          // draft is not rejected merely because the model omitted this sentence.
+          const correctedCondition = "\n\n**Important coefficient condition:** In ax + by + c = 0, a, b and c are real constants, and a and b are **not both zero**. Either a or b may individually be zero. Equivalently, a² + b² ≠ 0.\n";
+          if (!/not both zero|not simultaneously zero|a\\^?2\\s*\\+\\s*b\\^?2\\s*≠\\s*0/i.test(body)) {
+            body += correctedCondition;
+          }
 
           // If the model omits simultaneous equations or elimination, request a
           // focused supplement rather than accepting an incomplete Part 1.
@@ -1440,9 +1446,8 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           if (eliminationExamples < 3 || !/verification|substitut(?:e|ing)\s+(?:the\s+)?values/i.test(body)) {
             throw new Error("Part 1 was not accepted: it must contain at least three worked elimination examples and verification in both original equations. Incomplete sections will not be marked complete.");
           }
-          const correctedCondition = "\n\n**Important coefficient condition:** In ax + by + c = 0, a, b and c are real constants, and a and b are **not both zero**. Either a or b may individually be zero. Equivalently, a² + b² ≠ 0.\n";
           body = body.replace(/(?:a\s*≠\s*0\s*and\s*b\s*≠\s*0|a\s*and\s*b\s*(?:are|required to be)\s*non.?zero)/gi, "a and b are not both zero");
-          generatedParts.push("## Part 1 of 4\n\n" + fixedChapterRoadmap + correctedCondition + "\n" + body);
+          generatedParts.push("## Part 1 of 4\n\n" + fixedChapterRoadmap + "\n" + body);
         } else if (part === 1) {
           const lines = textAnswer.split("\n");
           const first = (lines[0] || "").trim();
