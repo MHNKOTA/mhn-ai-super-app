@@ -1001,7 +1001,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
     // workflow is the only chapter that intentionally uses four internal sections;
     // those sections are combined into one chapter draft, never separate chapters.
     const isLinearEquationsChapter =
-      resourceType === "Chapter Notes" &&
+      resourceType === "Important Chapter Notes" &&
       board === "Maharashtra State Board" &&
       className === "Class 10" &&
       ["Mathematics", "Mathematics 1 (Algebra)", "Maths 1 Algebra"].includes(subject) &&
@@ -1079,7 +1079,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             ? [
                 "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed " + language + " notes for Linear Equations in Two Variables.",
                 "Use this exact four-part plan: Part 1: (1) meaning and standard form, (2) simultaneous equations, (3) elimination by equating coefficients. Part 2: (4) substitution, (5) graphical method, (6) 2x2 determinants. Part 3: (7) Cramer's Rule, (8) reducible equations, (9) word problems. Part 4: (10) revision, (11) common mistakes, (12) graded practice with worked answers.",
-                "Write ONLY Part 1: meaning and standard form, ordered-pair solutions, simultaneous equations, and elimination by equating coefficients. Include at least THREE fully worked elimination examples and verify each in both original equations. Do NOT include a chapter roadmap, title for other parts, or any topic assigned to Parts 2-4.",
+                "Write ONLY Part 1: meaning and standard form, ordered-pair solutions, simultaneous equations, and elimination by equating coefficients. Include at least THREE fully worked elimination examples of varied difficulty. For EACH example, show coefficient equalisation, the resulting equations, addition or subtraction, solving for both variables, and verification in BOTH original equations. Do NOT include a chapter roadmap, title for other parts, Cramer’s Rule, determinants, graphical methods, substitution method, reducible equations, word problems, or any topic assigned to Parts 2-4. Do not include a generic Formula or SI Unit section.",
                 "Accuracy: include this exact statement in the definition: In ax + by + c = 0, a, b and c are real constants, and a and b are not both zero; either a or b may individually be zero. Do not say both coefficients must be non-zero. No SI-unit section. Do not teach topics from Parts 2-4."
               ].join("\n")
             : part === 2
@@ -1147,7 +1147,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           let data = null;
           let aiError = null;
           for (let attempt = 1; attempt <= 5; attempt++) {
-            const result = await supabase.functions.invoke(resourceType === "Chapter Notes" ? "mhn-chapter-generator" : "mhn-ai-tutor", {
+            const result = await supabase.functions.invoke(resourceType === "Important Chapter Notes" ? "mhn-chapter-generator" : "mhn-ai-tutor", {
               body: { question: requestContexts[requestIndex], board, className, subject, language }
             });
             data = result.data;
@@ -1190,7 +1190,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               " Completed sections are retained; press Generate AI Resource to resume."
             );
           }
-          if (resourceType === "Chapter Notes" && data?.qualityCheckPassed !== true) {
+          if (resourceType === "Important Chapter Notes" && data?.qualityCheckPassed !== true) {
             throw new Error(
               "Part " + part + " was rejected by the chapter generator's server-side quality check" +
               (Number.isFinite(Number(data?.wordCount)) ? " (" + Number(data.wordCount) + " words)" : "") +
@@ -1427,7 +1427,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               "State correctly: in ax+by+c=0, a and b are not both zero; either may individually be zero. Use clear Markdown and no roadmap or introduction.",
               "Return only these missing lessons."
             ].join("\n");
-            const supplement = await supabase.functions.invoke(resourceType === "Chapter Notes" ? "mhn-chapter-generator" : "mhn-ai-tutor", {
+            const supplement = await supabase.functions.invoke(resourceType === "Important Chapter Notes" ? "mhn-chapter-generator" : "mhn-ai-tutor", {
               body: { question: supplementPrompt, board, className, subject, language }
             });
             if (supplement.error) throw new Error("Part 1 is incomplete: the AI omitted simultaneous equations or elimination, and the focused repair request failed. " + supplement.error.message);
@@ -1502,7 +1502,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
 
   async function saveResource(status = "draft") {
     if (!isAdmin || !title.trim() || !content.trim()) return;
-    if (status === "published" && resourceType === "Chapter Notes") {
+    if (status === "published" && resourceType === "Important Chapter Notes") {
       const requiredSections = [1, 2, 3, 4].every(part =>
         new RegExp("^##\\s*Part\\s*" + part + "\\s+of\\s+4\\s*$", "im").test(content)
       );
@@ -1723,7 +1723,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             <select style={styles.input} value={language} onChange={e => setLanguage(e.target.value)}>
               <option>English</option><option>Marathi</option><option>Hindi</option>
             </select>
-            <button style={styles.button} type="submit" disabled={loading || !topic.trim()}>{loading ? "Generating complete chapter..." : (resourceType === "Chapter Notes" && board === "Maharashtra State Board" && className === "Class 10" && ["Mathematics", "Mathematics 1 (Algebra)", "Maths 1 Algebra"].includes(subject) && /linear equations in two variables/i.test(String(topic || "").trim()) ? "Generate Complete Chapter (4 Parts)" : "Generate AI Resource")}</button>
+            <button style={styles.button} type="submit" disabled={loading || !topic.trim()}>{loading ? "Generating complete chapter..." : (resourceType === "Important Chapter Notes" && board === "Maharashtra State Board" && className === "Class 10" && ["Mathematics", "Mathematics 1 (Algebra)", "Maths 1 Algebra"].includes(subject) && /linear equations in two variables/i.test(String(topic || "").trim()) ? "Generate Complete Chapter (4 Parts)" : "Generate AI Resource")}</button>
           </form>
         )}
         {error && <p style={{ color: "#b42318" }}>{error}</p>}
@@ -1742,7 +1742,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               try {
                 const reviewPrompt = [
                   "Act as a strict academic publication auditor. Do not praise incomplete work or assume a topic is covered merely because its name appears in the roadmap.",
-                  resourceType === "Chapter Notes"
+                  resourceType === "Important Chapter Notes"
                     ? "Audit this as ONE complete four-part chapter against this exact allocation: Part 1: (1) Introduction/definition and standard forms, ordered-pair solutions; (2) simultaneous linear equations; (3) elimination by equating coefficients with at least THREE fully worked examples and checks. Part 2: (4) substitution method with at least TWO worked examples; (5) graphical method with value tables, plotting and line-intersection interpretation plus a worked example; (6) introduction and evaluation of 2x2 determinants. Part 3: (7) Cramer's Rule, D/Dx/Dy and all determinant cases; (8) reducible equations with reciprocal substitutions, domain restrictions, reversal and checks; (9) at least THREE fully worked word problems with verification. Part 4: (10) revision; (11) common mistakes; (12) graded practice covering all major methods and topics with correct answer keys and worked solutions. Check that each item is taught in its assigned part. Mark Missing if only named, listed, summarized, or deferred to practice. A practice question does not replace teaching. Check exact mathematical calculations independently. The coefficient condition is a and b NOT BOTH zero. Cramer's formulas require D≠0. For reducible equations, verify reciprocal substitutions and original-variable restrictions. For word problems, flag any solution that changes the stated numbers or equations mid-solution; the question and solved equations must remain identical. Verify the roadmap itself matches this exact allocation, all four sections are present and ordered, no major repetition occurs, and every worked numerical answer is checked in the original equations."
                     : "Check factual consistency, topic relevance, clarity, completeness, age/level suitability, and formatting.",
                   "Publication decision rule: return the exact first line PUBLICATION READINESS: PASS only if all required checks pass with no major syllabus gaps or factual/calculation errors. Otherwise the exact first line must be PUBLICATION READINESS: FAIL. Never return PASS for a chapter with missing roadmap topics, repeated filler, or unresolved major errors.",
@@ -1760,7 +1760,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
                 const report = data?.answer || data?.response || data?.message;
                 if (!report) throw new Error(data?.error || "The AI returned an empty review.");
                 const reportText = String(report).trim();
-                const passed = resourceType === "Chapter Notes"
+                const passed = resourceType === "Important Chapter Notes"
                   ? /^PUBLICATION READINESS:\s*PASS\b/i.test(reportText)
                   : true;
                 setQualityApproved(passed);
@@ -1783,14 +1783,14 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           {qualityReport && (
             <div style={{ marginTop: 14, padding: 14, border: "1px solid #cbd5e1", borderRadius: 10 }}>
               <strong>AI quality review (advisory)</strong>
-              {resourceType === "Chapter Notes" && <p style={{ fontWeight: 700, color: qualityApproved ? "#16834a" : "#b42318" }}>{qualityApproved ? "Publication readiness: PASS" : "Publication readiness: FAIL — correct the listed issues and run the check again."}</p>}
+              {resourceType === "Important Chapter Notes" && <p style={{ fontWeight: 700, color: qualityApproved ? "#16834a" : "#b42318" }}>{qualityApproved ? "Publication readiness: PASS" : "Publication readiness: FAIL — correct the listed issues and run the check again."}</p>}
               <div className="tutor-answer"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{qualityReport}</ReactMarkdown></div>
             </div>
           )}
           <p style={{ color: "#68748b", fontSize: 12 }}>AI checks can miss errors. Admin should verify facts, calculations and syllabus alignment before publishing.</p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
             <button type="button" style={styles.button} onClick={saveDraft} disabled={saving || !title.trim() || !content.trim()}>{saving ? "Saving..." : "Save as Draft"}</button>
-            <button type="button" style={{ ...styles.button, background: "#16834a" }} onClick={approveAndPublish} disabled={saving || !title.trim() || !content.trim() || (resourceType === "Chapter Notes" && (!generationComplete || !qualityReport.trim() || !qualityApproved))}>{saving ? "Processing..." : "Approve & Publish"}</button>
+            <button type="button" style={{ ...styles.button, background: "#16834a" }} onClick={approveAndPublish} disabled={saving || !title.trim() || !content.trim() || (resourceType === "Important Chapter Notes" && (!generationComplete || !qualityReport.trim() || !qualityApproved))}>{saving ? "Processing..." : "Approve & Publish"}</button>
           </div>
         </div>
       )}
