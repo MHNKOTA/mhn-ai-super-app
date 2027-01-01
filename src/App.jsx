@@ -1116,7 +1116,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           ? [
               "Class 10 Maharashtra Board Mathematics: teach substitution method for simultaneous linear equations. Give the steps and two fully worked examples; verify each in both equations. Markdown only.",
               "Class 10 Maharashtra Board Mathematics: Write ONLY the numbered lesson heading \"5. Graphical Method of Solving Linear Equations\" and its content. Do not write any chapter introduction, chapter overview, roadmap, recap, definition of a linear equation, or definition of simultaneous equations; those were fully taught in Part 1. Start directly with the graphical method. Explain the plotting procedure briefly, then give a COMPLETE worked graphical example: state two specific simultaneous linear equations; make a clearly labelled value table for EACH equation with at least three (x,y) pairs; list the exact coordinate points to plot; explain how to draw both straight lines; identify and calculate/read their intersection point; state the resulting solution (x,y); and verify that point by substitution into BOTH original equations. Include a clearly labelled heading \"Worked Example: Graphical Solution\" before the worked example, and show every table, coordinate pair, intersection and verification. Then explain intersecting, parallel and coincident lines. Markdown only.",
-              "Class 10 Maharashtra Board Mathematics: introduce 2x2 determinants. Explain determinant notation and evaluate three examples using ad-bc. Markdown only."
+              "Class 10 Maharashtra Board Mathematics: teach determinants of order 2 (2 × 2 matrices). Explicitly explain the notation |a b; c d| and state in words and symbols that its value is ad − bc (a times d minus b times c). Evaluate at least THREE numerical examples, showing the two diagonal products and their subtraction in each. Use the phrases \"determinant of order 2\" and \"ad − bc\" in the lesson. Markdown only."
             ]
           : [context];
         // Send only the active section scope to the model. The full chapter
@@ -1287,7 +1287,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           } else if (part === 2) {
             require(/substitution method|method of substitution/i.test(lower), "substitution method");
             require(/graphical method|graphical solution/i.test(lower), "graphical method");
-            require(/determinant of order 2|2\s*[×x]\s*2 determinant|two by two determinant/i.test(lower) && /ad\s*[-−]\s*bc/i.test(lower), "2×2 determinants and ad − bc");
+            require(/determinant of (?:order\s*2|a\s*)?(?:2\s*[×x]\s*2\s*)?(?:matrix|determinant)|2\s*[×x]\s*2\s*(?:matrix|determinant)|two\s+by\s+two\s+(?:matrix|determinant)|2\s*[×x]\s*2/i.test(lower) && /a\s*(?:×|\*)\s*d\s*[-−]\s*b\s*(?:×|\*)\s*c|ad\s*[-−]\s*bc|a\s+times\s+d\s+minus\s+b\s+times\s+c/i.test(lower), "2×2 determinant notation and the ad − bc evaluation rule");
             require(/value table|table of values/i.test(lower) && /intersection/i.test(lower), "graphical value tables and intersection");
             require(/parallel lines/i.test(lower) && /coincident lines/i.test(lower), "parallel and coincident line cases");
             require((textAnswer.match(/worked example|example\s+\d+/gi) || []).length >= 3, "worked examples for the three assigned topics");
