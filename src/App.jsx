@@ -995,18 +995,19 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   }
 
   const portalTypes = {
-    student: ["Important Chapter Notes", "Important Questions", "Revision Notes", "Practice Worksheet", "Concept Explanation", "Five-Year Pattern Question Paper", "Handwritten-Style Notes", "Diagram Creator", "Graph Creator"],
+    student: ["Five-Year Pattern Question Paper", "Handwritten-Style Notes", "Diagram Creator", "Graph Creator"],
     teacher: ["Lesson Plan", "Practical Manual", "Teaching Activity", "Research Guide", "Teacher Assessment"],
     parent: ["Parent Guide", "Learning Activity", "Progress Summary"],
     school: ["Teacher Assessment", "School Report", "Important Questions", "Practice Worksheet"],
     partner: ["Professional Course", "Course Notes", "Skill Worksheet"]
   };
+  const adminPortalTypes = {
+    ...portalTypes,
+    student: ["Important Chapter Notes", "Important Questions", "Revision Notes", "Practice Worksheet", "Concept Explanation"]
+  };
   const allPortals = ["student", "teacher", "parent", "school", "partner"];
-  const studentOnlyTools = ["Five-Year Pattern Question Paper", "Handwritten-Style Notes", "Diagram Creator", "Graph Creator"];
-  // These four tools belong only to the student workspace. Admin keeps the original
-  // content-engine choices even when managing resources for the student portal.
-  const allowedTypes = (portalTypes[isAdmin ? targetPortal : (portal || "student")] || portalTypes.student)
-    .filter(type => !isAdmin || !studentOnlyTools.includes(type));
+  const allowedTypes = (isAdmin ? adminPortalTypes : portalTypes)[isAdmin ? targetPortal : (portal || "student")]
+    || (isAdmin ? adminPortalTypes : portalTypes).student;
   const maharashtraContentSubjects = [
     ...subjects,
     "Mathematics 1 (Algebra)",
