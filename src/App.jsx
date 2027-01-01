@@ -1226,7 +1226,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           };
           const forbiddenByPart = {
             1: /\b(substitution method|method of substitution|graphical method|graphical solution|determinants?|cramer'?s rule|reducible equations|word problems?)\b/i,
-            2: /\b(introduction to linear equations|meaning of linear equations|standard form|simultaneous linear equations|elimination method|equating coefficients|cramer'?s rule|reducible equations|reciprocal substitution|word problems?)\b/i,
+            2: /\b(introduction to linear equations|meaning of linear equations|standard form|elimination method|equating coefficients|cramer'?s rule|reducible equations|reciprocal substitution|word problems?)\b/i,
             3: /\b(introduction to linear equations|meaning of linear equations|standard form|simultaneous linear equations|elimination method|equating coefficients|graphical method|graphical solution|substitution method|method of substitution)\b/i,
             4: /\b(introduction to linear equations|meaning of linear equations|standard form of a linear equation|simultaneous linear equations|method of elimination|elimination method|method of substitution|substitution method|graphical method|graphical solution|cramer'?s rule explained|determinants? explained|solved examples? on (?:elimination|substitution|graphing|determinants?))\b/i
           };
