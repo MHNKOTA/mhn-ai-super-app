@@ -1080,7 +1080,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
                 "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed " + language + " notes for Linear Equations in Two Variables.",
                 "Use this exact four-part plan: Part 1: (1) meaning and standard form, (2) simultaneous equations, (3) elimination by equating coefficients. Part 2: (4) substitution, (5) graphical method, (6) 2x2 determinants. Part 3: (7) Cramer's Rule, (8) reducible equations, (9) word problems. Part 4: (10) revision, (11) common mistakes, (12) graded practice with worked answers.",
                 "Write ONLY Part 1: meaning and standard form, ordered-pair solutions, simultaneous equations, and elimination by equating coefficients. Include at least THREE fully worked elimination examples and verify each in both original equations. Do NOT include a chapter roadmap, title for other parts, or any topic assigned to Parts 2-4.",
-                "Accuracy: in ax+by+c=0, a and b are not both zero; either may individually be zero. No SI-unit section. Do not teach topics from Parts 2-4."
+                "Accuracy: include this exact statement in the definition: In ax + by + c = 0, a, b and c are real constants, and a and b are not both zero; either a or b may individually be zero. Do not say both coefficients must be non-zero. No SI-unit section. Do not teach topics from Parts 2-4."
               ].join("\n")
             : part === 2
               ? [
@@ -1361,7 +1361,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           const partOneMissing = [];
           if (!/linear equation in two variables/.test(partOneText)) partOneMissing.push("definition of a linear equation in two variables");
           if (!/ax\s*\+\s*by\s*\+\s*c\s*=\s*0|ax\s*\+\s*by\s*=\s*c/.test(partOneText)) partOneMissing.push("standard form and its equivalent form");
-          if (!/a\s*(?:and|,)\s*b\s*(?:are )?not both zero|a\s*≠\s*0[\s\S]{0,100}b\s*≠\s*0|a\^?2\s*\+\s*b\^?2\s*≠\s*0/.test(partOneText)) partOneMissing.push("the condition that a and b are not both zero");
+          if (!/(?:a\s*(?:and|,)\s*b\s*(?:are )?not both zero|a\s*(?:and|,)\s*b\s*(?:are )?not simultaneously zero|not both a and b are zero|at least one of a or b is non.?zero|a\s*≠\s*0[\s\S]{0,100}b\s*≠\s*0|a\^?2\s*\+\s*b\^?2\s*≠\s*0)/i.test(partOneText)) partOneMissing.push("the condition that a and b are not both zero");
           if (!/ordered pair|\(x\s*,\s*y\)/.test(partOneText)) partOneMissing.push("ordered-pair solutions");
           if (!/simultaneous linear equations|simultaneous equations/.test(partOneText)) partOneMissing.push("simultaneous equations and common solutions");
           if (!/elimination by equating coefficients|equating coefficients/.test(partOneText)) partOneMissing.push("elimination by equating coefficients");
