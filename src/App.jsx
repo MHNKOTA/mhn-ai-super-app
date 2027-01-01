@@ -925,7 +925,7 @@ const portals = [
 
 function AIContentEngine({ session, isAdmin, portal, styles }) {
   const [targetPortal, setTargetPortal] = useState(portal || "student");
-  const [resourceType, setResourceType] = useState("Chapter Notes");
+  const [resourceType, setResourceType] = useState("Important Chapter Notes");
   const [board, setBoard] = useState("Maharashtra State Board");
   const [className, setClassName] = useState("Class 10");
   const [subject, setSubject] = useState("Mathematics");
@@ -949,7 +949,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   const [qualityApproved, setQualityApproved] = useState(false);
 
   const portalTypes = {
-    student: ["Chapter Notes", "Important Questions", "Revision Notes", "Practice Worksheet", "Concept Explanation"],
+    student: ["Important Chapter Notes", "Important Questions", "Revision Notes", "Practice Worksheet", "Concept Explanation"],
     teacher: ["Lesson Plan", "Practical Manual", "Teaching Activity", "Research Guide", "Teacher Assessment"],
     parent: ["Parent Guide", "Learning Activity", "Progress Summary"],
     school: ["Teacher Assessment", "School Report", "Important Questions", "Practice Worksheet"],
