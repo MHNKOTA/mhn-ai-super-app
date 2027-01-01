@@ -1770,9 +1770,9 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               {[...contentSubjectOptions, "B.Ed.", "M.Ed.", "Teaching Methodology", "Parent Education", "School Management", "Accounting", "Tally and GST", "Computer Skills", "Digital Marketing", "Business Management"].map(value => <option key={value}>{value}</option>)}
             </select>
             <label>Course / programme (optional)</label>
-            <input style={styles.input} value={course} onChange={e => { const value = e.target.value; clearTimeout(courseTypingTimer.current); courseTypingTimer.current = setTimeout(() => setCourse(value), 250); }} onBlur={e => { clearTimeout(courseTypingTimer.current); setCourse(e.target.value); }} placeholder="Example: B.Ed. 2nd Year" />
+            <input style={styles.input} defaultValue={course} onChange={e => { const value = e.target.value; clearTimeout(courseTypingTimer.current); courseTypingTimer.current = setTimeout(() => setCourse(value), 250); }} onBlur={e => { clearTimeout(courseTypingTimer.current); setCourse(e.target.value); }} placeholder="Example: B.Ed. 2nd Year" />
             <label>Chapter / topic</label>
-            <input style={styles.input} value={topic} onChange={e => { const value = e.target.value; clearTimeout(topicTypingTimer.current); topicTypingTimer.current = setTimeout(() => setTopic(value), 250); }} onBlur={e => { clearTimeout(topicTypingTimer.current); setTopic(e.target.value); }} placeholder="Enter one chapter name, e.g. Linear Equations in Two Variables" required />
+            <input style={styles.input} defaultValue={topic} onChange={e => { const value = e.target.value; clearTimeout(topicTypingTimer.current); topicTypingTimer.current = setTimeout(() => setTopic(value), 250); }} onBlur={e => { clearTimeout(topicTypingTimer.current); setTopic(e.target.value); }} placeholder="Enter one chapter name, e.g. Linear Equations in Two Variables" required />
             <p style={{ color: "#68748b", fontSize: 12, marginTop: -6 }}>Enter one chapter name. For Class 10 Maharashtra State Board Mathematics — Linear Equations in Two Variables, one click generates all four parts and combines them into one chapter draft. Other resources generate as one draft.</p>
             <label>Language</label>
             <select style={styles.input} value={language} onChange={e => setLanguage(e.target.value)}>
