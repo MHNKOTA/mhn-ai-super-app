@@ -1401,9 +1401,25 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             if (!/value table|table of values/i.test(normalized) || !/intersection/i.test(normalized)) missing.push("graph value tables and intersection interpretation");
             if (!/parallel lines/i.test(normalized) || !/coincident lines/i.test(normalized)) missing.push("parallel and coincident line cases");
             if (!/substitution[\s\S]{0,1800}(worked example|example\s+1)/i.test(textAnswer)) missing.push("a complete worked substitution example");
-            const graphicalSectionMatch = textAnswer.match(/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\d+[.)]?\s*)?graphical(?: method| solution)[^\n]*([\s\S]*?)(?=\n\s*#{1,6}\s|\n\s*\d+[.)]\s|$)/i);
-            const graphicalSection = graphicalSectionMatch ? graphicalSectionMatch[1] : "";
-            if (!/worked example|example\s*\d/i.test(graphicalSection) || !/intersection/i.test(graphicalSection) || !/(?:value table|table of values)/i.test(graphicalSection)) missing.push("a complete worked graphical example with tables and intersection");
+            // Include nested headings such as "Worked Example" and "Value Table".
+            // Stop only at the next assigned topic, the determinant lesson.
+            const graphicalHeadingMatch = textAnswer.match(/(?:^|\\n)\\s*(?:#{1,6}\\s*)?(?:\\d+[.)]?\\s*)?graphical(?: method| solution)[^\\n]*/i);
+            const graphicalStart = graphicalHeadingMatch
+              ? graphicalHeadingMatch.index + graphicalHeadingMatch[0].length
+              : -1;
+            const remainingAfterGraphical = graphicalStart >= 0
+              ? textAnswer.slice(graphicalStart)
+              : "";
+            const determinantHeadingMatch = remainingAfterGraphical.match(/\\n\\s*(?:#{1,6}\\s*)?(?:\\d+[.)]?\\s*)?(?:determinants?|determinant of order 2|2\\s*[×x]\\s*2 determinants?)[^\\n]*/i);
+            const graphicalSection = graphicalStart >= 0
+              ? remainingAfterGraphical.slice(0, determinantHeadingMatch ? determinantHeadingMatch.index : remainingAfterGraphical.length)
+              : "";
+            const hasGraphicalWorkedExample = /worked example|example\\s*\\d/i.test(graphicalSection);
+            const hasGraphicalTable = /(?:value table|table of values)/i.test(graphicalSection);
+            const hasGraphicalIntersection = /intersection/i.test(graphicalSection);
+            if (!hasGraphicalWorkedExample || !hasGraphicalTable || !hasGraphicalIntersection) {
+              missing.push("a complete worked graphical example with tables and intersection");
+            }
             if (workedExamples < 3) missing.push("at least three identified worked examples across the part");
           } else if (part === 3) {
             if (!/cramer'?s rule/i.test(normalized) || !/d_x|dx/i.test(normalized) || !/d_y|dy/i.test(normalized)) missing.push("Cramer's Rule with D, Dx and Dy");
