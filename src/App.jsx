@@ -1393,7 +1393,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           // Add the canonical coefficient condition before validation so a correct
           // draft is not rejected merely because the model omitted this sentence.
           const correctedCondition = "\n\n**Important coefficient condition:** In ax + by + c = 0, a, b and c are real constants, and a and b are **not both zero**. Either a or b may individually be zero. Equivalently, a² + b² ≠ 0.\n";
-          if (!/not both zero|not simultaneously zero|a\\^?2\\s*\\+\\s*b\\^?2\\s*≠\\s*0/i.test(body)) {
+          if (!/not both zero|not simultaneously zero|a\^?2\s*\+\s*b\^?2\s*≠\s*0/i.test(body)) {
             body += correctedCondition;
           }
 
