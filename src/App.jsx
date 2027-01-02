@@ -8799,7 +8799,40 @@ Important:
         @media (prefers-reduced-motion: reduce) {
           .mhn-mobile-nav-item, .mobile-sidebar, .mobile-sidebar > aside { transition: none !important; animation: none !important; }
         }
-      `}</style>
+      `}
+        /* Final dark-mode readability override: placed after component styles. */
+        .mhn-app-shell.mhn-theme-dark main :where(p, span, small, label, li, td, th, strong, em, h1, h2, h3, h4, h5, h6, legend, summary, a, div) {
+          color: #e8efff !important;
+          opacity: 1 !important;
+          -webkit-text-fill-color: currentColor;
+        }
+        .mhn-app-shell.mhn-theme-dark main :where(button, [role="button"]) {
+          color: #f3f6ff;
+        }
+        .mhn-app-shell.mhn-theme-dark main :where(input, textarea, select) {
+          color: #f3f6ff !important;
+          background-color: #14243d !important;
+          border-color: #526b91 !important;
+          opacity: 1 !important;
+          -webkit-text-fill-color: #f3f6ff;
+          color-scheme: dark;
+        }
+        .mhn-app-shell.mhn-theme-dark main :where(input, textarea, select)::placeholder {
+          color: #b8c8e2 !important;
+          opacity: 1 !important;
+          -webkit-text-fill-color: #b8c8e2;
+        }
+        .mhn-app-shell.mhn-theme-dark main :where(a, .mhn-dashboard-kicker, .eyebrow, .text-link) {
+          color: #9fc2ff !important;
+        }
+        .mhn-app-shell.mhn-theme-dark main :where([style*="color:"]) {
+          color: #e8efff !important;
+          -webkit-text-fill-color: currentColor;
+        }
+        .mhn-app-shell.mhn-theme-dark main :where(svg) {
+          opacity: 1;
+        }
+</style>
     </div>
   );
 }
