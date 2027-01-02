@@ -8335,8 +8335,6 @@ Important:
               </div>
             )}
 
-            {session && isAdmin && <AIContentEngine session={session} isAdmin={isAdmin} portal="student" styles={styles} />}
-
             {session && isAdmin && (
               <div style={{ ...styles.panel, marginTop: 20 }}>
                 <h2>Upload PDF Resource</h2>
@@ -8435,6 +8433,8 @@ Important:
                 </form>
               </div>
             )}
+
+            {session && isAdmin && <AIContentEngine session={session} isAdmin={isAdmin} portal="student" styles={styles} />}
           </section>
         )}
 
