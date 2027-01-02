@@ -4563,6 +4563,43 @@ function ChemistryLab({ styles }) {
 export default function App() {
   const [active, setActive] = useState("Home");
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigationHistoryRef = React.useRef([]);
+  const touchStartRef = React.useRef(null);
+  const [canGoBack, setCanGoBack] = useState(false);
+
+  function goBackOnePage() {
+    const previousPage = navigationHistoryRef.current.pop();
+    if (!previousPage) return;
+    setActive(previousPage);
+    setCanGoBack(navigationHistoryRef.current.length > 0);
+    setMenuOpen(false);
+    setMessage("");
+    setTutorError("");
+    setSearchError("");
+    setSolverError("");
+    setTestError("");
+  }
+
+  function handleAppTouchStart(event) {
+    const touch = event.touches?.[0];
+    if (!touch || touch.clientX > 28) { touchStartRef.current = null; return; }
+    const target = event.target;
+    if (target?.closest?.('input, textarea, select, button, [contenteditable="true"], .mhn-scientific-keypad, .mhn-composer-shell')) {
+      touchStartRef.current = null;
+      return;
+    }
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  }
+
+  function handleAppTouchEnd(event) {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const touch = event.changedTouches?.[0];
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = Math.abs(touch.clientY - start.y);
+    if (dx > 95 && dy < 75 && navigationHistoryRef.current.length) goBackOnePage();
+  }
   const [query, setQuery] = useState("");
 
   // AI SEARCH
@@ -5801,6 +5838,10 @@ Important:
   ];
 
   function goTo(name) {
+    if (name !== active) {
+      navigationHistoryRef.current.push(active);
+      setCanGoBack(true);
+    }
     setActive(name);
     setMenuOpen(false);
     setMessage("");
@@ -6126,7 +6167,7 @@ Important:
         </div>
       )}
 
-      <main style={styles.main}>
+      <main style={styles.main} onTouchStart={handleAppTouchStart} onTouchEnd={handleAppTouchEnd}>
         <div style={styles.top}>
           <div style={{
             display: "flex",
@@ -6135,6 +6176,7 @@ Important:
           }}>
             <button
               onClick={() => setMenuOpen(!menuOpen)}
+              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
               style={{
                 ...styles.button,
                 padding: 9,
@@ -6144,6 +6186,11 @@ Important:
             >
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
+            {canGoBack && (
+              <button type="button" onClick={goBackOnePage} aria-label="Go back to previous page" title="Go back" className="mhn-back-button">
+                <ArrowRight size={18} />
+              </button>
+            )}
 
             <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
               <img src="/icons/mhn-icon.svg" alt="MHN AI logo" width="36" height="36" style={{ borderRadius: 9 }} />
@@ -8135,6 +8182,26 @@ Important:
         button:disabled {
           opacity: 0.55;
           cursor: not-allowed;
+        }
+
+        /* MHN high-tech interaction layer: subtle motion, not heavy effects. */
+        .mhn-back-button {
+          width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center;
+          border: 1px solid #dbe4f5; border-radius: 50%; background: rgba(255,255,255,.9);
+          color: #315efb; cursor: pointer; box-shadow: 0 3px 12px rgba(31,65,140,.08);
+          transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+        }
+        .mhn-back-button svg { transform: rotate(180deg); }
+        .mhn-back-button:hover { transform: translateX(-2px); box-shadow: 0 6px 18px rgba(31,65,140,.14); background: #f4f7ff; }
+        main { animation: mhn-page-enter .28s ease-out both; }
+        main button, main a, main [role="button"] { transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+        main button:not(:disabled):active { transform: scale(.98); }
+        main section[style], main .practice-markdown, main .tutor-answer { animation: mhn-content-enter .3s ease-out both; }
+        @keyframes mhn-page-enter { from { opacity: .72; } to { opacity: 1; } }
+        @keyframes mhn-content-enter { from { opacity: .82; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        @media (prefers-reduced-motion: reduce) {
+          main, main section[style], main .practice-markdown, main .tutor-answer,
+          main button, main a, main [role="button"], .mhn-back-button { animation: none !important; transition: none !important; }
         }
 
         @media (max-width: 760px) {
