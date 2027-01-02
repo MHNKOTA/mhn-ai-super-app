@@ -6167,6 +6167,28 @@ Important:
         </div>
       )}
 
+      <nav className="mhn-mobile-bottom-nav" aria-label="Quick navigation">
+        {navigation.filter(item => ["Home", "AI Search", "AI Tutor", "Equation Solver", "Study Resources"].includes(item.name)).map(item => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.name}
+              type="button"
+              className={`mhn-mobile-nav-item${active === item.name ? " is-active" : ""}`}
+              aria-current={active === item.name ? "page" : undefined}
+              onClick={() => goTo(item.name)}
+            >
+              <Icon size={19} strokeWidth={active === item.name ? 2.5 : 2} />
+              <span>{item.name === "Equation Solver" ? "Solver" : item.name === "Study Resources" ? "Resources" : item.name}</span>
+            </button>
+          );
+        })}
+        <button type="button" className="mhn-mobile-nav-item" onClick={() => setMenuOpen(true)} aria-label="Open all sections">
+          <Menu size={19} />
+          <span>More</span>
+        </button>
+      </nav>
+
       <main style={styles.main} onTouchStart={handleAppTouchStart} onTouchEnd={handleAppTouchEnd}>
         <div style={styles.top}>
           <div style={{
@@ -8034,6 +8056,10 @@ Important:
           display: none;
         }
 
+        .mhn-mobile-bottom-nav {
+          display: none;
+        }
+
         .tutor-answer {
           margin-top: 18px;
           line-height: 1.8;
@@ -8220,8 +8246,66 @@ Important:
           }
 
           main {
-            padding: 16px !important;
+            padding: 16px 16px calc(108px + env(safe-area-inset-bottom)) !important;
           }
+
+          .mhn-mobile-bottom-nav {
+            position: fixed;
+            z-index: 30;
+            left: 12px;
+            right: 12px;
+            bottom: calc(10px + env(safe-area-inset-bottom));
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 3px;
+            padding: 8px 5px;
+            border: 1px solid rgba(205, 216, 239, .9);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .94);
+            box-shadow: 0 10px 35px rgba(17, 37, 79, .18);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+          }
+
+          .mhn-mobile-nav-item {
+            min-width: 0;
+            min-height: 52px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 5px 2px;
+            border: 0;
+            border-radius: 13px;
+            background: transparent;
+            color: #68748b;
+            font-size: 9px;
+            font-weight: 650;
+            line-height: 1.1;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+          }
+
+          .mhn-mobile-nav-item span {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          .mhn-mobile-nav-item.is-active {
+            color: #2448b9;
+            background: #eaf0ff;
+          }
+
+          .mhn-mobile-nav-item:active {
+            transform: scale(.96);
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .mhn-mobile-nav-item { transition: none !important; }
         }
       `}</style>
     </div>
