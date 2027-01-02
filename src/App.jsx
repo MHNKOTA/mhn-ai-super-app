@@ -472,7 +472,7 @@ function PhotoQuestionInput({ file, onChange, disabled = false }) {
   );
 }
 
-function VoiceQuestionInput({ value, onChange, placeholder, style, language = "en-IN", rows = 4 }) {
+function VoiceQuestionInput({ value, onChange, placeholder, style, language = "en-IN", rows = 4, photoFile = null, onPhotoChange, photoDisabled = false, required = true }) {
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const recognitionRef = React.useRef(null);
@@ -636,8 +636,15 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
           onChange(event.target.value);
         }}
         placeholder={placeholder}
-        required
+        required={required}
       />
+      {onPhotoChange && (
+        <PhotoQuestionInput
+          file={photoFile}
+          onChange={onPhotoChange}
+          disabled={photoDisabled}
+        />
+      )}
       <div className="mhn-question-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8, marginBottom: 8 }}>
         <button className="mhn-action-button" type="button" aria-expanded={mathKeypadOpen} onClick={() => setMathKeypadOpen(open => !open)} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9", border: "1px solid #cbd7ff" }}>
           <Calculator size={16} /> {mathKeypadOpen ? "Hide Math Keypad" : "Scientific Math Keypad"}
@@ -6436,8 +6443,11 @@ Important:
                   style={{ ...styles.input, minHeight: 110, resize: "vertical" }}
                   placeholder="Type or speak your question. Example: Explain Newton's Second Law of Motion..."
                   rows={4}
+                  photoFile={searchImage}
+                  onPhotoChange={setSearchImage}
+                  photoDisabled={searchLoading}
+                  required={false}
                 />
-                <PhotoQuestionInput file={searchImage} onChange={setSearchImage} disabled={searchLoading} />
                 <ScientificCalculator styles={styles} onInsert={value => setSearchQuery(current => [current.trim(), value].filter(Boolean).join(" "))} />
 
                 <button
@@ -6650,8 +6660,11 @@ Important:
                   style={{ ...styles.input, minHeight: 130, resize: "vertical" }}
                   placeholder="Type or speak your question. Example: Explain Newton's laws of motion with examples..."
                   rows={5}
+                  photoFile={tutorImage}
+                  onPhotoChange={setTutorImage}
+                  photoDisabled={tutorLoading}
+                  required={false}
                 />
-                <PhotoQuestionInput file={tutorImage} onChange={setTutorImage} disabled={tutorLoading} />
                 <ScientificCalculator styles={styles} onInsert={value => setTutorQuestion(current => [current.trim(), value].filter(Boolean).join(" "))} />
 
                 <button
@@ -6762,8 +6775,11 @@ Important:
                   style={{ ...styles.input, minHeight: 120, resize: "vertical" }}
                   placeholder="Type or speak a mathematical problem. Example: Solve 2x + 5 = 15"
                   rows={5}
+                  photoFile={solverImage}
+                  onPhotoChange={setSolverImage}
+                  photoDisabled={solverLoading}
+                  required={false}
                 />
-                <PhotoQuestionInput file={solverImage} onChange={setSolverImage} disabled={solverLoading} />
                 <ScientificCalculator styles={styles} onInsert={value => setSolverEquation(current => [current.trim(), value].filter(Boolean).join(" "))} />
 
                 <div style={{
