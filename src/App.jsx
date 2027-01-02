@@ -8368,6 +8368,11 @@ Important:
       </main>
 
       <style>{`
+        /* Keep the Home screen fixed against accidental pinch zoom on touch devices. */
+        .mhn-app-shell main:has(.mhn-home-hero) {
+          touch-action: pan-x pan-y;
+        }
+
         .desktop-sidebar {
           display: block;
         }
