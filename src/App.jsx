@@ -1300,6 +1300,24 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         };
         // Accept equivalent mathematical notation for reciprocal substitutions
         // and non-zero domain restrictions, including LaTeX \ne and prose.
+        // Accept equivalent mathematical notation and textbook wording
+        // for the Cramer's Rule unique-solution condition D != 0.
+        const hasUniqueSolutionCondition = value => {
+          const source = String(value || "").toLowerCase()
+            .replace(/\\(?:ne|neq)\b/g, "!=")
+            .replace(/\\not\s*=/g, "!=")
+            .replace(/[≠]/g, "!=")
+            .replace(/\\(?:text|mathrm|operatorname)\s*\{([^{}]*)\}/g, "$1")
+            .replace(/[\\$\x7b\x7d]/g, " ")
+            .replace(/\s+/g, " ");
+          return (
+            /\bd\s*!=\s*(?:0|zero)\b/i.test(source) ||
+            /\bd\s+(?:is\s+)?(?:not\s+equal\s+to|not\s+zero|non[-\s]?zero)\b/i.test(source) ||
+            /\bd\s+(?:must|should)\s+be\s+non[-\s]?zero\b/i.test(source) ||
+            /\bd\s+(?:cannot|must\s+not|should\s+not)\s+(?:be\s+)?zero\b/i.test(source) ||
+            /\bdeterminant(?:\s+d)?\s+(?:must|should|has\s+to)\s+be\s+non[-\s]?zero\b/i.test(source)
+          );
+        };
         const hasReciprocalSubstitutionCoverage = value => {
           const source = String(value || "").toLowerCase()
             .replace(/\\(?:ne|neq)\b/g, "!=")
@@ -1427,7 +1445,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             require((textAnswer.match(/worked example|example\s+\d+/gi) || []).length >= 3, "worked examples for the three assigned topics");
           } else if (part === 3) {
             require(/cramer'?s rule/i.test(lower) && /d_x|dx/i.test(lower) && /d_y|dy/i.test(lower), "Cramer's Rule with D, Dx and Dy");
-            require(/d\s*≠\s*0|d\s*!=\s*0|d is non.?zero/i.test(lower), "the condition D ≠ 0");
+            require(hasUniqueSolutionCondition(textAnswer), "the condition D ≠ 0");
             require(/d\s*=\s*0/i.test(lower) && /no solution/i.test(lower) && /infinitely many solutions/i.test(lower), "both D = 0 outcomes");
             require(hasReciprocalSubstitutionCoverage(textAnswer), "reciprocal substitutions and domain restrictions (state that x and y are non-zero before taking reciprocals)");
             const problemLabels = (lower.match(/(?:word problem|application)\s*(?:\d+|one|two|three|:)/g) || []).length;
@@ -1506,7 +1524,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             if (workedExamples < 3) missing.push("at least three identified worked examples across the part");
           } else if (part === 3) {
             if (!/cramer'?s rule/i.test(normalized) || !/d_x|dx/i.test(normalized) || !/d_y|dy/i.test(normalized)) missing.push("Cramer's Rule with D, Dx and Dy");
-            if (!/d\s*≠\s*0|d\s*!=\s*0|d is non.?zero/i.test(normalized)) missing.push("the condition D ≠ 0");
+            if (!hasUniqueSolutionCondition(textAnswer)) missing.push("the condition D ≠ 0");
             if (!/d\s*=\s*0/i.test(normalized) || !/no solution|infinitely many solutions/i.test(normalized)) missing.push("the possible outcomes when D = 0");
             if (!hasReciprocalSubstitutionCoverage(textAnswer)) missing.push("reciprocal substitutions and domain restrictions");
             const wordProblemCount = (normalized.match(/word problem\s*(?:\d|—|:)|worked example[^\n]*word problem|application\s*(?:\d|—|:)/g) || []).length;
@@ -1728,7 +1746,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           [/cramer'?s rule/, "Cramer's Rule"],
           [/\bd_x\b|\bdx\b/, "Dx determinant"],
           [/\bd_y\b|\bdy\b/, "Dy determinant"],
-          [/d\s*≠\s*0|d\s*!=\s*0|d is non.?zero/, "D ≠ 0 condition"],
+          [hasUniqueSolutionCondition(textAnswer), "D ≠ 0 condition"],
           [/d\s*=\s*0/, "D = 0 cases"],
           [/no solution/, "no-solution case"],
           [/infinitely many solutions/, "infinitely-many-solutions case"],
