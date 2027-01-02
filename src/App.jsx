@@ -13,7 +13,7 @@ import {
   Globe, Menu, X, ArrowRight, FileText, Library,
   Home, ClipboardList, User, Filter, Upload,
   LogOut, Download, Send, MessageCircle, ExternalLink,
-  CheckCircle, XCircle, RotateCcw, Mic, MicOff, Plus
+  CheckCircle, XCircle, RotateCcw, Mic, MicOff, Plus, Moon, Sun
 } from "lucide-react";
 
 import { supabase } from "./supabase";
@@ -4591,8 +4591,21 @@ export default function App() {
     const closeTimer = setTimeout(() => setSidebarMounted(false), 220);
     return () => clearTimeout(closeTimer);
   }, [menuOpen, sidebarMounted]);
-  // Dark Mode is disabled; keep the app in its stable light theme.
-  const theme = "light";
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("mhn-ai-theme") === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("mhn-ai-theme", theme);
+    } catch {
+      // Theme still works for this session when storage is unavailable.
+    }
+  }, [theme]);
 
   const [wasOffline, setWasOffline] = useState(() =>
     typeof navigator !== "undefined" && !navigator.onLine
@@ -6513,6 +6526,17 @@ Important:
             </span>
             <button
               type="button"
+              className="mhn-theme-toggle"
+              onClick={() => setTheme(current => current === "dark" ? "light" : "dark")}
+              aria-label={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              aria-pressed={theme === "dark"}
+              title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            >
+              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+              <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+            </button>
+            <button
+              type="button"
               className="mhn-install-button"
               onClick={handleInstallApp}
               disabled={isAppInstalled}
@@ -8392,26 +8416,37 @@ Important:
           transition: background .2s ease, border-color .2s ease, transform .2s ease;
         }
         .mhn-theme-toggle:hover { transform: translateY(-1px); border-color: #91adf7; }
-        .mhn-theme-dark { background: #080D18 !important; color: #F1F5FC !important; }
-        .mhn-theme-dark main { background: #080D18 !important; color: #F1F5FC !important; }
-        .mhn-theme-dark main > div:first-child { border-bottom: 1px solid #263754; padding-bottom: 15px; }
-        .mhn-theme-dark main h2, .mhn-theme-dark main h3 { color: #f1f5ff !important; }
-        /* Improve contrast for text that previously kept light-theme inline colours. */
-        .mhn-theme-dark main :where(p, span, small, label, li, td, th, strong, em, h1, h2, h3, h4, legend, summary) {
-          color: #e0e9f8 !important;
+        .mhn-theme-dark {
+          color-scheme: dark;
+          background: #0B1220 !important;
+          color: #F1F5FC !important;
+        }
+        .mhn-theme-dark main {
+          background: #0B1220 !important;
+          color: #F1F5FC;
+        }
+        .mhn-theme-dark main > div:first-child { border-bottom-color: #34445D; }
+        .mhn-theme-dark main :where(h1, h2, h3, h4, h5, h6, p, label, legend, summary, th, td, li, small) {
+          color: inherit;
         }
         .mhn-theme-dark main :where(input, textarea, select) {
-          color: #f1f5ff !important; background: #142641 !important; border-color: #405778 !important;
+          color: #F1F5FC !important;
+          background: #172338 !important;
+          border-color: #40516B !important;
           color-scheme: dark;
         }
-        .mhn-theme-dark main :where(input, textarea, select)::placeholder { color: #a9bad4 !important; opacity: 1; }
-        .mhn-theme-dark main [style*="background: white"],
-        .mhn-theme-dark main [style*="background: rgb(255, 255, 255)"] {
-          background: #13233d !important; border-color: #2c4262 !important; color: #e0e9f8 !important;
+        .mhn-theme-dark main :where(input, textarea, select)::placeholder {
+          color: #AAB9CF !important;
+          opacity: 1;
         }
-        .mhn-theme-dark main [style*="color:"] { color: #c5d3e9; }
-        .mhn-theme-dark main :where(p, span, small, label, li, td, th, strong, em, h1, h2, h3, h4, legend, summary) {
-          color: #e0e9f8 !important;
+        .mhn-theme-dark main :where(a) { color: #8AB4FF; }
+        .mhn-theme-dark main :where(button):not(.mhn-back-button):not(.mhn-theme-toggle) { color-scheme: dark; }
+        .mhn-theme-dark main [style*="background: white"],
+        .mhn-theme-dark main [style*="background: #fff"],
+        .mhn-theme-dark main [style*="background: rgb(255, 255, 255)"],
+        .mhn-theme-dark main [style*="background-color: white"] {
+          background: #172338 !important;
+          border-color: #34445D !important;
         }
         .mhn-theme-dark .mhn-home-hero,
         .mhn-theme-dark .mhn-home-hero :where(h1, p, span, strong, div) { color: #fff !important; }
@@ -8782,65 +8817,41 @@ Important:
         @media (prefers-reduced-motion: reduce) {
           .mhn-mobile-nav-item, .mobile-sidebar, .mobile-sidebar > aside { transition: none !important; animation: none !important; }
         }
-        /* Final dark-mode palette: near-black canvas, navy surfaces, soft-white text. */
-        .mhn-app-shell.mhn-theme-dark,
-        .mhn-app-shell.mhn-theme-dark main {
-          background: #080D18 !important;
-          color: #F1F5FC !important;
-        }
-        .mhn-app-shell.mhn-theme-dark main :where(p, span, small, label, li, td, th, strong, em, h1, h2, h3, h4, h5, h6, legend, summary, div) {
-          color: #F1F5FC !important;
-          opacity: 1 !important;
-          -webkit-text-fill-color: currentColor;
-        }
-        .mhn-app-shell.mhn-theme-dark main :where([style*="background: white"], [style*="background: #fff"], [style*="background: rgb(255, 255, 255)"], [style*="background-color: white"]) {
-          background: #111C2E !important;
-          border-color: #33445F !important;
-        }
-        .mhn-app-shell.mhn-theme-dark main :where(button, [role="button"]) {
-          color: #F1F5FC;
-        }
+        /* Dark Mode: controlled surfaces and readable text without blanket child overrides. */
+        .mhn-app-shell.mhn-theme-dark { background: #0B1220 !important; color: #F1F5FC !important; }
+        .mhn-app-shell.mhn-theme-dark main { background: #0B1220 !important; color: #F1F5FC; }
+        .mhn-app-shell.mhn-theme-dark main > div:first-child { border-bottom: 1px solid #34445D; }
         .mhn-app-shell.mhn-theme-dark main :where(input, textarea, select) {
-          color: #F1F5FC !important;
-          background-color: #1B2A42 !important;
-          border-color: #526B91 !important;
-          opacity: 1 !important;
-          -webkit-text-fill-color: #F1F5FC;
-          color-scheme: dark;
+          color: #F1F5FC !important; background: #172338 !important; border-color: #40516B !important; color-scheme: dark;
         }
-        .mhn-app-shell.mhn-theme-dark main :where(input, textarea, select)::placeholder {
-          color: #B8C8E2 !important;
-          opacity: 1 !important;
-          -webkit-text-fill-color: #B8C8E2;
+        .mhn-app-shell.mhn-theme-dark main :where(input, textarea, select)::placeholder { color: #AAB9CF !important; opacity: 1; }
+        .mhn-app-shell.mhn-theme-dark main :where(a) { color: #8AB4FF; }
+        .mhn-app-shell.mhn-theme-dark main :where([style*="background: white"], [style*="background: #fff"], [style*="background: rgb(255, 255, 255)"], [style*="background-color: white"]) {
+          background: #172338 !important; border-color: #34445D !important;
         }
-        .mhn-app-shell.mhn-theme-dark main :where(a, .mhn-dashboard-kicker, .eyebrow, .text-link) {
-          color: #60A5FA !important;
+        .mhn-app-shell.mhn-theme-dark .mhn-mobile-bottom-nav { background: rgba(23, 35, 56, .97) !important; border-color: #34445D !important; }
+        .mhn-app-shell.mhn-theme-dark .mhn-mobile-nav-item { color: #B8C7DC !important; }
+        .mhn-app-shell.mhn-theme-dark .mhn-mobile-nav-item.is-active { color: #8AB4FF !important; background: #263A58 !important; }
+        .mhn-app-shell.mhn-theme-dark .mhn-back-button { color: #8AB4FF !important; background: #172338 !important; border-color: #40516B !important; }
+        .mhn-app-shell.mhn-theme-dark .mhn-back-button svg { color: #8AB4FF !important; stroke: currentColor !important; opacity: 1 !important; }
+        .mhn-app-shell.mhn-theme-dark .mhn-theme-toggle { color: #F1F5FC; background: #172338; border-color: #40516B; }
+        .mhn-app-shell.mhn-theme-dark main :where(.mhn-home-hero, .mhn-dashboard-action-card, .mhn-student-dashboard, .mhn-calculator, .mhn-tools-popup, .mhn-scientific-keypad) {
+          border-color: #34445D;
         }
-        .mhn-app-shell.mhn-theme-dark .mhn-mobile-bottom-nav {
-          background: rgba(17, 28, 46, .96) !important;
-          border-color: #33445F !important;
-        }
-        .mhn-app-shell.mhn-theme-dark .mhn-mobile-nav-item {
-          color: #B9C7DD !important;
-        }
-        .mhn-app-shell.mhn-theme-dark .mhn-mobile-nav-item.is-active {
-          color: #93C5FD !important;
-          background: #1B2A42 !important;
-        }
-        .mhn-app-shell.mhn-theme-dark main :where(svg) {
-          opacity: 1;
-        }
-        /* Keep back navigation visible on dark surfaces across Home and tools. */
-        .mhn-app-shell.mhn-theme-dark .mhn-back-button {
-          color: #93C5FD !important;
-          background: #1B2A42 !important;
-          border-color: #526B91 !important;
-        }
-        .mhn-app-shell.mhn-theme-dark .mhn-back-button svg {
-          color: #93C5FD !important;
-          stroke: currentColor !important;
-          opacity: 1 !important;
-        }
+        .mhn-app-shell.mhn-theme-dark .mhn-question-input .mhn-tools-popup { background: #172338; color: #F1F5FC; }
+        .mhn-app-shell.mhn-theme-dark .mhn-question-input .mhn-tool-menu-item { color: #F1F5FC !important; }
+        .mhn-app-shell.mhn-theme-dark .mhn-question-input .mhn-keypad-heading { color: #F1F5FC; }
+        .mhn-app-shell.mhn-theme-dark .mhn-question-input .mhn-keypad-close { background: #263A58; border-color: #40516B; color: #F1F5FC; }
+        .mhn-app-shell.mhn-theme-dark .mhn-question-input .mhn-scientific-keypad { background: #111C2E; border-color: #34445D; }
+        .mhn-app-shell.mhn-theme-dark .mhn-question-input .mhn-scientific-keypad button { background: #263A58; border-color: #40516B; color: #F1F5FC; }
+        .mhn-app-shell.mhn-theme-dark .mhn-question-input .mhn-mic-stop { background: #482632; border-color: #854456; color: #FFDCE3; }
+        .mhn-app-shell.mhn-theme-dark .mhn-home-hero { background-color: #172338; }
+        .mhn-app-shell.mhn-theme-dark .mhn-home-hero :where(h1, p, span, strong) { color: #F1F5FC; }
+        .mhn-app-shell.mhn-theme-dark .mhn-home-hero h1 span { color: #8AB4FF; }
+        .mhn-app-shell.mhn-theme-dark .mhn-dashboard-action-card { background: #172338; border-color: #34445D; }
+        .mhn-app-shell.mhn-theme-dark .mhn-dashboard-card-title { color: #F1F5FC; }
+        .mhn-app-shell.mhn-theme-dark .mhn-dashboard-card-detail { color: #B8C7DC; }
+        .mhn-app-shell.mhn-theme-dark .mhn-dashboard-card-link { color: #8AB4FF; }
       `}
 </style>
     </div>
