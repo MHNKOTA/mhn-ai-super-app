@@ -4789,6 +4789,8 @@ export default function App() {
   const [uploadSubject, setUploadSubject] = useState("Mathematics");
   const [uploadBoard, setUploadBoard] = useState("CBSE");
   const [selectedFile, setSelectedFile] = useState(null);
+  const [isPaidUpload, setIsPaidUpload] = useState(false);
+  const [paidPrice, setPaidPrice] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -5228,7 +5230,7 @@ export default function App() {
     setActive("Home");
   }
 
-  // UPLOAD PDF
+  // UPLOAD FREE OR PAID PDF
   async function handleUpload(e) {
     e.preventDefault();
 
@@ -5252,14 +5254,20 @@ export default function App() {
       return;
     }
 
+    const parsedPrice = Number(paidPrice);
+    if (isPaidUpload && (!Number.isInteger(parsedPrice) || parsedPrice <= 0)) {
+      setMessage("Enter a valid paid PDF price in whole rupees.");
+      return;
+    }
+
     setLoading(true);
     setMessage("");
 
-    const filePath =
-      `${session.user.id}/${crypto.randomUUID()}.pdf`;
+    const targetBucket = isPaidUpload ? "mhn-paid-library" : BUCKET;
+    const filePath = `${session.user.id}/${crypto.randomUUID()}.pdf`;
 
     const { error: uploadError } = await supabase.storage
-      .from(BUCKET)
+      .from(targetBucket)
       .upload(filePath, selectedFile, {
         contentType: "application/pdf",
         upsert: false
@@ -5279,17 +5287,23 @@ export default function App() {
         subject: uploadSubject,
         class_name: uploadClass,
         board: uploadBoard,
-        file_path: filePath
+        file_path: filePath,
+        is_paid: isPaidUpload,
+        price_inr: isPaidUpload ? parsedPrice : null,
+        paid_file_path: isPaidUpload ? filePath : null
       });
 
     if (insertError) {
-      await supabase.storage.from(BUCKET).remove([filePath]);
+      await supabase.storage.from(targetBucket).remove([filePath]);
       setMessage("Database error: " + insertError.message);
     } else {
-      setMessage("PDF uploaded successfully!");
+      setMessage(isPaidUpload
+        ? "Paid PDF uploaded privately. Payment checkout is not enabled yet."
+        : "Free PDF uploaded successfully!");
       setTitle("");
       setDescription("");
       setSelectedFile(null);
+      setPaidPrice("");
       e.target.reset();
       await loadLibrary();
     }
@@ -8328,6 +8342,35 @@ Important:
                 <h2>Upload PDF Resource</h2>
 
                 <form onSubmit={handleUpload}>
+                  <label>Resource type</label>
+                  <select
+                    style={styles.input}
+                    value={isPaidUpload ? "paid" : "free"}
+                    onChange={e => setIsPaidUpload(e.target.value === "paid")}
+                  >
+                    <option value="free">Free PDF</option>
+                    <option value="paid">Paid PDF (private)</option>
+                  </select>
+
+                  {isPaidUpload && (
+                    <>
+                      <label>Price (INR)</label>
+                      <input
+                        style={styles.input}
+                        type="number"
+                        min="1"
+                        step="1"
+                        placeholder="Enter price in rupees"
+                        value={paidPrice}
+                        onChange={e => setPaidPrice(e.target.value)}
+                        required
+                      />
+                      <p style={{ color: "#68748b", fontSize: 13 }}>
+                        Paid files are stored privately. Students cannot download them until a verified purchase is recorded.
+                      </p>
+                    </>
+                  )}
+
                   <label>Resource title</label>
                   <input
                     style={styles.input}
