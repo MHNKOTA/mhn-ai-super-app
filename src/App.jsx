@@ -2388,7 +2388,7 @@ function PhysicsLab({ styles }) {
           <button key={item.id} type="button" onClick={() => setSelected(item.id)} style={{ ...styles.button, background: selected === item.id ? "#315efb" : "#edf1fa", color: selected === item.id ? "#fff" : "#24324b" }}>{item.name}</button>
         ))}
       </div>
-      <div style={{ ...styles.panel, background: "#f7f9fe", border: "1px solid #e1e8f5", boxShadow: "none" }}>
+      <div className="mhn-physics-experiment-card" style={{ ...styles.panel, background: "#f7f9fe", border: "1px solid #e1e8f5", boxShadow: "none" }}>
         <h2 style={{ marginTop: 0 }}>{experiment.name} Experiment</h2>
         <p style={{ color: "#68748b", lineHeight: 1.6 }}>{experiment.note}</p>
         <p style={{ fontWeight: 700, color: "#2448b9" }}>{experiment.formula}</p>
@@ -2402,7 +2402,7 @@ function PhysicsLab({ styles }) {
             <input type="number" step="any" value={values[selected][1]} onChange={event => updateValue(1, event.target.value)} style={styles.input} />
           </label>
         </div>
-        <div aria-live="polite" style={{ marginTop: 18, padding: 16, borderRadius: 12, background: "#eaf2ff", border: "1px solid #d4e2ff" }}>
+        <div className="mhn-physics-result-card" aria-live="polite" style={{ marginTop: 18, padding: 16, borderRadius: 12, background: "#eaf2ff", border: "1px solid #d4e2ff" }}>
           {warning ? <p style={{ margin: 0, color: "#a33b22" }}>{warning}</p> : <>
             <div style={{ color: "#52627a", fontSize: 13 }}>{answerLabel}</div>
             <div style={{ fontSize: 26, fontWeight: 750, color: "#173b87", marginTop: 4 }}>{Number(answer.toFixed(4))} {answerUnit}</div>
@@ -4302,7 +4302,7 @@ function ChemistryLab({ styles }) {
                 ["Electrons", selectedElement.number, "In a neutral atom"],
                 ["Electron arrangement", selectedElement.shells, "Electrons in each occupied shell"]
               ].map(([label, value, detail]) => (
-                <div key={label} style={{ ...card, padding: 12, background: "#fff" }}>
+                <div className="mhn-atomic-stat-card" key={label} style={{ ...card, padding: 12, background: "#fff" }}>
                   <div style={{ color: "#68748b", fontSize: 12 }}>{label}</div>
                   <strong style={{ display: "block", fontSize: 21, color: "#173b87", marginTop: 3 }}>{value}</strong>
                   <div style={{ color: "#68748b", fontSize: 11, marginTop: 2 }}>{detail}</div>
@@ -4310,7 +4310,7 @@ function ChemistryLab({ styles }) {
               ))}
             </div>
           </div>
-          <div style={{ marginTop: 14, padding: 14, borderRadius: 12, background: "#eaf2ff" }}>
+          <div className="mhn-periodic-selected" style={{ marginTop: 14, padding: 14, borderRadius: 12, background: "#eaf2ff" }}>
             <strong>{selectedElement.name} ({selectedElement.symbol})</strong>
             <p style={{ ...muted, margin: "5px 0 0" }}>{selectedElement.use}</p>
           </div>
@@ -8952,6 +8952,57 @@ Important:
           .mhn-chemistry-lab .mhn-periodic-table-grid {
             min-width: 850px;
           }
+        }
+
+
+        /* Explicit component hooks avoid fragile matching of React-serialized inline colours. */
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-experiment-card {
+          background: #172338 !important;
+          border-color: #40516B !important;
+          color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-experiment-card h2,
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-experiment-card label {
+          color: #E5EDFA !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-experiment-card p {
+          color: #C5D2E5 !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-experiment-card p[style*="font-weight: 700"] {
+          color: #A9C9FF !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-result-card {
+          background: #1C2F4B !important;
+          border-color: #405A7A !important;
+          color: #D1DDF0 !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-result-card div {
+          color: #D1DDF0 !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-result-card div:nth-of-type(2) {
+          color: #A9C9FF !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-atomic-stat-card {
+          background: #1C2B43 !important;
+          border: 1px solid #40516B !important;
+          color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-atomic-stat-card div {
+          color: #C5D2E5 !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-atomic-stat-card strong {
+          color: #A9C9FF !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-periodic-selected {
+          background: #1C2F4B !important;
+          border: 1px solid #405A7A !important;
+          color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-periodic-selected strong {
+          color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-periodic-selected p {
+          color: #D1DDF0 !important;
         }
 
         /* Dark Mode: controlled surfaces and readable text without blanket child overrides. */
