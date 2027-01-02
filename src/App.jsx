@@ -4602,15 +4602,20 @@ export default function App() {
   const [wasOffline, setWasOffline] = useState(() =>
     typeof navigator !== "undefined" && !navigator.onLine
   );
+  const [showOfflineFallback, setShowOfflineFallback] = useState(() =>
+    typeof navigator !== "undefined" && !navigator.onLine
+  );
   const [showNetworkRestored, setShowNetworkRestored] = useState(false);
 
   useEffect(() => {
     function handleOffline() {
       setWasOffline(true);
+      setShowOfflineFallback(true);
       setShowNetworkRestored(false);
     }
     function handleOnline() {
       if (wasOffline) {
+        setShowOfflineFallback(false);
         setShowNetworkRestored(true);
         setWasOffline(false);
       }
@@ -4622,6 +4627,14 @@ export default function App() {
       window.removeEventListener("online", handleOnline);
     };
   }, [wasOffline]);
+
+  function checkOfflineRecovery() {
+    if (typeof navigator !== "undefined" && navigator.onLine) {
+      setShowOfflineFallback(false);
+      setWasOffline(false);
+      setShowNetworkRestored(true);
+    }
+  }
 
   const [installPromptEvent, setInstallPromptEvent] = useState(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
@@ -6292,6 +6305,78 @@ Important:
       onTouchStart={handleAppTouchStart}
       onTouchEnd={handleAppTouchEnd}
     >
+      {showOfflineFallback && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 13000,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 24,
+            boxSizing: "border-box",
+            background: theme === "dark"
+              ? "radial-gradient(circle at top, #18345b 0%, #080d1b 62%)"
+              : "radial-gradient(circle at top, #e8f0ff 0%, #f7f9ff 62%)",
+            color: theme === "dark" ? "#edf4ff" : "#172b4d",
+            textAlign: "center"
+          }}
+        >
+          <div style={{ width: "min(100%, 420px)" }}>
+            <div style={{
+              width: 76,
+              height: 76,
+              margin: "0 auto 22px",
+              display: "grid",
+              placeItems: "center",
+              borderRadius: 24,
+              background: theme === "dark" ? "#203858" : "#e2ebff",
+              color: "#397cff",
+              fontSize: 34,
+              fontWeight: 800
+            }}>MHN</div>
+            <h1 style={{ margin: "0 0 12px", fontSize: 27, lineHeight: 1.2 }}>
+              You're offline
+            </h1>
+            <p style={{
+              margin: "0 auto 24px",
+              maxWidth: 340,
+              color: theme === "dark" ? "#c2d0e8" : "#52627d",
+              fontSize: 15,
+              lineHeight: 1.6
+            }}>
+              Your connection was interrupted. Your current screen is being kept safe. Reconnect to continue using online learning tools.
+            </p>
+            <button
+              type="button"
+              onClick={checkOfflineRecovery}
+              style={{
+                minHeight: 46,
+                padding: "11px 22px",
+                border: 0,
+                borderRadius: 12,
+                background: "#315efb",
+                color: "#fff",
+                fontSize: 14,
+                fontWeight: 700,
+                cursor: "pointer"
+              }}
+            >
+              Check connection
+            </button>
+            <p style={{
+              margin: "16px 0 0",
+              color: theme === "dark" ? "#9fb2d0" : "#71809a",
+              fontSize: 12
+            }}>
+              This screen will close automatically when your device reconnects.
+            </p>
+          </div>
+        </div>
+      )}
       {showNetworkRestored && (
         <div
           role="status"
