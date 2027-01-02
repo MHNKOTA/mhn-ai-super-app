@@ -8660,11 +8660,6 @@ Important:
           .mhn-dashboard-status { font-size: 10px; }
         }
 
-        /* Keep the Home screen fixed against accidental pinch zoom on touch devices. */
-        .mhn-app-shell main:has(.mhn-home-hero) {
-          touch-action: pan-x pan-y;
-        }
-
         /* MHN AI 2.0: premium home dashboard hero */
         .mhn-home-hero {
           position: relative;
@@ -8987,6 +8982,7 @@ Important:
             width: 100%;
             min-height: 100dvh;
             overflow-x: clip;
+            touch-action: pan-x pan-y;
           }
           .mhn-app-shell main {
             width: 100%;
