@@ -33,6 +33,53 @@ function normalizePracticeMath(input) {
     .replace(/\\\[([\s\S]*?)\\\]/g, (_, expression) => `$$\n${expression}\n$$`)
     .replace(/\\\\(?=(?:frac|dfrac|tfrac|sqrt|pi|theta|alpha|beta|gamma|Delta|Omega|infty|times|cdot|pm|mp|leq|geq|neq|approx|sum|prod|int|sin|cos|tan|log|ln|lim|boxed|text|mathrm|mathbf|mathit|overline|underline|vec|hat|bar|mathbb|operatorname)\b)/g, "\\");
 
+  // Render simple inline powers and subscripts even when they appear inside prose.
+  // Example: "the equation x^2 + px + q = 0" -> "the equation $x^{2}$ + px + q = 0".
+  text = text.replace(
+    /(?<![$\\A-Za-z0-9])([A-Za-z0-9])\\s*([\\^_])\\s*(\\{[^{}]+\\}|-?\\d+|[A-Za-z])(?![$A-Za-z0-9])/g,
+    (_, base, operator, value) => {
+      const cleanValue = value.startsWith("{") && value.endsWith("}")
+        ? value.slice(1, -1)
+        : value;
+      return `${base}${operator}{${cleanValue}}
+import React, { useState, useEffect } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
+import "mathlive";
+
+import {
+  Search, Sparkles, BookOpen, GraduationCap, Atom,
+  Calculator, Camera, FlaskConical, Brain, School, Users,
+  Globe, Menu, X, ArrowRight, FileText, Library, ShoppingBag, Video,
+  Home, ClipboardList, User, Filter, Upload,
+  LogOut, Download, Send, MessageCircle, ExternalLink,
+  CheckCircle, XCircle, RotateCcw, Mic, MicOff, Plus, Moon, Sun
+} from "lucide-react";
+
+import { supabase } from "./supabase";
+
+const BUCKET = "mhn-library";
+
+// ======================================================
+// SHARED MARKDOWN AND MATH RENDERER
+// Used by Practice Tests for questions, options and explanations
+// ======================================================
+
+function normalizePracticeMath(input) {
+  let text = String(input ?? "")
+    .replace(/\u00a0/g, " ")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_, expression) => `$${expression}$`)
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_, expression) => `$$\n${expression}\n$$`)
+    .replace(/\\\\(?=(?:frac|dfrac|tfrac|sqrt|pi|theta|alpha|beta|gamma|Delta|Omega|infty|times|cdot|pm|mp|leq|geq|neq|approx|sum|prod|int|sin|cos|tan|log|ln|lim|boxed|text|mathrm|mathbf|mathit|overline|underline|vec|hat|bar|mathbb|operatorname)\b)/g, "\\");
+
+;
+    }
+  );
+
   const oneArgumentCommands = new Set([
     "sqrt", "text", "mathrm", "mathbf", "mathit", "overline",
     "underline", "vec", "hat", "bar", "boxed", "mathbb",
