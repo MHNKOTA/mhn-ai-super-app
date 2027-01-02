@@ -600,7 +600,7 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
     <div className="mhn-question-input">
       <style>{`
         .mhn-question-input { width: 100%; min-width: 0; }
-        .mhn-question-input .mhn-composer-shell { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid #d6dce5; border-radius: 13px; background: #fff; overflow: hidden; }
+        .mhn-question-input .mhn-composer-shell { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid #d6dce5; border-radius: 13px; background: #fff; overflow: visible; position: relative; }
         .mhn-question-input .mhn-composer-shell:focus-within { border-color: #8ba8ee; box-shadow: 0 0 0 3px rgba(49,94,251,.09); }
         .mhn-question-input textarea { width: 100%; max-width: 100%; box-sizing: border-box; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: none; display: block; background: transparent; }
         .mhn-photo-toolbar { border-top: 1px solid #edf0f5; padding: 9px 12px 10px; background: #fbfcfe; }
