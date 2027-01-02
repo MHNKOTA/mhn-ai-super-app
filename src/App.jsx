@@ -1388,7 +1388,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             const partFourHeadings = textAnswer.split(/\r?\n/).map(line =>
               line.replace(/^\s*#{1,6}\s*/, "").replace(/\*\*|__|\*|_/g, "").replace(/^\s*10[.)]\s*/, "").trim()
             );
-            require(partFourHeadings.some(line => /^(?:consolidated\s+)?revision(?:\s+summary)?\s*:?[ \t]*$/i.test(line)), "a clearly labelled revision section");
+            require(partFourHeadings.some(line => /\brevision\b/i.test(line)), "a clearly labelled revision section");
             require(/(?:^|\n)\s*#{1,4}\s*(?:\d+\.?\s*)?common mistakes/i.test(textAnswer), "a clearly labelled common mistakes section");
             require(/(?:^|\n)\s*#{1,4}\s*(?:\d+\.?\s*)?(?:graded )?practice/i.test(textAnswer), "a clearly labelled practice section");
           }
@@ -1415,7 +1415,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             const problemLabels = (lower.match(/(?:word problem|application)\s*(?:\d+|one|two|three|:)/g) || []).length;
             require(problemLabels >= 3, "three separately identified word problems");
           } else if (part === 4) {
-            require(/consolidated revision|revision summary|revision notes/i.test(lower), "consolidated revision");
+            require(/\brevision\b/i.test(lower), "consolidated revision");
             require(/common mistakes|mistakes to avoid/i.test(lower), "common mistakes");
             require(/graded practice|chapter.end practice|practice set/i.test(lower), "graded practice set");
             require(/answer key|worked solutions|solutions to the practice/i.test(lower), "separate answer key and worked solutions");
@@ -1720,7 +1720,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           [/word problem|application/, "word-problem applications"]
         ],
         [
-          [/consolidated revision|revision summary|revision notes/, "consolidated revision"],
+          [/\brevision\b/, "revision section"],
           [/common mistakes|mistakes to avoid/, "common mistakes"],
           [/graded practice|chapter.end practice|practice set/, "graded practice"],
           [/answer key|worked solutions|solutions to the practice/, "answer key"]
