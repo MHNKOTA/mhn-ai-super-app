@@ -1,5 +1,5 @@
-const CACHE_NAME = "mhn-ai-super-app-v3";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/mhn-icon.svg"];
+const CACHE_NAME = "mhn-ai-super-app-v4";
+const APP_SHELL = ["/", "/index.html", "/offline.html", "/manifest.webmanifest", "/icons/mhn-icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
@@ -19,7 +19,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/rest/") || url.pathname.startsWith("/auth/") || url.pathname.includes("supabase")) return;
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match("/index.html")));
+    event.respondWith(fetch(request).catch(async () => (await caches.match("/offline.html")) || caches.match("/index.html")));
     return;
   }
   if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/icons/")) {
