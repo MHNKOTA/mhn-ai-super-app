@@ -8819,6 +8819,76 @@ Important:
           }
         }
 
+
+        /* Mobile layout refinement: prevent sideways overflow and respect phone safe areas. */
+        @media (max-width: 760px) {
+          .mhn-app-shell {
+            width: 100%;
+            min-height: 100dvh;
+            overflow-x: clip;
+          }
+          .mhn-app-shell main {
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            padding-left: max(12px, env(safe-area-inset-left)) !important;
+            padding-right: max(12px, env(safe-area-inset-right)) !important;
+            padding-bottom: calc(116px + env(safe-area-inset-bottom)) !important;
+          }
+          .mhn-app-shell main > * {
+            min-width: 0;
+            max-width: 100%;
+          }
+          .mhn-app-shell main :where(input, textarea, select) {
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            font-size: 16px;
+          }
+          .mhn-app-shell main :where(img, video, canvas) {
+            max-width: 100%;
+          }
+          .mhn-mobile-bottom-nav {
+            left: max(8px, env(safe-area-inset-left));
+            right: max(8px, env(safe-area-inset-right));
+            bottom: calc(8px + env(safe-area-inset-bottom));
+            padding: 7px 4px;
+          }
+          .mhn-mobile-nav-item {
+            min-height: 50px;
+            padding-left: 1px;
+            padding-right: 1px;
+          }
+          .mhn-home-hero {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 22px 18px;
+          }
+          .mhn-home-hero h1 {
+            overflow-wrap: anywhere;
+            letter-spacing: -1.1px;
+          }
+          .mhn-dashboard-actions {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+          .mhn-dashboard-action-card {
+            min-width: 0;
+            min-height: 156px;
+            overflow-wrap: anywhere;
+          }
+        }
+        @media (max-width: 380px) {
+          .mhn-dashboard-actions {
+            grid-template-columns: minmax(0, 1fr);
+          }
+          .mhn-mobile-bottom-nav {
+            gap: 1px;
+          }
+          .mhn-mobile-nav-item {
+            font-size: 8px;
+          }
+        }
+
         @keyframes mhn-sidebar-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
         @keyframes mhn-sidebar-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
         @keyframes mhn-sidebar-panel-in { from { transform: translateX(-102%); } to { transform: translateX(0); } }
