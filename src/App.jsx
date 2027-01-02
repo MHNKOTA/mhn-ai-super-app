@@ -4598,6 +4598,53 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem("mhn-ai-theme", theme); } catch {}
   }, [theme]);
+
+  const [installPromptEvent, setInstallPromptEvent] = useState(null);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
+  const [isAppInstalled, setIsAppInstalled] = useState(() => {
+    try {
+      return window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    function handleBeforeInstallPrompt(event) {
+      event.preventDefault();
+      setInstallPromptEvent(event);
+    }
+    function handleAppInstalled() {
+      setIsAppInstalled(true);
+      setInstallPromptEvent(null);
+      setShowInstallHelp(false);
+    }
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
+  }, []);
+
+  async function handleInstallApp() {
+    if (!installPromptEvent) {
+      setShowInstallHelp(value => !value);
+      return;
+    }
+    try {
+      await installPromptEvent.prompt();
+      const choice = await installPromptEvent.userChoice;
+      if (choice?.outcome === "accepted") {
+        setInstallPromptEvent(null);
+        setShowInstallHelp(false);
+      }
+    } catch {
+      setShowInstallHelp(true);
+    }
+  }
+
   const navigationHistoryRef = React.useRef([]);
   const touchStartRef = React.useRef(null);
   const [canGoBack, setCanGoBack] = useState(false);
@@ -6312,6 +6359,19 @@ Important:
               <span>{theme === "dark" ? "Light" : "Dark"} mode</span>
             </button>
 
+            <button
+              type="button"
+              className="mhn-install-button"
+              onClick={handleInstallApp}
+              disabled={isAppInstalled}
+              aria-expanded={showInstallHelp}
+              aria-controls="mhn-install-help"
+              title={isAppInstalled ? "MHN AI is installed on this device" : "Install MHN AI on this device"}
+            >
+              <Download size={16} />
+              <span>{isAppInstalled ? "App installed" : "Install app"}</span>
+            </button>
+
             {session && (
               <button style={styles.button} onClick={handleLogout}>
                 <LogOut size={15} /> Sign out
@@ -6319,6 +6379,18 @@ Important:
             )}
           </div>
         </div>
+
+        {showInstallHelp && !isAppInstalled && (
+          <div
+            id="mhn-install-help"
+            className="mhn-install-help"
+            role="status"
+          >
+            <strong>Install MHN AI on your device</strong>
+            <p>Android or desktop: open your browser menu and choose “Install app” or “Add to Home screen”. On iPhone or iPad: tap Share, then “Add to Home Screen”.</p>
+            <button type="button" onClick={() => setShowInstallHelp(false)}>Close</button>
+          </div>
+        )}
 
         {message && (
           <div style={{
