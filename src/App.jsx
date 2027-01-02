@@ -8409,8 +8409,8 @@ Important:
           transition: background .2s ease, border-color .2s ease, transform .2s ease;
         }
         .mhn-theme-toggle:hover { transform: translateY(-1px); border-color: #91adf7; }
-        .mhn-theme-dark { background: #081326 !important; color: #e8eefc !important; }
-        .mhn-theme-dark main { background: #081326 !important; color: #e8eefc !important; }
+        .mhn-theme-dark { background: #080D18 !important; color: #F1F5FC !important; }
+        .mhn-theme-dark main { background: #080D18 !important; color: #F1F5FC !important; }
         .mhn-theme-dark main > div:first-child { border-bottom: 1px solid #263754; padding-bottom: 15px; }
         .mhn-theme-dark main h2, .mhn-theme-dark main h3 { color: #f1f5ff !important; }
         /* Improve contrast for text that previously kept light-theme inline colours. */
@@ -8799,34 +8799,50 @@ Important:
         @media (prefers-reduced-motion: reduce) {
           .mhn-mobile-nav-item, .mobile-sidebar, .mobile-sidebar > aside { transition: none !important; animation: none !important; }
         }
-        /* Final dark-mode readability override: placed after component styles. */
-        .mhn-app-shell.mhn-theme-dark main :where(p, span, small, label, li, td, th, strong, em, h1, h2, h3, h4, h5, h6, legend, summary, a, div) {
-          color: #e8efff !important;
+        /* Final dark-mode palette: near-black canvas, navy surfaces, soft-white text. */
+        .mhn-app-shell.mhn-theme-dark,
+        .mhn-app-shell.mhn-theme-dark main {
+          background: #080D18 !important;
+          color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark main :where(p, span, small, label, li, td, th, strong, em, h1, h2, h3, h4, h5, h6, legend, summary, div) {
+          color: #F1F5FC !important;
           opacity: 1 !important;
           -webkit-text-fill-color: currentColor;
         }
+        .mhn-app-shell.mhn-theme-dark main :where([style*="background: white"], [style*="background: #fff"], [style*="background: rgb(255, 255, 255)"], [style*="background-color: white"]) {
+          background: #111C2E !important;
+          border-color: #33445F !important;
+        }
         .mhn-app-shell.mhn-theme-dark main :where(button, [role="button"]) {
-          color: #f3f6ff;
+          color: #F1F5FC;
         }
         .mhn-app-shell.mhn-theme-dark main :where(input, textarea, select) {
-          color: #f3f6ff !important;
-          background-color: #14243d !important;
-          border-color: #526b91 !important;
+          color: #F1F5FC !important;
+          background-color: #1B2A42 !important;
+          border-color: #526B91 !important;
           opacity: 1 !important;
-          -webkit-text-fill-color: #f3f6ff;
+          -webkit-text-fill-color: #F1F5FC;
           color-scheme: dark;
         }
         .mhn-app-shell.mhn-theme-dark main :where(input, textarea, select)::placeholder {
-          color: #b8c8e2 !important;
+          color: #B8C8E2 !important;
           opacity: 1 !important;
-          -webkit-text-fill-color: #b8c8e2;
+          -webkit-text-fill-color: #B8C8E2;
         }
         .mhn-app-shell.mhn-theme-dark main :where(a, .mhn-dashboard-kicker, .eyebrow, .text-link) {
-          color: #9fc2ff !important;
+          color: #60A5FA !important;
         }
-        .mhn-app-shell.mhn-theme-dark main :where([style*="color:"]) {
-          color: #e8efff !important;
-          -webkit-text-fill-color: currentColor;
+        .mhn-app-shell.mhn-theme-dark .mhn-mobile-bottom-nav {
+          background: rgba(17, 28, 46, .96) !important;
+          border-color: #33445F !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-mobile-nav-item {
+          color: #B9C7DD !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-mobile-nav-item.is-active {
+          color: #93C5FD !important;
+          background: #1B2A42 !important;
         }
         .mhn-app-shell.mhn-theme-dark main :where(svg) {
           opacity: 1;
