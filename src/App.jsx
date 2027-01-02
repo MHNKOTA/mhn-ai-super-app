@@ -6295,6 +6295,37 @@ Important:
               </div>
             </section>
 
+            {!isAdmin && (
+              <section className="mhn-student-dashboard" aria-labelledby="mhn-student-dashboard-title">
+                <div className="mhn-student-dashboard-heading">
+                  <div>
+                    <div className="mhn-dashboard-kicker">YOUR LEARNING SPACE</div>
+                    <h2 id="mhn-student-dashboard-title">Your learning dashboard</h2>
+                    <p>Choose a learning activity and continue at your own pace.</p>
+                  </div>
+                  <div className="mhn-dashboard-status"><span /> Ready when you are</div>
+                </div>
+                <div className="mhn-dashboard-actions">
+                  {[
+                    { title: "AI Tutor", detail: "Understand topics with guided explanations.", icon: Brain, action: "AI Tutor", label: "Open tutor" },
+                    { title: "Solve a question", detail: "Work through maths and science problems.", icon: Calculator, action: "Equation Solver", label: "Start solving" },
+                    { title: "Practice Tests", detail: "Try questions and review your answers.", icon: ClipboardList, action: "Practice Tests", label: "Take a test" },
+                    { title: "Study Library", detail: "Find notes and learning materials.", icon: BookOpen, action: "Digital Library", label: "Browse library" }
+                  ].map(item => {
+                    const Icon = item.icon;
+                    return (
+                      <button key={item.title} type="button" className="mhn-dashboard-action-card" onClick={() => goTo(item.action)}>
+                        <span className="mhn-dashboard-icon"><Icon size={21} /></span>
+                        <span className="mhn-dashboard-card-title">{item.title}</span>
+                        <span className="mhn-dashboard-card-detail">{item.detail}</span>
+                        <span className="mhn-dashboard-card-link">{item.label} <ArrowRight size={14} /></span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             {isAdmin && (
               <section style={{ marginTop: 28 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
@@ -8105,6 +8136,40 @@ Important:
         .mhn-theme-dark .mhn-mobile-nav-item { color: #b6c6e2; }
         .mhn-theme-dark .mhn-mobile-nav-item.is-active { color: #91b5ff; }
 
+
+        /* MHN AI 2.0: student dashboard quick-launch cards */
+        .mhn-student-dashboard { margin-top: 30px; }
+        .mhn-student-dashboard-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+        .mhn-dashboard-kicker { color: #5275c9; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; margin-bottom: 7px; }
+        .mhn-student-dashboard-heading h2 { margin: 0; color: #172b55; font-size: clamp(20px, 2.5vw, 25px); }
+        .mhn-student-dashboard-heading p { margin: 7px 0 0; color: #68748b; font-size: 13px; line-height: 1.55; }
+        .mhn-dashboard-status { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid #dce8e8; border-radius: 999px; background: #f5fbfa; color: #34796c; font-size: 11px; font-weight: 700; }
+        .mhn-dashboard-status span { width: 7px; height: 7px; border-radius: 50%; background: #37b995; box-shadow: 0 0 0 4px rgba(55,185,149,.12); }
+        .mhn-dashboard-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
+        .mhn-dashboard-action-card { min-width: 0; min-height: 190px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 18px; border: 1px solid #e2e9f5; border-radius: 17px; background: linear-gradient(155deg,#fff 0%,#f7f9ff 100%); color: #1b2e53; box-shadow: 0 5px 18px rgba(25,53,105,.045); cursor: pointer; transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+        .mhn-dashboard-action-card:hover { transform: translateY(-3px); border-color: #b8cafa; box-shadow: 0 12px 25px rgba(35,75,150,.10); }
+        .mhn-dashboard-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: #eaf0ff; color: #315efb; margin-bottom: 14px; }
+        .mhn-dashboard-card-title { color: #1b2e53; font-size: 14px; font-weight: 800; }
+        .mhn-dashboard-card-detail { margin-top: 7px; color: #68748b; font-size: 11px; line-height: 1.55; }
+        .mhn-dashboard-card-link { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 15px; color: #315efb; font-size: 11px; font-weight: 800; }
+        .mhn-theme-dark .mhn-dashboard-kicker { color: #9bb9ff; }
+        .mhn-theme-dark .mhn-student-dashboard-heading h2 { color: #f1f5ff !important; }
+        .mhn-theme-dark .mhn-student-dashboard-heading p { color: #b9c9e2 !important; }
+        .mhn-theme-dark .mhn-dashboard-status { background: #12352f; border-color: #285c51; color: #a8ebd9; }
+        .mhn-theme-dark .mhn-dashboard-action-card { background: linear-gradient(155deg,#172943 0%,#102039 100%); border-color: #304665; box-shadow: 0 7px 20px rgba(0,0,0,.12); }
+        .mhn-theme-dark .mhn-dashboard-action-card:hover { border-color: #668bd4; box-shadow: 0 12px 25px rgba(0,0,0,.22); }
+        .mhn-theme-dark .mhn-dashboard-icon { background: #233d68; color: #a9c4ff; }
+        .mhn-theme-dark .mhn-dashboard-card-title { color: #f1f5ff !important; }
+        .mhn-theme-dark .mhn-dashboard-card-detail { color: #b9c9e2 !important; }
+        .mhn-theme-dark .mhn-dashboard-card-link { color: #a9c4ff !important; }
+        @media (max-width: 900px) { .mhn-dashboard-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 480px) {
+          .mhn-student-dashboard { margin-top: 24px; }
+          .mhn-dashboard-actions { gap: 9px; }
+          .mhn-dashboard-action-card { min-height: 180px; padding: 14px; border-radius: 15px; }
+          .mhn-dashboard-icon { width: 38px; height: 38px; margin-bottom: 12px; }
+          .mhn-dashboard-status { font-size: 10px; }
+        }
 
         /* MHN AI 2.0: premium home dashboard hero */
         .mhn-home-hero {
