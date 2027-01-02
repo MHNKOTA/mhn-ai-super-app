@@ -1423,7 +1423,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         if (isLinearEquationsChapter && language === "English" && part >= 2) {
           const normalized = textAnswer.toLowerCase();
           const missing = [];
-          const workedExamples = (textAnswer.match(/worked example|example\s+\d+/gi) || []).length;
+          const workedExamples = (textAnswer.match(/worked example|example\s+\d+|word problem\s*\d+/gi) || []).length;
           if (/revised problem|let'?s refine the problem|wait, this gives|let'?s adjust|recalculating:/i.test(textAnswer)) missing.push("clean textbook wording without AI drafting notes or changed questions");
           // Reject cross-part topic leakage and repeated chapter introductions.
           const headings = textAnswer.split("\n").filter(line => {
