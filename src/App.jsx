@@ -4592,21 +4592,8 @@ export default function App() {
     const closeTimer = setTimeout(() => setSidebarMounted(false), 220);
     return () => clearTimeout(closeTimer);
   }, [menuOpen, sidebarMounted]);
-  const [theme, setTheme] = useState(() => {
-    try {
-      return localStorage.getItem("mhn-ai-theme") === "dark" ? "dark" : "light";
-    } catch {
-      return "light";
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("mhn-ai-theme", theme);
-    } catch {
-      // Theme still works for this session when storage is unavailable.
-    }
-  }, [theme]);
+  // The app now uses one consistent light theme. Dark mode has been removed.
+  const theme = "light";
 
   const [wasOffline, setWasOffline] = useState(() =>
     typeof navigator !== "undefined" && !navigator.onLine
@@ -6310,7 +6297,7 @@ Important:
   return (
     <div
       style={styles.app}
-      className={`mhn-app-shell${theme === "dark" ? " mhn-theme-dark" : ""}`}
+      className="mhn-app-shell"
       onTouchStart={handleAppTouchStart}
       onTouchEnd={handleAppTouchEnd}
     >
@@ -6525,17 +6512,6 @@ Important:
             <span style={{ fontSize: 13, color: "#65718a" }}>
               {session ? session.user.email : "Welcome to MHN EdTech"}
             </span>
-            <button
-              type="button"
-              className="mhn-theme-toggle"
-              onClick={() => setTheme(current => current === "dark" ? "light" : "dark")}
-              aria-label={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              aria-pressed={theme === "dark"}
-              title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
-            >
-              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-              <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
-            </button>
             <button
               type="button"
               className="mhn-install-button"
