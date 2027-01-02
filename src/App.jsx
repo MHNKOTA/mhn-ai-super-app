@@ -2375,7 +2375,7 @@ function PhysicsLab({ styles }) {
     setValues(current => ({ ...current, [selected]: current[selected].map((item, i) => i === index ? value : item) }));
   }
   return (
-    <section style={styles.panel}>
+    <section className="mhn-physics-lab" style={styles.panel}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <Atom size={28} color="#315efb" />
         <div>
@@ -4240,7 +4240,7 @@ function ChemistryLab({ styles }) {
   const smallButton = { ...styles.button, padding: "9px 12px", fontSize: 13 };
 
   return (
-    <section style={styles.panel}>
+    <section className="mhn-chemistry-lab" style={styles.panel}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <FlaskConical size={30} color="#315efb" />
         <div>
@@ -7133,7 +7133,7 @@ Important:
 
         {/* EQUATION SOLVER */}
         {active === "Equation Solver" && (
-          <section>
+          <section className="mhn-equation-solver">
             <div style={{
               ...styles.panel,
               background: "linear-gradient(120deg,#14264b,#315efb)",
@@ -8817,6 +8817,41 @@ Important:
         @media (prefers-reduced-motion: reduce) {
           .mhn-mobile-nav-item, .mobile-sidebar, .mobile-sidebar > aside { transition: none !important; animation: none !important; }
         }
+
+        /* Dark Mode readability fixes for the Physics Lab, Chemistry Lab and Equation Solver. */
+        .mhn-app-shell.mhn-theme-dark .mhn-photo-hint { color: #C5D2E5 !important; }
+        .mhn-app-shell.mhn-theme-dark .mhn-equation-solver [style*="background: #f3f6ff"] {
+          background: #1C2B43 !important; border: 1px solid #40516B !important; color: #E5EDFA !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab [style*="background: #f7f9fe"] {
+          background: #172338 !important; border-color: #40516B !important; color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab [style*="background: #eaf2ff"] {
+          background: #1C2F4B !important; border-color: #405A7A !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab [style*="color: #68748b"],
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab [style*="color: #52627a"],
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab [style*="color: #344054"] { color: #C5D2E5 !important; }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab [style*="color: #2448b9"],
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab [style*="color: #173b87"] { color: #A9C9FF !important; }
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab [style*="background: #f7f9fe"],
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab [style*="background: #f8faff"] {
+          background: #1C2B43 !important; border-color: #40516B !important; color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab [style*="background: #eaf2ff"] {
+          background: #1C2F4B !important; border-color: #405A7A !important; color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab [style*="background: #fff"] {
+          background: #172338 !important; border-color: #40516B !important; color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab [style*="color: #68748b"],
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab [style*="color: #52627a"] { color: #C5D2E5 !important; }
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab [style*="color: #173b87"] { color: #A9C9FF !important; }
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab button[style*="background: #edf1fa"],
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab button[style*="background: #f4f6fa"] {
+          background: #263A58 !important; border-color: #40516B !important; color: #F1F5FC !important;
+        }
+
         /* Dark Mode: controlled surfaces and readable text without blanket child overrides. */
         .mhn-app-shell.mhn-theme-dark { background: #0B1220 !important; color: #F1F5FC !important; }
         .mhn-app-shell.mhn-theme-dark main { background: #0B1220 !important; color: #F1F5FC; }
