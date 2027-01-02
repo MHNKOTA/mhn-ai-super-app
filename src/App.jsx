@@ -1299,17 +1299,17 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           return hasTwoByTwoNotation && hasEvaluationRule;
         };
         // Accept equivalent mathematical notation for reciprocal substitutions
-        // and non-zero domain restrictions, including LaTeX \\ne and prose.
+        // and non-zero domain restrictions, including LaTeX \ne and prose.
         const hasReciprocalSubstitutionCoverage = value => {
           const source = String(value || "").toLowerCase()
-            .replace(/\\\\(?:ne|neq)\\b/g, "!=")
+            .replace(/\\(?:ne|neq)\b/g, "!=")
             .replace(/[≠]/g, "!=")
-            .replace(/\\\\text\\s*\\{([^}]*)\\}/g, "$1")
-            .replace(/[\\\\$\\x60{}]/g, " ")
-            .replace(/\\s+/g, " ");
-          const hasReciprocal = /reciprocal substitution|reciprocal form|let\\s+1\\s*\\/\\s*[xy]|1\\s*\\/\\s*[xy]|u\\s*=\\s*1\\s*\\/\\s*x|v\\s*=\\s*1\\s*\\/\\s*y/i.test(source);
-          const xNonzero = /x\\s*(?:!=|not equal to)\\s*0|x\\s+(?:is|must be)\\s+non.?zero|x\\s+cannot be zero/i.test(source);
-          const yNonzero = /y\\s*(?:!=|not equal to)\\s*0|y\\s+(?:is|must be)\\s+non.?zero|y\\s+cannot be zero/i.test(source);
+            .replace(/\\text\s*\{([^}]*)\}/g, "$1")
+            .replace(/[\\$\x7b\x7d]/g, " ")
+            .replace(/\s+/g, " ");
+          const hasReciprocal = /reciprocal substitution|reciprocal form|let\s+1\s*\/\s*[xy]|1\s*\/\s*[xy]|u\s*=\s*1\s*\/\s*x|v\s*=\s*1\s*\/\s*y/i.test(source);
+          const xNonzero = /x\s*(?:!=|not equal to)\s*0|x\s+(?:is|must be)\s+non.?zero|x\s+cannot be zero/i.test(source);
+          const yNonzero = /y\s*(?:!=|not equal to)\s*0|y\s+(?:is|must be)\s+non.?zero|y\s+cannot be zero/i.test(source);
           return hasReciprocal && xNonzero && yNonzero;
         };
         if (isLinearEquationsChapter && language === "English") {
