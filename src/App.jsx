@@ -1380,14 +1380,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               textAnswer = String(repairedAnswer).trim();
             }
           }
-          // Convert common aligned-LaTeX output into valid standalone Markdown math before validation.
-          textAnswer = textAnswer.replace(
-            /\\\\\\[?\\s*\\\\begin\\s*\\{aligned\\}([\\s\\S]*?)\\\\end\\s*\\{aligned\\}\\s*\\\\\\]?/gi,
-            (_, block) => block.split(/\\\\\\\\/).map(row =>
-              row.replace(/^\\s*&\\s*/, "").replace(/\\s*&\\s*/g, " ").trim()
-            ).filter(Boolean).map(row => "$" + row + "$").join("\\n")
-          ).replace(/\\\\text\\s*\\{([^{}]*)\\}/gi, "$1")
-           .replace(/(^|[^\\w])&(?=\\s*=)/gm, "$1");
+          // Final safety check: reject any raw aligned-LaTeX commands left after the repair pass.
           if (/\\\\begin\\s*\\{aligned\\}|\\\\end\\s*\\{aligned\\}|&\\s*=|\\\\text\\s*\\{/i.test(textAnswer)) {
             failScope("raw or broken LaTeX detected; rewrite equations in valid Markdown math delimiters");
           }
