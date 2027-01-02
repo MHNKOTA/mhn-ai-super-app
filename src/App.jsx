@@ -13,7 +13,7 @@ import {
   Globe, Menu, X, ArrowRight, FileText, Library,
   Home, ClipboardList, User, Filter, Upload,
   LogOut, Download, Send, MessageCircle, ExternalLink,
-  CheckCircle, XCircle, RotateCcw, Mic, MicOff, Plus, Moon, Sun
+  CheckCircle, XCircle, RotateCcw, Mic, MicOff, Plus
 } from "lucide-react";
 
 import { supabase } from "./supabase";
@@ -4591,13 +4591,8 @@ export default function App() {
     const closeTimer = setTimeout(() => setSidebarMounted(false), 220);
     return () => clearTimeout(closeTimer);
   }, [menuOpen, sidebarMounted]);
-  const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem("mhn-ai-theme") === "dark" ? "dark" : "light"; }
-    catch { return "light"; }
-  });
-  useEffect(() => {
-    try { localStorage.setItem("mhn-ai-theme", theme); } catch {}
-  }, [theme]);
+  // Dark Mode is disabled; keep the app in its stable light theme.
+  const theme = "light";
 
   const [wasOffline, setWasOffline] = useState(() =>
     typeof navigator !== "undefined" && !navigator.onLine
@@ -6516,18 +6511,6 @@ Important:
             <span style={{ fontSize: 13, color: "#65718a" }}>
               {session ? session.user.email : "Welcome to MHN EdTech"}
             </span>
-            <button
-              type="button"
-              className="mhn-theme-toggle"
-              onClick={() => setTheme(current => current === "dark" ? "light" : "dark")}
-              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-              aria-pressed={theme === "dark"}
-              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            >
-              {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-              <span>{theme === "dark" ? "Light" : "Dark"} mode</span>
-            </button>
-
             <button
               type="button"
               className="mhn-install-button"
