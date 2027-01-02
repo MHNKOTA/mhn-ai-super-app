@@ -1147,7 +1147,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
                 ? [
                     "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed " + language + " notes for Linear Equations in Two Variables.",
                     "Write ONLY Part 3: (7) Cramer's Rule, (8) equations reducible to linear form, (9) word problems. Do not repeat Parts 1-2.",
-                    "Cramer's Rule: calculate D, Dx and Dy. You MUST include this exact standalone sentence, verbatim and in plain text: 'If D ≠ 0, the system has a unique solution.' Immediately after it, write x = Dx/D and y = Dy/D, and explain that division by D is valid only when D is nonzero. Do not replace the required sentence with a paraphrase, symbols alone, or a formula alone. Then explain both D = 0 outcomes: no solution or infinitely many solutions, using consistency to distinguish them. Reducible equations: show reciprocal substitutions, state excluded values, reverse substitution and check original equations. Give THREE fully solved word problems labelled Word Problem 1, Word Problem 2 and Word Problem 3, each with variable definitions, equation formation and verification.",
+                    "Cramer's Rule: calculate D, Dx and Dy. You MUST include this exact standalone sentence, verbatim and in plain text: 'If D ≠ 0, the system has a unique solution.' Immediately after it, write x = Dx/D and y = Dy/D, and explain that division by D is valid only when D is nonzero. Do not replace the required sentence with a paraphrase, symbols alone, or a formula alone. Then explain both D = 0 outcomes: no solution or infinitely many solutions, using consistency to distinguish them. Reducible equations: explicitly demonstrate reciprocal substitutions such as u = 1/x and v = 1/y. Before taking either reciprocal, state clearly that x ≠ 0 and y ≠ 0; explain these are domain restrictions because division by zero is undefined. Show reverse substitution and verify the result in the original equations. Include the exact plain-language statement: 'The reciprocal substitutions are valid only when x and y are both non-zero.' Give THREE fully solved word problems labelled Word Problem 1, Word Problem 2 and Word Problem 3, each with variable definitions, equation formation and verification.",
                     "Begin directly with the numbered heading 'Cramer's Rule'. Do not use a generic heading named 'Introduction', do not write a chapter introduction or repeat any Part 1 or Part 2 lesson. Use numbered Markdown headings for the three assigned topics, complete calculations and clear explanations. No roadmap, title or filler."
                   ].join("\n")
                 : [
@@ -1298,6 +1298,20 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             /product\s+of\s+a\s+and\s+d\s+minus\s+(?:the\s+)?product\s+of\s+b\s+and\s+c/i.test(source);
           return hasTwoByTwoNotation && hasEvaluationRule;
         };
+        // Accept equivalent mathematical notation for reciprocal substitutions
+        // and non-zero domain restrictions, including LaTeX \\ne and prose.
+        const hasReciprocalSubstitutionCoverage = value => {
+          const source = String(value || "").toLowerCase()
+            .replace(/\\\\(?:ne|neq)\\b/g, "!=")
+            .replace(/[≠]/g, "!=")
+            .replace(/\\\\text\\s*\\{([^}]*)\\}/g, "$1")
+            .replace(/[\\\\$\\x60{}]/g, " ")
+            .replace(/\\s+/g, " ");
+          const hasReciprocal = /reciprocal substitution|reciprocal form|let\\s+1\\s*\\/\\s*[xy]|1\\s*\\/\\s*[xy]|u\\s*=\\s*1\\s*\\/\\s*x|v\\s*=\\s*1\\s*\\/\\s*y/i.test(source);
+          const xNonzero = /x\\s*(?:!=|not equal to)\\s*0|x\\s+(?:is|must be)\\s+non.?zero|x\\s+cannot be zero/i.test(source);
+          const yNonzero = /y\\s*(?:!=|not equal to)\\s*0|y\\s+(?:is|must be)\\s+non.?zero|y\\s+cannot be zero/i.test(source);
+          return hasReciprocal && xNonzero && yNonzero;
+        };
         if (isLinearEquationsChapter && language === "English") {
           const normalizedForHeadings = textAnswer
             .replace(/([^\n])\s+(#{1,6}\s+)/g, "$1\n$2")
@@ -1376,7 +1390,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             require(/cramer'?s rule/i.test(lower) && /d_x|dx/i.test(lower) && /d_y|dy/i.test(lower), "Cramer's Rule with D, Dx and Dy");
             require(/d\s*≠\s*0|d\s*!=\s*0|d is non.?zero/i.test(lower), "the condition D ≠ 0");
             require(/d\s*=\s*0/i.test(lower) && /no solution/i.test(lower) && /infinitely many solutions/i.test(lower), "both D = 0 outcomes");
-            require(/reciprocal substitution|let\s+1\s*\/\s*x|1\s*\/\s*x/i.test(lower) && /x\s*≠\s*0/i.test(lower) && /y\s*≠\s*0/i.test(lower), "reciprocal substitutions and domain restrictions");
+            require(hasReciprocalSubstitutionCoverage(textAnswer), "reciprocal substitutions and domain restrictions (state that x and y are non-zero before taking reciprocals)");
             const problemLabels = (lower.match(/(?:word problem|application)\s*(?:\d+|one|two|three|:)/g) || []).length;
             require(problemLabels >= 3, "three separately identified word problems");
           } else if (part === 4) {
@@ -1455,7 +1469,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             if (!/cramer'?s rule/i.test(normalized) || !/d_x|dx/i.test(normalized) || !/d_y|dy/i.test(normalized)) missing.push("Cramer's Rule with D, Dx and Dy");
             if (!/d\s*≠\s*0|d\s*!=\s*0|d is non.?zero/i.test(normalized)) missing.push("the condition D ≠ 0");
             if (!/d\s*=\s*0/i.test(normalized) || !/no solution|infinitely many solutions/i.test(normalized)) missing.push("the possible outcomes when D = 0");
-            if (!/reciprocal substitution|let\s+1\s*\/\s*x|1\s*\/\s*x/i.test(normalized) || !/x\s*≠\s*0/i.test(normalized) || !/y\s*≠\s*0/i.test(normalized)) missing.push("reciprocal substitutions and domain restrictions");
+            if (!hasReciprocalSubstitutionCoverage(textAnswer)) missing.push("reciprocal substitutions and domain restrictions");
             const wordProblemCount = (normalized.match(/word problem\s*(?:\d|—|:)|worked example[^\n]*word problem|application\s*(?:\d|—|:)/g) || []).length;
             if (!/word problem|application/i.test(normalized) || wordProblemCount < 3) missing.push("at least three separately identified word problems");
             if (workedExamples < 3) missing.push("at least three worked examples");
