@@ -1372,9 +1372,9 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             failScope("raw or broken LaTeX detected; rewrite equations in valid Markdown math delimiters");
           }
           if (part === 4) {
-            require(/(?:^|\\n)\\s*#{1,4}\\s*(?:\\d+\\.?\\s*)?(?:consolidated )?revision/i.test(textAnswer), "a clearly labelled revision section");
-            require(/(?:^|\\n)\\s*#{1,4}\\s*(?:\\d+\\.?\\s*)?common mistakes/i.test(textAnswer), "a clearly labelled common mistakes section");
-            require(/(?:^|\\n)\\s*#{1,4}\\s*(?:\\d+\\.?\\s*)?(?:graded )?practice/i.test(textAnswer), "a clearly labelled practice section");
+            require(/(?:^|\n)\s*#{1,4}\s*(?:\d+\.?\s*)?(?:consolidated )?revision/i.test(textAnswer), "a clearly labelled revision section");
+            require(/(?:^|\n)\s*#{1,4}\s*(?:\d+\.?\s*)?common mistakes/i.test(textAnswer), "a clearly labelled common mistakes section");
+            require(/(?:^|\n)\s*#{1,4}\s*(?:\d+\.?\s*)?(?:graded )?practice/i.test(textAnswer), "a clearly labelled practice section");
           }
           function require(condition, label) { if (!condition) failScope("missing required coverage: " + label); }
           if (part === 1) {
