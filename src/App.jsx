@@ -669,7 +669,7 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
       </div>
       <div className="mhn-mic-help" style={{ color: "#68748b", fontSize: 12, margin: "5px 2px 12px" }}>
         {listening ? "Microphone is listening. Press Stop microphone when finished." : "Use the microphone button to speak your question."}
-      </div>}
+      </div>
 
 
     </div>
