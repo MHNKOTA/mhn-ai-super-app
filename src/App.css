@@ -466,3 +466,78 @@ footer p, footer span { color: #8290aa; font-size: 11px; }
   .feature-grid { grid-template-columns: 1fr; }
   .portal-grid { grid-template-columns: 1fr; }
 }
+
+
+/* PWA installation controls */
+.mhn-install-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #cbd8f2;
+  border-radius: 10px;
+  background: linear-gradient(120deg, #397cff, #7556f5);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .18s ease, filter .18s ease;
+}
+.mhn-install-button:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+.mhn-install-button:focus-visible {
+  outline: 3px solid #86b7ff;
+  outline-offset: 2px;
+}
+.mhn-install-button:disabled {
+  cursor: default;
+  opacity: .78;
+}
+.mhn-install-help {
+  margin: 12px 5% 0;
+  padding: 14px 16px;
+  border: 1px solid #cbd8f2;
+  border-radius: 12px;
+  background: #f2f6ff;
+  color: #1b2942;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.mhn-install-help p {
+  margin: 5px 0 10px;
+}
+.mhn-install-help button {
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 11px;
+  background: #315efb;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mhn-theme-dark .mhn-install-help {
+  border-color: #344b70;
+  background: #14213a;
+  color: #e4edff;
+}
+.mhn-theme-dark .mhn-install-help p {
+  color: #c2d0e8;
+}
+@media (max-width: 700px) {
+  .mhn-install-button {
+    min-height: 34px;
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+  .mhn-install-help {
+    margin-right: 18px;
+    margin-left: 18px;
+  }
+}
