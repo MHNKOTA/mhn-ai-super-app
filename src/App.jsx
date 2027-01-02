@@ -1372,7 +1372,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             failScope("raw or broken LaTeX detected; rewrite equations in valid Markdown math delimiters");
           }
           if (part === 4) {
-            require(/(?:^|\n)\s*(?:#{1,4}\s*)?(?:10[.)]\s*)?(?:consolidated\s+)?revision(?:\s+summary)?\s*:?[ \t]*(?:\n|$)/im.test(textAnswer), "a clearly labelled revision section");
+            const partFourHeadings = textAnswer.split(/\r?\n/).map(line =>\n              line.replace(/^\s*#{1,6}\s*/, "").replace(/\*\*|__|\*|_/g, "").replace(/^\s*10[.)]\s*/, "").trim()\n            );\n            require(partFourHeadings.some(line => /^(?:consolidated\s+)?revision(?:\s+summary)?\s*:?[ \t]*$/i.test(line)), "a clearly labelled revision section");
             require(/(?:^|\n)\s*#{1,4}\s*(?:\d+\.?\s*)?common mistakes/i.test(textAnswer), "a clearly labelled common mistakes section");
             require(/(?:^|\n)\s*#{1,4}\s*(?:\d+\.?\s*)?(?:graded )?practice/i.test(textAnswer), "a clearly labelled practice section");
           }
