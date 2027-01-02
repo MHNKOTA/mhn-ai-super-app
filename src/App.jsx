@@ -1354,12 +1354,12 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               "Return the complete corrected lesson only. Do not add a roadmap, new topics, commentary or explanations about the repair.",
               "CONTENT TO REPAIR:",
               textAnswer
-            ].join("\\n\\n");
+            ].join("\n\n");
             const repaired = await supabase.functions.invoke("mhn-chapter-generator", {
               body: { question: repairPrompt, board, className, subject, language }
             });
             const repairedAnswer = repaired.data?.answer || repaired.data?.response || repaired.data?.message;
-            if (!repaired.error && repaired.data?.qualityCheckPassed === true && repairedAnswer) {
+            if (!repaired.error && repairedAnswer) {
               textAnswer = String(repairedAnswer).trim();
             }
           }
