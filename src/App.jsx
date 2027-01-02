@@ -8373,6 +8373,33 @@ Important:
           touch-action: pan-x pan-y;
         }
 
+        /* Smooth, lightweight interaction defaults across the app. */
+        .mhn-app-shell {
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+        .mhn-app-shell main {
+          scroll-behavior: smooth;
+          animation-duration: .18s;
+        }
+        .mhn-app-shell main section[style],
+        .mhn-app-shell main .practice-markdown,
+        .mhn-app-shell main .tutor-answer {
+          animation: none;
+        }
+        .mhn-app-shell main button,
+        .mhn-app-shell main a,
+        .mhn-app-shell main [role="button"] {
+          -webkit-tap-highlight-color: transparent;
+        }
+        @media (hover: hover) and (pointer: fine) {
+          .mhn-app-shell main button:not(:disabled),
+          .mhn-app-shell main a,
+          .mhn-app-shell main [role="button"] {
+            backface-visibility: hidden;
+          }
+        }
+
         .desktop-sidebar {
           display: block;
         }
