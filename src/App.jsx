@@ -1313,6 +1313,10 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           return hasReciprocal && xNonzero && yNonzero;
         };
         if (isLinearEquationsChapter && language === "English") {
+          // Part titles belong in the document title, not repeated as a body heading.
+          if (part >= 2) {
+            textAnswer = textAnswer.replace(/^\s{0,3}#{1,6}\s*\**Linear Equations in Two Variables\**\s*$/gim, "").trim();
+          }
           const normalizedForHeadings = textAnswer
             .replace(/([^\n])\s+(#{1,6}\s+)/g, "$1\n$2")
             .replace(/---\s*(#{1,6}\s+)/g, "\n$1");
@@ -1351,7 +1355,15 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           if (part === 4 && /\b(introduction to linear equations|elimination method explained|substitution method explained|graphical method explained|cramer'?s rule explained)\b/i.test(textAnswer)) {
             failScope("Part 4 must be a revision and practice section, not another full lesson");
           }
-          if (/\\\\begin\\s*\\{aligned\\}|\\\\end\\s*\\{aligned\\}|&=|\\\\text\\s*\\{/i.test(textAnswer)) {
+          // Convert common aligned-LaTeX output into valid standalone Markdown math before validation.
+          textAnswer = textAnswer.replace(
+            /\\\\\\[?\\s*\\\\begin\\s*\\{aligned\\}([\\s\\S]*?)\\\\end\\s*\\{aligned\\}\\s*\\\\\\]?/gi,
+            (_, block) => block.split(/\\\\\\\\/).map(row =>
+              row.replace(/^\\s*&\\s*/, "").replace(/\\s*&\\s*/g, " ").trim()
+            ).filter(Boolean).map(row => "$" + row + "$").join("\\n")
+          ).replace(/\\\\text\\s*\\{([^{}]*)\\}/gi, "$1")
+           .replace(/(^|[^\\w])&(?=\\s*=)/gm, "$1");
+          if (/\\\\begin\\s*\\{aligned\\}|\\\\end\\s*\\{aligned\\}|&\\s*=|\\\\text\\s*\\{/i.test(textAnswer)) {
             const repairPrompt = [
               "Repair the following Class 10 mathematics lesson without changing its mathematics, examples, numerical values, order or meaning.",
               "Rewrite EVERY equation using valid Markdown math: $...$ for inline equations and $...$ for display equations on separate lines.",
@@ -1368,7 +1380,15 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
               textAnswer = String(repairedAnswer).trim();
             }
           }
-          if (/\\\\begin\\s*\\{aligned\\}|\\\\end\\s*\\{aligned\\}|&=|\\\\text\\s*\\{/i.test(textAnswer)) {
+          // Convert common aligned-LaTeX output into valid standalone Markdown math before validation.
+          textAnswer = textAnswer.replace(
+            /\\\\\\[?\\s*\\\\begin\\s*\\{aligned\\}([\\s\\S]*?)\\\\end\\s*\\{aligned\\}\\s*\\\\\\]?/gi,
+            (_, block) => block.split(/\\\\\\\\/).map(row =>
+              row.replace(/^\\s*&\\s*/, "").replace(/\\s*&\\s*/g, " ").trim()
+            ).filter(Boolean).map(row => "$" + row + "$").join("\\n")
+          ).replace(/\\\\text\\s*\\{([^{}]*)\\}/gi, "$1")
+           .replace(/(^|[^\\w])&(?=\\s*=)/gm, "$1");
+          if (/\\\\begin\\s*\\{aligned\\}|\\\\end\\s*\\{aligned\\}|&\\s*=|\\\\text\\s*\\{/i.test(textAnswer)) {
             failScope("raw or broken LaTeX detected; rewrite equations in valid Markdown math delimiters");
           }
           if (part === 4) {
