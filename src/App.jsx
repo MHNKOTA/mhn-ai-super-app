@@ -13,7 +13,7 @@ import {
   Globe, Menu, X, ArrowRight, FileText, Library,
   Home, ClipboardList, User, Filter, Upload,
   LogOut, Download, Send, MessageCircle, ExternalLink,
-  CheckCircle, XCircle, RotateCcw, Mic, MicOff, Plus
+  CheckCircle, XCircle, RotateCcw, Mic, MicOff, Plus, Moon, Sun
 } from "lucide-react";
 
 import { supabase } from "./supabase";
@@ -4563,6 +4563,13 @@ function ChemistryLab({ styles }) {
 export default function App() {
   const [active, setActive] = useState("Home");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem("mhn-ai-theme") === "dark" ? "dark" : "light"; }
+    catch { return "light"; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("mhn-ai-theme", theme); } catch {}
+  }, [theme]);
   const navigationHistoryRef = React.useRef([]);
   const touchStartRef = React.useRef(null);
   const [canGoBack, setCanGoBack] = useState(false);
@@ -6156,7 +6163,7 @@ Important:
   }
 
   return (
-    <div style={styles.app}>
+    <div style={styles.app} className={`mhn-app-shell${theme === "dark" ? " mhn-theme-dark" : ""}`}>
       <div className="desktop-sidebar">
         <Sidebar />
       </div>
@@ -6232,6 +6239,17 @@ Important:
             <span style={{ fontSize: 13, color: "#65718a" }}>
               {session ? session.user.email : "Welcome to MHN EdTech"}
             </span>
+            <button
+              type="button"
+              className="mhn-theme-toggle"
+              onClick={() => setTheme(current => current === "dark" ? "light" : "dark")}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              aria-pressed={theme === "dark"}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            >
+              {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+              <span>{theme === "dark" ? "Light" : "Dark"} mode</span>
+            </button>
 
             {session && (
               <button style={styles.button} onClick={handleLogout}>
@@ -8044,6 +8062,28 @@ Important:
         .mhn-mobile-bottom-nav {
           display: none;
         }
+
+        /* MHN AI 2.0: accessible app-wide appearance switch */
+        .mhn-app-shell { transition: background-color .22s ease, color .22s ease; }
+        .mhn-theme-toggle {
+          min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+          padding: 0 12px; border: 1px solid #dbe3f1; border-radius: 11px; color: #29436f;
+          background: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+          transition: background .2s ease, border-color .2s ease, transform .2s ease;
+        }
+        .mhn-theme-toggle:hover { transform: translateY(-1px); border-color: #91adf7; }
+        .mhn-theme-dark { background: #081326 !important; color: #e8eefc !important; }
+        .mhn-theme-dark main { background: #081326 !important; color: #e8eefc !important; }
+        .mhn-theme-dark main > div:first-child { border-bottom: 1px solid #263754; padding-bottom: 15px; }
+        .mhn-theme-dark main h2, .mhn-theme-dark main h3 { color: #e8eefc; }
+        .mhn-theme-dark main [style*="color: rgb(101, 113, 138)"],
+        .mhn-theme-dark main [style*="color: rgb(104, 116, 139)"],
+        .mhn-theme-dark main [style*="color: rgb(103, 113, 138)"] { color: #aab9d3 !important; }
+        .mhn-theme-dark .mhn-theme-toggle { color: #e6edff; background: #172743; border-color: #344968; }
+        .mhn-theme-dark .mhn-mobile-bottom-nav { background: rgba(12, 27, 49, .92); border-color: rgba(137, 165, 211, .24); }
+        .mhn-theme-dark .mhn-mobile-nav-item { color: #b6c6e2; }
+        .mhn-theme-dark .mhn-mobile-nav-item.is-active { color: #91b5ff; }
+
 
         /* MHN AI 2.0: premium home dashboard hero */
         .mhn-home-hero {
