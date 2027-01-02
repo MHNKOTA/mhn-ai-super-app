@@ -464,6 +464,7 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
   const textareaRef = React.useRef(null);
   const [mathKeypadOpen, setMathKeypadOpen] = useState(false);
   const [toolsPopupOpen, setToolsPopupOpen] = useState(false);
+  const toolsMenuRef = React.useRef(null);
   const mathKeys = [
     ["7", "8", "9", "÷", "×"],
     ["4", "5", "6", "−", "+"],
@@ -575,6 +576,21 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
     }
   }
 
+  useEffect(() => {
+    if (!toolsPopupOpen) return;
+    const closeMenu = event => {
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(event.target)) {
+        setToolsPopupOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", closeMenu);
+    document.addEventListener("touchstart", closeMenu);
+    return () => {
+      document.removeEventListener("mousedown", closeMenu);
+      document.removeEventListener("touchstart", closeMenu);
+    };
+  }, [toolsPopupOpen]);
+
   useEffect(() => () => {
     keepListeningRef.current = false;
     try { recognitionRef.current?.abort(); } catch { /* Ignore cleanup errors. */ }
@@ -633,24 +649,27 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
           placeholder={placeholder}
           required={required}
         />
-        <div className="mhn-plus-row" style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px 10px", borderTop: "1px solid #edf0f5" }}>
-          <button type="button" className="mhn-plus-button" aria-label="More question tools" aria-expanded={toolsPopupOpen} onClick={() => setToolsPopupOpen(open => !open)} style={{ width: 38, height: 38, borderRadius: 10, border: "1px solid #cbd7ff", background: "#eaf0ff", color: "#2448b9", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+        <div ref={toolsMenuRef} style={{ position: "relative", borderTop: "1px solid #edf0f5", padding: "8px 12px 10px", display: "flex", alignItems: "center", gap: 9 }}>
+          <button type="button" aria-label="Open attachments and tools" title="Add attachments and tools" aria-expanded={toolsPopupOpen} onClick={() => setToolsPopupOpen(open => !open)} style={{ width: 36, height: 36, borderRadius: "50%", border: "1px solid #d7dce5", background: toolsPopupOpen ? "#e9edf5" : "#f5f6f8", color: "#202a3a", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
             <Plus size={21} />
           </button>
           {photoFile && <span className="mhn-photo-selected" title={photoFile.name}>Photo attached: {photoFile.name}</span>}
-          <span style={{ color: "#778196", fontSize: 12 }}>Add tools</span>
+          {toolsPopupOpen && (
+            <div role="menu" aria-label="Question tools" style={{ position: "absolute", zIndex: 50, left: 10, bottom: 52, width: "min(310px, calc(100% - 20px))", padding: 8, border: "1px solid #e1e4e9", borderRadius: 16, background: "#fff", boxShadow: "0 8px 28px rgba(15,23,42,.18)", display: "flex", flexDirection: "column", gap: 4 }}>
+              {onPhotoChange && (
+                <div style={{ padding: 4 }}>
+                  <PhotoQuestionInput file={photoFile} onChange={file => { onPhotoChange(file); if (file) setToolsPopupOpen(false); }} disabled={photoDisabled} />
+                </div>
+              )}
+              <button type="button" role="menuitem" onClick={() => { setMathKeypadOpen(open => !open); setToolsPopupOpen(false); }} style={{ width: "100%", minHeight: 44, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 12, padding: "10px 12px", border: 0, borderRadius: 10, background: "transparent", color: "#202a3a", cursor: "pointer", fontSize: 14, fontWeight: 600 }}>
+                <Calculator size={19} /> {mathKeypadOpen ? "Hide Math Keypad" : "Scientific Math Keypad"}
+              </button>
+              <button type="button" role="menuitem" onClick={() => { toggleVoiceInput(); setToolsPopupOpen(false); }} style={{ width: "100%", minHeight: 44, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 12, padding: "10px 12px", border: 0, borderRadius: 10, background: "transparent", color: "#202a3a", cursor: "pointer", fontSize: 14, fontWeight: 600 }}>
+                {listening ? <MicOff size={19} /> : <Mic size={19} />} {listening ? "Stop microphone" : "Start microphone"}
+              </button>
+            </div>
+          )}
         </div>
-        {toolsPopupOpen && (
-          <div role="menu" aria-label="Question tools" style={{ margin: "0 12px 12px", padding: 10, border: "1px solid #d7e2f3", borderRadius: 12, background: "#f8faff", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8 }}>
-            {onPhotoChange && <PhotoQuestionInput file={photoFile} onChange={file => { onPhotoChange(file); if (file) setToolsPopupOpen(false); }} disabled={photoDisabled} />}
-            <button type="button" role="menuitem" onClick={() => { setMathKeypadOpen(open => !open); setToolsPopupOpen(false); }} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9", border: "1px solid #cbd7ff" }}>
-              <Calculator size={16} /> {mathKeypadOpen ? "Hide Math Keypad" : "Scientific Math Keypad"}
-            </button>
-            <button type="button" role="menuitem" onClick={() => { toggleVoiceInput(); setToolsPopupOpen(false); }} style={{ ...styles.button, background: listening ? "#b42318" : "#eaf0ff", color: listening ? "white" : "#2448b9", border: "1px solid #cbd7ff" }}>
-              {listening ? <MicOff size={16} /> : <Mic size={16} />} {listening ? "Stop microphone" : "Start Microphone"}
-            </button>
-          </div>
-        )}
         {mathKeypadOpen && (
           <div className="mhn-scientific-keypad" role="group" aria-label="Scientific math keypad" style={{ margin: "0 12px 10px" }}>
             {mathKeys.flat().map((key, index) => (
