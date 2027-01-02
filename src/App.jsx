@@ -620,9 +620,23 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
           max-width: 100%; box-sizing: border-box; font-size: 15px;
         }
         .mhn-question-input .mhn-question-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-        .mhn-scientific-keypad { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 7px; padding: 10px; margin: 8px 0 12px; border: 1px solid #d7e2f3; border-radius: 12px; background: #f5f8ff; }
+        .mhn-tools-popup { position: absolute; z-index: 50; left: 10px; bottom: 52px; width: min(310px, calc(100% - 20px)); padding: 8px; border: 1px solid #e1e4e9; border-radius: 16px; background: #fff; color: #202a3a; box-shadow: 0 8px 28px rgba(15,23,42,.18); display: flex; flex-direction: column; gap: 4px; }
+        .mhn-tool-menu-item:hover { background: #f0f4ff !important; }
+        .mhn-keypad-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px 0; color: #203b70; font-size: 13px; }
+        .mhn-keypad-close, .mhn-mic-stop { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 6px 10px; border: 1px solid #cbd7eb; border-radius: 9px; background: #fff; color: #254477; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .mhn-mic-stop { border-color: #f0c5c5; background: #fff5f5; color: #a51d2d; }
+        .mhn-scientific-keypad { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 7px; padding: 10px; margin: 8px 0 0; border: 1px solid #d7e2f3; border-radius: 12px; background: #f5f8ff; }
         .mhn-scientific-keypad button { min-width: 0; min-height: 44px; border: 1px solid #d4def0; border-radius: 9px; background: white; color: #203b70; font-size: 16px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
         .mhn-scientific-keypad button:active { background: #dce8ff; }
+        .mhn-theme-dark .mhn-question-input .mhn-tools-popup { background: #13243e; border-color: #405778; color: #edf4ff; box-shadow: 0 12px 32px rgba(0,0,0,.42); }
+        .mhn-theme-dark .mhn-question-input .mhn-tool-menu-item { color: #edf4ff !important; }
+        .mhn-theme-dark .mhn-question-input .mhn-tool-menu-item:hover { background: #233b60 !important; }
+        .mhn-theme-dark .mhn-question-input .mhn-keypad-heading { color: #edf4ff; }
+        .mhn-theme-dark .mhn-question-input .mhn-keypad-close { background: #203858; border-color: #506b91; color: #f0f5ff; }
+        .mhn-theme-dark .mhn-question-input .mhn-scientific-keypad { background: #12243d; border-color: #405778; }
+        .mhn-theme-dark .mhn-question-input .mhn-scientific-keypad button { background: #203858; border-color: #49658b; color: #f0f5ff; }
+        .mhn-theme-dark .mhn-question-input .mhn-scientific-keypad button:active { background: #31558a; }
+        .mhn-theme-dark .mhn-question-input .mhn-mic-stop { background: #482632; border-color: #854456; color: #ffdce3; }
         @media (max-width: 600px) { .mhn-scientific-keypad { gap: 6px; padding: 8px; } .mhn-scientific-keypad button { min-height: 48px; font-size: 17px; } }
         .mhn-math-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
         @media (max-width: 600px) {
@@ -655,23 +669,25 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
           </button>
           {photoFile && <span className="mhn-photo-selected" title={photoFile.name}>Photo attached: {photoFile.name}</span>}
           {toolsPopupOpen && (
-            <div role="menu" aria-label="Question tools" style={{ position: "absolute", zIndex: 50, left: 10, bottom: 52, width: "min(310px, calc(100% - 20px))", padding: 8, border: "1px solid #e1e4e9", borderRadius: 16, background: "#fff", boxShadow: "0 8px 28px rgba(15,23,42,.18)", display: "flex", flexDirection: "column", gap: 4 }}>
+            <div className="mhn-tools-popup" role="menu" aria-label="Question tools">
               {onPhotoChange && (
                 <div style={{ padding: 4 }}>
                   <PhotoQuestionInput file={photoFile} onChange={file => { onPhotoChange(file); if (file) setToolsPopupOpen(false); }} disabled={photoDisabled} />
                 </div>
               )}
-              <button type="button" role="menuitem" onClick={() => { setMathKeypadOpen(open => !open); setToolsPopupOpen(false); }} style={{ width: "100%", minHeight: 44, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 12, padding: "10px 12px", border: 0, borderRadius: 10, background: "transparent", color: "#202a3a", cursor: "pointer", fontSize: 14, fontWeight: 600 }}>
+              <button type="button" role="menuitem" onClick={() => { setMathKeypadOpen(open => !open); setToolsPopupOpen(false); }} className="mhn-tool-menu-item" style={{ width: "100%", minHeight: 44, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 12, padding: "10px 12px", border: 0, borderRadius: 10, background: "transparent", color: "#202a3a", cursor: "pointer", fontSize: 14, fontWeight: 600 }}>
                 <Calculator size={19} /> {mathKeypadOpen ? "Hide Math Keypad" : "Scientific Math Keypad"}
               </button>
-              <button type="button" role="menuitem" onClick={() => { toggleVoiceInput(); setToolsPopupOpen(false); }} style={{ width: "100%", minHeight: 44, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 12, padding: "10px 12px", border: 0, borderRadius: 10, background: "transparent", color: "#202a3a", cursor: "pointer", fontSize: 14, fontWeight: 600 }}>
+              <button type="button" role="menuitem" onClick={() => { toggleVoiceInput(); setToolsPopupOpen(false); }} className="mhn-tool-menu-item" style={{ width: "100%", minHeight: 44, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 12, padding: "10px 12px", border: 0, borderRadius: 10, background: "transparent", color: "#202a3a", cursor: "pointer", fontSize: 14, fontWeight: 600 }}>
                 {listening ? <MicOff size={19} /> : <Mic size={19} />} {listening ? "Stop microphone" : "Start microphone"}
               </button>
             </div>
           )}
         </div>
         {mathKeypadOpen && (
-          <div className="mhn-scientific-keypad" role="group" aria-label="Scientific math keypad" style={{ margin: "0 12px 10px" }}>
+          <div className="mhn-keypad-panel" style={{ margin: "0 12px 10px" }}>
+            <div className="mhn-keypad-heading"><strong>Scientific Math Keypad</strong><button type="button" className="mhn-keypad-close" onClick={() => setMathKeypadOpen(false)} aria-label="Close scientific math keypad" title="Close keypad"><X size={17} /><span>Close</span></button></div>
+            <div className="mhn-scientific-keypad" role="group" aria-label="Scientific math keypad">
             {mathKeys.flat().map((key, index) => (
               <button key={key + index} type="button" onMouseDown={event => event.preventDefault()} onClick={() => insertMathKey(key)} aria-label={key === "×" ? "multiply" : key === "÷" ? "divide" : key}>
                 {key}
@@ -679,12 +695,14 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
             ))}
             <button type="button" onClick={() => insertMathKey(" ") }>Space</button>
             <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => { const field = textareaRef.current; const current = valueRef.current || ""; const start = field?.selectionStart ?? current.length; const end = field?.selectionEnd ?? current.length; const from = start === end ? Math.max(0, start - 1) : start; const updated = current.slice(0, from) + current.slice(end); valueRef.current = updated; onChange(updated); requestAnimationFrame(() => { field?.focus(); field?.setSelectionRange(from, from); }); }}>⌫</button>
+            </div>
           </div>
         )}
         {voiceError && <p role="status" style={{ color: "#b42318", fontSize: 12, margin: "0 12px 10px" }}>{voiceError}</p>}
       </div>
-      <div className="mhn-mic-help" style={{ color: "#68748b", fontSize: 12, margin: "5px 2px 12px" }}>
-        {listening ? "Microphone is listening. Press Stop microphone when finished." : "Use the microphone button to speak your question."}
+      <div className="mhn-mic-help" style={{ color: "#68748b", fontSize: 12, margin: "5px 2px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+        <span>{listening ? "Microphone is listening. Press Stop when finished." : "Use the microphone button to speak your question."}</span>
+        {listening && <button type="button" className="mhn-mic-stop" onClick={stopVoiceInput}><MicOff size={15} /> Stop microphone</button>}
       </div>
 
 
