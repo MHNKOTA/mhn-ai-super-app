@@ -1997,14 +1997,6 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
       <div style={styles.panel}>
         <h2>{isAdmin ? "MHN AI Content Engine" : "Study Resources"}</h2>
         <p style={{ color: "#68748b" }}>{isAdmin ? "Generate learning and professional resources for the five MHN portals. AI content is saved as a draft for admin review." : "Explore published notes, important questions and learning materials selected for your portal."}</p>
-        {isAdmin && (
-          <button type="button" style={{ ...styles.button, marginTop: 8 }} onClick={async () => {
-            if (!showGeneratedResources) await loadResources();
-            setShowGeneratedResources(value => !value);
-          }}>
-            {showGeneratedResources ? "Hide Generated Notes" : "View Generated Notes"}
-          </button>
-        )}
         {(isAdmin || session?.user?.id) && (
           <form onSubmit={generateResource}>
             {isAdmin ? <><label>Portal</label>
@@ -2039,6 +2031,16 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             </select>
             <button style={styles.button} type="submit" disabled={loading || !topic.trim()}>{loading ? "Generating complete chapter..." : (resourceType === "Important Chapter Notes" && board === "Maharashtra State Board" && className === "Class 10" && ["Mathematics", "Mathematics 1 (Algebra)", "Maths 1 Algebra"].includes(subject) && /linear equations in two variables/i.test(String(topic || "").trim()) ? "Generate Complete Chapter (4 Parts)" : "Generate AI Resource")}</button>
           </form>
+        )}
+        {isAdmin && (
+          <div style={{ marginTop: 14 }}>
+            <button type="button" style={styles.button} onClick={async () => {
+              if (!showGeneratedResources) await loadResources();
+              setShowGeneratedResources(value => !value);
+            }}>
+              {showGeneratedResources ? "Hide Generated Notes" : "View Generated Notes"}
+            </button>
+          </div>
         )}
         {error && <p style={{ color: "#b42318" }}>{error}</p>}
         {notice && <p style={{ color: "#16834a" }}>{notice}</p>}
