@@ -4265,7 +4265,7 @@ function ChemistryLab({ styles }) {
               {elements.map(item => <option key={item.symbol} value={item.symbol}>{item.number}. {item.name} ({item.symbol})</option>)}
             </select>
           </label>
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 1.1fr) minmax(220px, .9fr)", gap: 18, alignItems: "center", marginTop: 12 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 18, alignItems: "center", marginTop: 12 }}>
             <div style={{ background: "#101b36", borderRadius: 16, padding: 12, minWidth: 0 }}>
               <style>{`@keyframes mhnElectronOrbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .mhn-electron-orbit { animation: none !important; } }`}</style>
               <svg viewBox="0 0 320 320" role="img" aria-label={`Simplified Bohr model of ${selectedElement.name} with ${selectedElement.number} protons and ${selectedElement.number} electrons`} style={{ width: "100%", maxWidth: 360, display: "block", margin: "0 auto" }}>
