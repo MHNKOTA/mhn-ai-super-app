@@ -1317,8 +1317,13 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             .replace(/([^\n])\s+(#{1,6}\s+)/g, "$1\n$2")
             .replace(/---\s*(#{1,6}\s+)/g, "\n$1");
           const headingLines = normalizedForHeadings.split("\n")
-            .map(line => line.trim().replace(/^\s{0,3}#{1,6}\s*/, "").replace(/^\d+(?:\.\d+)*[.)]?\s*/, "").trim())
-            .filter(line => line.length >= 3 && line.length <= 140 && /^[A-Z]/.test(line) && !/^step\s+\d+\s*:/i.test(line) && !/[.!?]\s*$/.test(line));
+            .map(line => line.trim())
+            .filter(line =>
+              (/^\s{0,3}#{1,6}\s+/.test(line) || /^\d+(?:\.\d+)*[.)]?\s+[A-Z]/.test(line)) &&
+              !/^step\s+\d+\s*:/i.test(line)
+            )
+            .map(line => line.replace(/^\s{0,3}#{1,6}\s*/, "").replace(/^\d+(?:\.\d+)*[.)]?\s*/, "").trim())
+            .filter(line => line.length >= 3 && line.length <= 140 && !/[.!?]\s*$/.test(line));
           const failScope = reason => {
             throw new Error("Part " + part + " was rejected: " + reason + ". This part has not been marked complete. Generate it again.");
           };
