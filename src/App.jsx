@@ -5020,7 +5020,7 @@ export default function App() {
     const { data, error } = await supabase
       .from("mhn_library")
       .select(
-        "id,title,description,subject,class_name,board,file_path,created_at"
+        "id,title,description,subject,class_name,board,file_path,is_paid,price_inr,created_at"
       )
       .order("created_at", { ascending: false });
 
@@ -5305,6 +5305,29 @@ export default function App() {
     }
 
     setMessage("Preparing secure download...");
+
+    // Paid PDFs are authorized by the server-side Edge Function.
+    // Free PDFs continue using the existing library bucket unchanged.
+    if (item.is_paid === true) {
+      const { data, error } = await supabase.functions.invoke(
+        "download-paid-library",
+        { body: { libraryId: item.id } }
+      );
+
+      if (error) {
+        setMessage("Paid download unavailable: " + error.message);
+        return;
+      }
+
+      if (!data?.success || !data?.signedUrl) {
+        setMessage(data?.error || "A verified purchase is required for this resource.");
+        return;
+      }
+
+      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+      setMessage("Your paid download link is valid for 60 seconds.");
+      return;
+    }
 
     const { data, error } = await supabase.storage
       .from(BUCKET)
