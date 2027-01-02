@@ -639,39 +639,37 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
             disabled={photoDisabled}
           />
         )}
-      </div>
-      <div className="mhn-question-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8, marginBottom: 8 }}>
-        <button className="mhn-action-button" type="button" aria-expanded={mathKeypadOpen} onClick={() => setMathKeypadOpen(open => !open)} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9", border: "1px solid #cbd7ff" }}>
-          <Calculator size={16} /> {mathKeypadOpen ? "Hide Math Keypad" : "Scientific Math Keypad"}
-        </button>
-      </div>
-      {mathKeypadOpen && (
-        <div className="mhn-scientific-keypad" role="group" aria-label="Scientific math keypad">
-          {mathKeys.flat().map((key, index) => (
-            <button key={key + index} type="button" onMouseDown={event => event.preventDefault()} onClick={() => insertMathKey(key)} aria-label={key === "×" ? "multiply" : key === "÷" ? "divide" : key}>
-              {key}
-            </button>
-          ))}
-          <button type="button" onClick={() => insertMathKey(" ") }>Space</button>
-          <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => { const field = textareaRef.current; const current = valueRef.current || ""; const start = field?.selectionStart ?? current.length; const end = field?.selectionEnd ?? current.length; const from = start === end ? Math.max(0, start - 1) : start; const updated = current.slice(0, from) + current.slice(end); valueRef.current = updated; onChange(updated); requestAnimationFrame(() => { field?.focus(); field?.setSelectionRange(from, from); }); }}>⌫</button>
+        <div className="mhn-question-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 0, marginBottom: 8, padding: "0 12px" }}>
+          <button className="mhn-action-button" type="button" aria-expanded={mathKeypadOpen} onClick={() => setMathKeypadOpen(open => !open)} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9", border: "1px solid #cbd7ff" }}>
+            <Calculator size={16} /> {mathKeypadOpen ? "Hide Math Keypad" : "Scientific Math Keypad"}
+          </button>
+          <button
+            className="mhn-action-button"
+            type="button"
+            onClick={toggleVoiceInput}
+            style={{ ...styles.button, background: listening ? "#b42318" : "#eaf0ff", color: listening ? "white" : "#2448b9", border: "1px solid #cbd7ff" }}
+            aria-label={listening ? "Stop voice input" : "Start voice input"}
+          >
+            {listening ? <MicOff size={16} /> : <Mic size={16} />}
+            {listening ? "Stop microphone" : "Start microphone"}
+          </button>
         </div>
-      )}
-      <div className="mhn-mic-row" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 2, marginBottom: 12 }}>
-        <button
-          className="mhn-action-button"
-          type="button"
-          onClick={toggleVoiceInput}
-          style={{ ...styles.button, background: listening ? "#b42318" : "#eaf0ff", color: listening ? "white" : "#2448b9", border: "1px solid #cbd7ff" }}
-          aria-label={listening ? "Stop voice input" : "Start voice input"}
-        >
-          {listening ? <MicOff size={16} /> : <Mic size={16} />}
-          {listening ? "Stop microphone" : "Start microphone"}
-        </button>
-        <span className="mhn-mic-help" style={{ color: "#68748b", fontSize: 12 }}>
-          {listening ? "Microphone is listening. It stays on until you press Stop." : "Press Start microphone, then press Stop when you finish speaking."}
-        </span>
+        {mathKeypadOpen && (
+          <div className="mhn-scientific-keypad" role="group" aria-label="Scientific math keypad" style={{ margin: "0 12px 10px" }}>
+            {mathKeys.flat().map((key, index) => (
+              <button key={key + index} type="button" onMouseDown={event => event.preventDefault()} onClick={() => insertMathKey(key)} aria-label={key === "×" ? "multiply" : key === "÷" ? "divide" : key}>
+                {key}
+              </button>
+            ))}
+            <button type="button" onClick={() => insertMathKey(" ") }>Space</button>
+            <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => { const field = textareaRef.current; const current = valueRef.current || ""; const start = field?.selectionStart ?? current.length; const end = field?.selectionEnd ?? current.length; const from = start === end ? Math.max(0, start - 1) : start; const updated = current.slice(0, from) + current.slice(end); valueRef.current = updated; onChange(updated); requestAnimationFrame(() => { field?.focus(); field?.setSelectionRange(from, from); }); }}>⌫</button>
+          </div>
+        )}
+        {voiceError && <p role="status" style={{ color: "#b42318", fontSize: 12, margin: "0 12px 10px" }}>{voiceError}</p>}
       </div>
-      {voiceError && <p role="status" style={{ color: "#b42318", fontSize: 12, marginTop: 0 }}>{voiceError}</p>}
+      <div className="mhn-mic-help" style={{ color: "#68748b", fontSize: 12, margin: "5px 2px 12px" }}>
+        {listening ? "Microphone is listening. Press Stop microphone when finished." : "Use the microphone button to speak your question."}
+      </div>}
 
 
     </div>
