@@ -8019,6 +8019,11 @@ Important:
                   <div style={{ fontSize: 13, color: "#68748b" }}>
                     {item.board || "General"} · {item.class_name} · {item.subject}
                   </div>
+                  <div style={{ marginTop: 8, fontSize: 13, fontWeight: 750, color: item.is_paid ? "#9a5b00" : "#187347" }}>
+                    {item.is_paid
+                      ? `Paid PDF · ₹${Number(item.price_inr || 0).toLocaleString("en-IN")}`
+                      : "Free PDF"}
+                  </div>
 
                   {item.description && (
                     <p style={{ fontSize: 13, color: "#68748b" }}>
@@ -8444,6 +8449,29 @@ Important:
                     {loading ? "Uploading..." : "Upload PDF"}
                   </button>
                 </form>
+
+                <div style={{ marginTop: 24, paddingTop: 18, borderTop: "1px solid #e1e6ef" }}>
+                  <h3 style={{ margin: "0 0 12px", fontSize: 17 }}>Uploaded PDF Resources</h3>
+                  {libraryItems.length === 0 ? (
+                    <p style={{ color: "#68748b", fontSize: 13 }}>No PDF resources uploaded yet.</p>
+                  ) : (
+                    <div style={{ display: "grid", gap: 10 }}>
+                      {libraryItems.map(item => (
+                        <div key={item.id} style={{ padding: 12, border: "1px solid #e1e6ef", borderRadius: 10 }}>
+                          <div style={{ fontWeight: 700 }}>{item.title}</div>
+                          <div style={{ marginTop: 4, color: "#68748b", fontSize: 12 }}>
+                            {item.board || "General"} · {item.class_name || "Class not set"} · {item.subject || "Subject not set"}
+                          </div>
+                          <div style={{ marginTop: 7, fontSize: 13, fontWeight: 750, color: item.is_paid ? "#9a5b00" : "#187347" }}>
+                            {item.is_paid
+                              ? `Paid PDF · ₹${Number(item.price_inr || 0).toLocaleString("en-IN")}`
+                              : "Free PDF"}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
