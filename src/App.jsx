@@ -4599,6 +4599,30 @@ export default function App() {
     try { localStorage.setItem("mhn-ai-theme", theme); } catch {}
   }, [theme]);
 
+  const [wasOffline, setWasOffline] = useState(() =>
+    typeof navigator !== "undefined" && !navigator.onLine
+  );
+  const [showNetworkRestored, setShowNetworkRestored] = useState(false);
+
+  useEffect(() => {
+    function handleOffline() {
+      setWasOffline(true);
+      setShowNetworkRestored(false);
+    }
+    function handleOnline() {
+      if (wasOffline) {
+        setShowNetworkRestored(true);
+        setWasOffline(false);
+      }
+    }
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", handleOnline);
+    return () => {
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [wasOffline]);
+
   const [installPromptEvent, setInstallPromptEvent] = useState(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [isAppInstalled, setIsAppInstalled] = useState(() => {
@@ -6268,6 +6292,66 @@ Important:
       onTouchStart={handleAppTouchStart}
       onTouchEnd={handleAppTouchEnd}
     >
+      {showNetworkRestored && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: "fixed",
+            top: 12,
+            left: "50%",
+            transform: "translateX(-50%)",
+            width: "min(calc(100% - 24px), 560px)",
+            boxSizing: "border-box",
+            zIndex: 12000,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            padding: "12px 14px",
+            borderRadius: 14,
+            border: theme === "dark" ? "1px solid #42618d" : "1px solid #c7d7f2",
+            background: theme === "dark" ? "#142b49" : "#f1f6ff",
+            color: theme === "dark" ? "#edf4ff" : "#19365f",
+            boxShadow: "0 10px 30px rgba(0,0,0,.2)",
+            fontSize: 13
+          }}
+        >
+          <span>Connection restored. You can reload when you're ready.</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              style={{
+                border: 0,
+                borderRadius: 9,
+                padding: "8px 11px",
+                background: "#315efb",
+                color: "#fff",
+                fontWeight: 700,
+                cursor: "pointer"
+              }}
+            >
+              Reload
+            </button>
+            <button
+              type="button"
+              aria-label="Dismiss connection restored message"
+              onClick={() => setShowNetworkRestored(false)}
+              style={{
+                border: "1px solid currentColor",
+                borderRadius: 9,
+                padding: "7px 9px",
+                background: "transparent",
+                color: "inherit",
+                cursor: "pointer"
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
       <div className="desktop-sidebar">
         <Sidebar />
       </div>
