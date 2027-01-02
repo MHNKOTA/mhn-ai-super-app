@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080d1b" />
+  <title>You're offline | MHN AI</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; color: #eef4ff; background: radial-gradient(circle at 50% 15%, #1c3970 0, #101d39 42%, #080d1b 100%); font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    main { width: min(100%, 440px); padding: 34px 26px; text-align: center; border: 1px solid rgba(151,181,255,.22); border-radius: 24px; background: rgba(18,35,66,.82); box-shadow: 0 22px 65px rgba(0,0,0,.28); }
+    .mark { width: 68px; height: 68px; display: grid; place-items: center; margin: 0 auto 20px; border-radius: 20px; color: #36d6f5; background: #080d1b; font-size: 28px; font-weight: 900; }
+    h1 { margin: 0 0 12px; font-size: clamp(25px, 7vw, 32px); }
+    p { margin: 0; color: #c2d0e8; line-height: 1.7; }
+    button { min-height: 46px; margin-top: 24px; padding: 0 22px; border: 0; border-radius: 12px; color: #102448; background: #a9c7ff; font-size: 15px; font-weight: 750; cursor: pointer; }
+    .hint { margin-top: 18px; font-size: 12px; color: #91a7ca; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">MHN</div>
+    <h1>You're offline</h1>
+    <p>It looks like your internet connection is unavailable. You can reconnect and try again. Your AI learning tools need an internet connection.</p>
+    <button type="button" onclick="window.location.reload()">Try again</button>
+    <p class="hint">MHN AI Super App</p>
+  </main>
+</body>
+</html>
