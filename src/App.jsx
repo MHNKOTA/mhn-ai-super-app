@@ -421,8 +421,7 @@ function PhotoQuestionInput({ file, onChange, disabled = false }) {
   }
 
   return (
-    <div style={{ margin: "12px 0 16px", padding: 13, border: "1px solid #dce4f0", borderRadius: 10, background: "#f8faff" }}>
-      <div style={{ fontWeight: 700, marginBottom: 8, color: "#24334c" }}>Add a question photo (optional)</div>
+    <div className="mhn-photo-toolbar">
       <input
         ref={uploadInputRef}
         type="file"
@@ -440,34 +439,18 @@ function PhotoQuestionInput({ file, onChange, disabled = false }) {
         onChange={handleFileChange}
         disabled={disabled}
       />
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 9 }}>
-        <button
-          type="button"
-          onClick={() => uploadInputRef.current?.click()}
-          disabled={disabled}
-          style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9", border: "1px solid #cbd7ff" }}
-        >
+      <div className="mhn-photo-toolbar-actions">
+        <button type="button" onClick={() => uploadInputRef.current?.click()} disabled={disabled} className="mhn-photo-button">
           <Upload size={16} /> Upload Photo
         </button>
-        <button
-          type="button"
-          onClick={() => cameraInputRef.current?.click()}
-          disabled={disabled}
-          style={{ ...styles.button, background: "#eaf8f3", color: "#176b4b", border: "1px solid #c4e7d8" }}
-        >
+        <button type="button" onClick={() => cameraInputRef.current?.click()} disabled={disabled} className="mhn-photo-button mhn-camera-button">
           <Camera size={16} /> Capture Photo
         </button>
+        {file && <span className="mhn-photo-selected" title={file.name}>Photo attached: {file.name}</span>}
+        {file && <button type="button" className="mhn-photo-remove" onClick={() => { onChange(null); setError(""); }} disabled={disabled}>Remove</button>}
       </div>
-      {file && (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginTop: 10, fontSize: 13 }}>
-          <span style={{ color: "#176b4b", overflowWrap: "anywhere" }}>Selected: {file.name}</span>
-          <button type="button" onClick={() => { onChange(null); setError(""); }} disabled={disabled} style={{ border: 0, background: "transparent", color: "#b42318", cursor: "pointer", fontWeight: 700 }}>
-            Remove photo
-          </button>
-        </div>
-      )}
-      {error && <p role="alert" style={{ color: "#b42318", fontSize: 12, margin: "8px 0 0" }}>{error}</p>}
-      <p style={{ color: "#68748b", fontSize: 11, margin: "8px 0 0" }}>JPG, PNG or WebP · Maximum 6 MB</p>
+      {error && <p role="alert" className="mhn-photo-error">{error}</p>}
+      <span className="mhn-photo-hint">JPG, PNG or WebP · Maximum 6 MB</span>
     </div>
   );
 }
@@ -600,7 +583,17 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
     <div className="mhn-question-input">
       <style>{`
         .mhn-question-input { width: 100%; min-width: 0; }
-        .mhn-question-input textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
+        .mhn-question-input .mhn-composer-shell { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid #d6dce5; border-radius: 13px; background: #fff; overflow: hidden; }
+        .mhn-question-input .mhn-composer-shell:focus-within { border-color: #8ba8ee; box-shadow: 0 0 0 3px rgba(49,94,251,.09); }
+        .mhn-question-input textarea { width: 100%; max-width: 100%; box-sizing: border-box; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: none; display: block; background: transparent; }
+        .mhn-photo-toolbar { border-top: 1px solid #edf0f5; padding: 9px 12px 10px; background: #fbfcfe; }
+        .mhn-photo-toolbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .mhn-question-input .mhn-photo-button { min-height: 36px; padding: 7px 11px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid #d5def3; border-radius: 9px; background: #eef3ff; color: #2448b9; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .mhn-question-input .mhn-camera-button { border-color: #cde8dc; background: #effaf5; color: #176b4b; }
+        .mhn-photo-selected { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #176b4b; font-size: 12px; }
+        .mhn-photo-remove { border: 0; background: transparent; color: #b42318; cursor: pointer; font-size: 12px; font-weight: 700; }
+        .mhn-photo-hint { display: block; margin-top: 5px; color: #778196; font-size: 11px; }
+        .mhn-photo-error { margin: 6px 0 0; color: #b42318; font-size: 12px; }
         .mhn-question-input .mhn-action-button,
         .mhn-calculator .mhn-action-button,
         .mhn-primary-submit {
@@ -625,26 +618,28 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
           .mhn-question-input .mhn-mic-help { line-height: 1.4; padding: 0 2px; }
         }
       `}</style>
-      <textarea
-        ref={textareaRef}
-        style={style}
-        rows={rows}
-        value={value}
-        onSelect={event => { valueRef.current = event.target.value; }}
-        onChange={event => {
-          valueRef.current = event.target.value;
-          onChange(event.target.value);
-        }}
-        placeholder={placeholder}
-        required={required}
-      />
-      {onPhotoChange && (
-        <PhotoQuestionInput
-          file={photoFile}
-          onChange={onPhotoChange}
-          disabled={photoDisabled}
+      <div className="mhn-composer-shell">
+        <textarea
+          ref={textareaRef}
+          style={{ ...style, border: 0, borderRadius: 0, boxShadow: "none", outline: "none", background: "transparent" }}
+          rows={rows}
+          value={value}
+          onSelect={event => { valueRef.current = event.target.value; }}
+          onChange={event => {
+            valueRef.current = event.target.value;
+            onChange(event.target.value);
+          }}
+          placeholder={placeholder}
+          required={required}
         />
-      )}
+        {onPhotoChange && (
+          <PhotoQuestionInput
+            file={photoFile}
+            onChange={onPhotoChange}
+            disabled={photoDisabled}
+          />
+        )}
+      </div>
       <div className="mhn-question-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8, marginBottom: 8 }}>
         <button className="mhn-action-button" type="button" aria-expanded={mathKeypadOpen} onClick={() => setMathKeypadOpen(open => !open)} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9", border: "1px solid #cbd7ff" }}>
           <Calculator size={16} /> {mathKeypadOpen ? "Hide Math Keypad" : "Scientific Math Keypad"}
