@@ -8075,10 +8075,31 @@ Important:
         .mhn-theme-dark { background: #081326 !important; color: #e8eefc !important; }
         .mhn-theme-dark main { background: #081326 !important; color: #e8eefc !important; }
         .mhn-theme-dark main > div:first-child { border-bottom: 1px solid #263754; padding-bottom: 15px; }
-        .mhn-theme-dark main h2, .mhn-theme-dark main h3 { color: #e8eefc; }
-        .mhn-theme-dark main [style*="color: rgb(101, 113, 138)"],
-        .mhn-theme-dark main [style*="color: rgb(104, 116, 139)"],
-        .mhn-theme-dark main [style*="color: rgb(103, 113, 138)"] { color: #aab9d3 !important; }
+        .mhn-theme-dark main h2, .mhn-theme-dark main h3 { color: #f1f5ff !important; }
+        /* Improve contrast for text that previously kept light-theme inline colours. */
+        .mhn-theme-dark main :where(p, span, small, label, li, td, th, strong, em, h1, h2, h3, h4, legend, summary) {
+          color: #e0e9f8 !important;
+        }
+        .mhn-theme-dark main :where(input, textarea, select) {
+          color: #f1f5ff !important; background: #142641 !important; border-color: #405778 !important;
+          color-scheme: dark;
+        }
+        .mhn-theme-dark main :where(input, textarea, select)::placeholder { color: #a9bad4 !important; opacity: 1; }
+        .mhn-theme-dark main [style*="background: white"],
+        .mhn-theme-dark main [style*="background: rgb(255, 255, 255)"] {
+          background: #13233d !important; border-color: #2c4262 !important; color: #e0e9f8 !important;
+        }
+        .mhn-theme-dark main [style*="color:"] { color: #c5d3e9; }
+        .mhn-theme-dark main :where(p, span, small, label, li, td, th, strong, em, h1, h2, h3, h4, legend, summary) {
+          color: #e0e9f8 !important;
+        }
+        .mhn-theme-dark .mhn-home-hero,
+        .mhn-theme-dark .mhn-home-hero :where(h1, p, span, strong, div) { color: #fff !important; }
+        .mhn-theme-dark .mhn-home-hero h1 span { color: #9fc0ff !important; }
+        .mhn-theme-dark .mhn-home-hero p { color: #d0dcf5 !important; }
+        .mhn-theme-dark .mhn-home-hero .mhn-hero-eyebrow { color: #c5d7ff !important; }
+        .mhn-theme-dark .mhn-home-hero .mhn-hero-footnote { color: #b7cbf2 !important; }
+        .mhn-theme-dark main button:not(.mhn-theme-toggle) { filter: brightness(1.08); }
         .mhn-theme-dark .mhn-theme-toggle { color: #e6edff; background: #172743; border-color: #344968; }
         .mhn-theme-dark .mhn-mobile-bottom-nav { background: rgba(12, 27, 49, .92); border-color: rgba(137, 165, 211, .24); }
         .mhn-theme-dark .mhn-mobile-nav-item { color: #b6c6e2; }
