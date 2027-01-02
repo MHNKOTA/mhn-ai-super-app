@@ -8927,6 +8927,31 @@ Important:
         .mhn-app-shell.mhn-theme-dark .mhn-dashboard-card-title { color: #F1F5FC; }
         .mhn-app-shell.mhn-theme-dark .mhn-dashboard-card-detail { color: #B8C7DC; }
         .mhn-app-shell.mhn-theme-dark .mhn-dashboard-card-link { color: #8AB4FF; }
+
+        /* Final contrast overrides for the remaining pale result/detail cards in Dark Mode. */
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab div[style*="background: #eaf2ff"] {
+          background: #1C2F4B !important;
+          border-color: #405A7A !important;
+          color: #E5EDFA !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab div[style*="background: #eaf2ff"] div[style*="color: #52627a"] {
+          color: #D1DDF0 !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab div[style*="background: #eaf2ff"] div[style*="color: #173b87"] {
+          color: #A9C9FF !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab div[style*="background: #eaf2ff"] {
+          background: #1C2F4B !important;
+          border: 1px solid #405A7A !important;
+          color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab div[style*="background: #eaf2ff"] strong {
+          color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab div[style*="background: #eaf2ff"] p {
+          color: #D1DDF0 !important;
+        }
+
       `}
 </style>
     </div>
