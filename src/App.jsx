@@ -1357,13 +1357,13 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           }
           // Convert common aligned-LaTeX output into valid standalone Markdown math before validation.
           textAnswer = textAnswer.replace(
-            /\\\\\\[?\\s*\\\\begin\\s*\\{aligned\\}([\\s\\S]*?)\\\\end\\s*\\{aligned\\}\\s*\\\\\\]?/gi,
-            (_, block) => block.split(/\\\\\\\\/).map(row =>
-              row.replace(/^\\s*&\\s*/, "").replace(/\\s*&\\s*/g, " ").trim()
-            ).filter(Boolean).map(row => "$" + row + "$").join("\\n")
-          ).replace(/\\\\text\\s*\\{([^{}]*)\\}/gi, "$1")
-           .replace(/(^|[^\\w])&(?=\\s*=)/gm, "$1");
-          if (/\\\\begin\\s*\\{aligned\\}|\\\\end\\s*\\{aligned\\}|&\\s*=|\\\\text\\s*\\{/i.test(textAnswer)) {
+            /\\\[?\s*\\begin\s*\{aligned\}([\s\S]*?)\\end\s*\{aligned\}\s*\\\]?/gi,
+            (_, block) => block.split(/\\\\/).map(row =>
+              row.replace(/^\s*&\s*/, "").replace(/\s*&\s*/g, " ").trim()
+            ).filter(Boolean).map(row => "$" + row + "$").join("\n")
+          ).replace(/\\text\s*\{([^{}]*)\}/gi, "$1")
+           .replace(/(^|[^\w])&(?=\s*=)/gm, "$1");
+          if (/\\begin\s*\{aligned\}|\\end\s*\{aligned\}|&\s*=|\\text\s*\{/i.test(textAnswer)) {
             const repairPrompt = [
               "Repair the following Class 10 mathematics lesson without changing its mathematics, examples, numerical values, order or meaning.",
               "Rewrite EVERY equation using valid Markdown math: $...$ for inline equations and $...$ for display equations on separate lines.",
