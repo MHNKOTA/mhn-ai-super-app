@@ -541,3 +541,59 @@ footer p, footer span { color: #8290aa; font-size: 11px; }
     margin-left: 18px;
   }
 }
+
+/* Dark theme contrast: keep all common content readable on dark surfaces. */
+.mhn-app-shell.mhn-theme-dark {
+  color: #eaf1ff;
+  color-scheme: dark;
+}
+.mhn-app-shell.mhn-theme-dark p,
+.mhn-app-shell.mhn-theme-dark span,
+.mhn-app-shell.mhn-theme-dark small,
+.mhn-app-shell.mhn-theme-dark label,
+.mhn-app-shell.mhn-theme-dark li,
+.mhn-app-shell.mhn-theme-dark td,
+.mhn-app-shell.mhn-theme-dark th,
+.mhn-app-shell.mhn-theme-dark h1,
+.mhn-app-shell.mhn-theme-dark h2,
+.mhn-app-shell.mhn-theme-dark h3,
+.mhn-app-shell.mhn-theme-dark h4,
+.mhn-app-shell.mhn-theme-dark h5,
+.mhn-app-shell.mhn-theme-dark h6,
+.mhn-app-shell.mhn-theme-dark strong,
+.mhn-app-shell.mhn-theme-dark em,
+.mhn-app-shell.mhn-theme-dark legend,
+.mhn-app-shell.mhn-theme-dark summary,
+.mhn-app-shell.mhn-theme-dark dt,
+.mhn-app-shell.mhn-theme-dark dd {
+  color: #e5edff !important;
+}
+.mhn-app-shell.mhn-theme-dark a {
+  color: #91b8ff !important;
+}
+.mhn-app-shell.mhn-theme-dark input,
+.mhn-app-shell.mhn-theme-dark textarea,
+.mhn-app-shell.mhn-theme-dark select {
+  color: #f1f5ff !important;
+  background-color: #14213a !important;
+  border-color: #405778 !important;
+  caret-color: #9fc2ff;
+}
+.mhn-app-shell.mhn-theme-dark input::placeholder,
+.mhn-app-shell.mhn-theme-dark textarea::placeholder {
+  color: #a9bad5 !important;
+  opacity: 1;
+}
+.mhn-app-shell.mhn-theme-dark option {
+  color: #edf4ff;
+  background: #14213a;
+}
+.mhn-app-shell.mhn-theme-dark table {
+  border-color: #405778;
+}
+.mhn-app-shell.mhn-theme-dark hr {
+  border-color: #344b70;
+}
+.mhn-app-shell.mhn-theme-dark :focus-visible {
+  outline-color: #8bb8ff;
+}
