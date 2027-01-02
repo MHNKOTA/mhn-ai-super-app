@@ -8847,6 +8847,17 @@ Important:
         .mhn-app-shell.mhn-theme-dark main :where(svg) {
           opacity: 1;
         }
+        /* Keep back navigation visible on dark surfaces across Home and tools. */
+        .mhn-app-shell.mhn-theme-dark .mhn-back-button {
+          color: #93C5FD !important;
+          background: #1B2A42 !important;
+          border-color: #526B91 !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-back-button svg {
+          color: #93C5FD !important;
+          stroke: currentColor !important;
+          opacity: 1 !important;
+        }
       `}
 </style>
     </div>
