@@ -1080,6 +1080,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
   const [resumeKey, setResumeKey] = useState("");
   const [generationComplete, setGenerationComplete] = useState(false);
   const [resources, setResources] = useState([]);
+  const [showGeneratedResources, setShowGeneratedResources] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
@@ -1996,6 +1997,14 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
       <div style={styles.panel}>
         <h2>{isAdmin ? "MHN AI Content Engine" : "Study Resources"}</h2>
         <p style={{ color: "#68748b" }}>{isAdmin ? "Generate learning and professional resources for the five MHN portals. AI content is saved as a draft for admin review." : "Explore published notes, important questions and learning materials selected for your portal."}</p>
+        {isAdmin && (
+          <button type="button" style={{ ...styles.button, marginTop: 8 }} onClick={async () => {
+            if (!showGeneratedResources) await loadResources();
+            setShowGeneratedResources(value => !value);
+          }}>
+            {showGeneratedResources ? "Hide Generated Notes" : "View Generated Notes"}
+          </button>
+        )}
         {(isAdmin || session?.user?.id) && (
           <form onSubmit={generateResource}>
             {isAdmin ? <><label>Portal</label>
@@ -2127,6 +2136,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           </div>
         </div>
       )}
+      {(!isAdmin || showGeneratedResources) && (
       <div style={{ ...styles.panel, marginTop: 16 }}>
         <h3>{isAdmin ? "Resources for " + targetPortal : "Published resources"}</h3>
         {!resources.length && <p>No resources available yet.</p>}
@@ -2145,6 +2155,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 }
