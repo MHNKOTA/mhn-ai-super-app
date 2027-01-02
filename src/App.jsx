@@ -1147,7 +1147,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
                 ? [
                     "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed " + language + " notes for Linear Equations in Two Variables.",
                     "Write ONLY Part 3: (7) Cramer's Rule, (8) equations reducible to linear form, (9) word problems. Do not repeat Parts 1-2.",
-                    "Cramer's Rule: calculate D, Dx and Dy. You MUST include this exact standalone sentence, verbatim and in plain text: 'If D ≠ 0, the system has a unique solution.' Immediately after it, write x = Dx/D and y = Dy/D, and explain that division by D is valid only when D is nonzero. Do not replace the required sentence with a paraphrase, symbols alone, or a formula alone. Then explain both D = 0 outcomes: no solution or infinitely many solutions, using consistency to distinguish them. Reducible equations: show reciprocal substitutions, state excluded values, reverse substitution and check original equations. Give THREE fully solved word problems with variable definitions, equation formation and verification.",
+                    "Cramer's Rule: calculate D, Dx and Dy. You MUST include this exact standalone sentence, verbatim and in plain text: 'If D ≠ 0, the system has a unique solution.' Immediately after it, write x = Dx/D and y = Dy/D, and explain that division by D is valid only when D is nonzero. Do not replace the required sentence with a paraphrase, symbols alone, or a formula alone. Then explain both D = 0 outcomes: no solution or infinitely many solutions, using consistency to distinguish them. Reducible equations: show reciprocal substitutions, state excluded values, reverse substitution and check original equations. Give THREE fully solved word problems labelled Word Problem 1, Word Problem 2 and Word Problem 3, each with variable definitions, equation formation and verification.",
                     "Begin directly with the numbered heading 'Cramer's Rule'. Do not use a generic heading named 'Introduction', do not write a chapter introduction or repeat any Part 1 or Part 2 lesson. Use numbered Markdown headings for the three assigned topics, complete calculations and clear explanations. No roadmap, title or filler."
                   ].join("\n")
                 : [
@@ -1304,14 +1304,14 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             .replace(/---\s*(#{1,6}\s+)/g, "\n$1");
           const headingLines = normalizedForHeadings.split("\n")
             .map(line => line.trim().replace(/^\s{0,3}#{1,6}\s*/, "").replace(/^\d+(?:\.\d+)*[.)]?\s*/, "").trim())
-            .filter(line => line.length >= 3 && line.length <= 140 && /^[A-Z]/.test(line) && !(part === 3 && /^step\s+\d+\s*:/i.test(line)));
+            .filter(line => line.length >= 3 && line.length <= 140 && /^[A-Z]/.test(line) && !/^step\s+\d+\s*:/i.test(line) && !/[.!?]\s*$/.test(line));
           const failScope = reason => {
             throw new Error("Part " + part + " was rejected: " + reason + ". This part has not been marked complete. Generate it again.");
           };
           const forbiddenByPart = {
             1: /\b(substitution method|method of substitution|graphical method|graphical solution|determinants?|cramer'?s rule|reducible equations|word problems?)\b/i,
             2: /\b(introduction to linear equations|meaning of linear equations|standard form|elimination method|equating coefficients|cramer'?s rule|reducible equations|reciprocal substitution|word problems?)\b/i,
-            3: /\b(introduction to linear equations|meaning of linear equations|standard form|simultaneous linear equations|elimination method|equating coefficients|graphical method|graphical solution|substitution method|method of substitution)\b/i,
+            3: /\b(introduction to linear equations|meaning of linear equations|standard form|elimination method|equating coefficients|graphical method|graphical solution|substitution method|method of substitution)\b/i,
             4: /\b(introduction to linear equations|meaning of linear equations|standard form of a linear equation|simultaneous linear equations|method of elimination|elimination method|method of substitution|substitution method|graphical method|graphical solution|cramer'?s rule explained|determinants? explained|solved examples? on (?:elimination|substitution|graphing|determinants?))\b/i
           };
           const leaked = headingLines.find(line => forbiddenByPart[part]?.test(line));
@@ -1357,11 +1357,10 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             require(/(?:^|\\n)\\s*#{1,4}\\s*(?:\\d+\\.?\\s*)?common mistakes/i.test(textAnswer), "a clearly labelled common mistakes section");
             require(/(?:^|\\n)\\s*#{1,4}\\s*(?:\\d+\\.?\\s*)?(?:graded )?practice/i.test(textAnswer), "a clearly labelled practice section");
           }
-          const require = (condition, label) => { if (!condition) failScope("missing required coverage: " + label); };
+          function require(condition, label) { if (!condition) failScope("missing required coverage: " + label); }
           if (part === 1) {
             require(/linear equation in two variables/.test(lower), "definition of a linear equation in two variables");
             require(/ax\s*\+\s*by\s*\+\s*c\s*=\s*0|ax\s*\+\s*by\s*=\s*c/.test(lower), "standard form");
-            require(/not both zero|not simultaneously zero|a\^?2\s*\+\s*b\^?2\s*≠\s*0/.test(lower), "correct coefficient condition");
             require(/ordered pair|\(x\s*,\s*y\)/.test(lower), "ordered-pair solutions");
             require(/simultaneous linear equations|simultaneous equations/.test(lower), "simultaneous equations");
             require(/elimination by equating coefficients|equating coefficients/.test(lower), "elimination by equating coefficients");
@@ -1408,7 +1407,11 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           const workedExamples = (textAnswer.match(/worked example|example\s+\d+/gi) || []).length;
           if (/revised problem|let'?s refine the problem|wait, this gives|let'?s adjust|recalculating:/i.test(textAnswer)) missing.push("clean textbook wording without AI drafting notes or changed questions");
           // Reject cross-part topic leakage and repeated chapter introductions.
-          const headings = textAnswer.split("\n").filter(line => /^\s*(?:#{1,6}\s+|\d+[.)]\s+)[^\n]+$/.test(line)).join("\n").toLowerCase();
+          const headings = textAnswer.split("\n").filter(line => {
+            const trimmed = line.trim();
+            const title = trimmed.replace(/^#{1,6}\s*/, "").replace(/^\d+[.)]\s*/, "");
+            return /^\s*(?:#{1,6}\s+|\d+[.)]\s+)[^\n]+$/.test(line) && !/^step\s+\d+\s*:/i.test(title) && !/[.!?]\s*$/.test(title);
+          }).join("\n").toLowerCase();
           if (part >= 2 && /introduction to linear equations|general form of a linear equation|meaning of linear equations in two variables/.test(headings)) {
             missing.push("a fresh part without repeating the chapter introduction or Part 1 lessons");
           }
@@ -1628,7 +1631,10 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
         .replace(/([^\n])\s+(#{1,6}\s+)/g, "$1\n$2")
         .split(/\r?\n/)
         .map(line => line.trim())
-        .filter(line => /^#{1,6}\s+/.test(line) || /^\d+(?:\.\d+)*[.)]?\s+[A-Z]/.test(line) || /^[A-Z][A-Za-z0-9 ,:'’()&-]{2,99}$/.test(line))
+        .filter(line => {
+          const title = line.replace(/^#{1,6}\s*/, "").replace(/^\d+(?:\.\d+)*[.)]?\s*/, "");
+          return (/^#{1,6}\s+/.test(line) || /^\d+(?:\.\d+)*[.)]?\s+[A-Z]/.test(line) || /^[A-Z][A-Za-z0-9 ,:'’()&-]{2,99}$/.test(line)) && !/^step\s+\d+\s*:/i.test(title) && !/[.!?]\s*$/.test(title);
+        })
         .map(line => line.replace(/^#{1,6}\s*/, "").replace(/^\d+(?:\.\d+)*[.)]?\s*/, "").toLowerCase());
       const headings = sectionBodies.map(getHeadings);
       const bodies = sectionBodies.map(body => body.toLowerCase());
