@@ -8319,11 +8319,11 @@ Important:
                       <h2 style={{ fontSize: 18 }}>Recent student test results</h2>
                       {adminAnalytics.length ? (
                         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-                          <thead><tr>{["Date", "Student reference", "Class", "Subject", "Score", "Percentage"].map(label => <th key={label} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #dce2ed" }}>{label}</th>)}</tr></thead>
+                          <thead><tr>{["Date", "Student name", "Class", "Subject", "Score", "Percentage"].map(label => <th key={label} style={{ textAlign: "left", padding: 10, borderBottom: "1px solid #dce2ed" }}>{label}</th>)}</tr></thead>
                           <tbody>
                             {adminAnalytics.slice(0, 100).map(row => (
                               <tr key={row.id}>
-                                {[new Date(row.created_at).toLocaleString(), row.user_id ? row.user_id.slice(0, 8) + "…" : "—", row.class_name || "—", row.subject || "—", `${row.correct_answers ?? 0}/${row.total_questions ?? 0}`, `${Number(row.percentage || 0).toFixed(1)}%`].map((value, index) => <td key={index} style={{ padding: 10, borderBottom: "1px solid #edf0f5" }}>{value}</td>)}
+                                {[new Date(row.created_at).toLocaleString(), studentProfiles[row.user_id] || "Name not added", row.class_name || "—", row.subject || "—", `${row.correct_answers ?? 0}/${row.total_questions ?? 0}`, `${Number(row.percentage || 0).toFixed(1)}%`].map((value, index) => <td key={index} style={{ padding: 10, borderBottom: "1px solid #edf0f5" }}>{value}</td>)}
                               </tr>
                             ))}
                           </tbody>
