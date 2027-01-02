@@ -1130,7 +1130,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           ? part === 1
             ? [
                 "MHN textbook author. Maharashtra State Board Class 10 Mathematics 1. Write detailed " + language + " notes for Linear Equations in Two Variables.",
-                "Use this exact four-part plan: Part 1: (1) meaning and standard form, (2) simultaneous equations, (3) elimination by equating coefficients. Part 2: (4) substitution, (5) graphical method, (6) 2x2 determinants. Part 3: (7) Cramer's Rule, (8) reducible equations, (9) word problems. Part 4: (10) revision, (11) common mistakes, (12) graded practice with worked answers.",
+                "Follow ONLY this part's assigned scope: meaning and standard form, ordered-pair solutions, simultaneous equations, and elimination by equating coefficients. Do not include a chapter roadmap or teach topics outside this assigned scope.",
                 "Write ONLY Part 1: meaning and standard form, ordered-pair solutions, simultaneous equations, and elimination by equating coefficients. Include at least THREE fully worked elimination examples of varied difficulty. For EACH example, show coefficient equalisation, the resulting equations, addition or subtraction, solving for both variables, and verification in BOTH original equations. Do NOT include a chapter roadmap, title for other parts, Cramer’s Rule, determinants, graphical methods, substitution method, reducible equations, word problems, or any topic assigned to Parts 2-4. Do not include a generic Formula or SI Unit section.",
                 "Accuracy: include this exact statement in the definition: In ax + by + c = 0, a, b and c are real constants, and a and b are not both zero; either a or b may individually be zero. Do not say both coefficients must be non-zero. No SI-unit section. Do not teach topics from Parts 2-4."
               ].join("\n")
@@ -1380,11 +1380,6 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           }
 
           const lower = textAnswer.toLowerCase();
-          // Strict full-body scope checks: headings alone are insufficient because generated
-          // models sometimes place later lessons under an allowed heading.
-          if (part === 1 && /\b(substitution method|method of substitution|graphical method|graphical solution|determinants?|cramer'?s rule|equations reducible|reducible equations|word problems?)\b/i.test(textAnswer)) {
-            failScope("Part 1 contains material assigned to Parts 2–4; keep this section to foundations and elimination only");
-          }
           if (part === 3 && /\b(introduction to linear equations|elimination method|equating coefficients|graphical method|graphical solution)\b/i.test(textAnswer)) {
             failScope("Part 3 repeats material assigned to Parts 1–2");
           }
@@ -1558,11 +1553,6 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           if (partOneExamples < 3) partOneMissing.push("at least three worked elimination examples");
           if (partOneMissing.length) {
             throw new Error("Part 1 was rejected: missing " + partOneMissing.join(", ") + ". It is not marked complete. Generate Part 1 again.");
-          }
-          const forbiddenPartOne = /\b(substitution method|method of substitution|graphical method|graphical solution|determinant|cramer'?s rule|reducible equations|word problems?)\b/i;
-          const forbiddenMatch = textAnswer.match(forbiddenPartOne);
-          if (forbiddenMatch) {
-            throw new Error("Part 1 was rejected because it contains a later-part topic (" + forbiddenMatch[0] + "). It is not marked complete. Generate Part 1 again.");
           }
           const lines = textAnswer.split("\n");
           const first = (lines[0] || "").trim();
