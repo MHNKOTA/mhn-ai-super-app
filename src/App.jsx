@@ -13,7 +13,7 @@ import {
   Globe, Menu, X, ArrowRight, FileText, Library,
   Home, ClipboardList, User, Filter, Upload,
   LogOut, Download, Send, MessageCircle, ExternalLink,
-  CheckCircle, XCircle, RotateCcw, Mic, MicOff
+  CheckCircle, XCircle, RotateCcw, Mic, MicOff, Plus
 } from "lucide-react";
 
 import { supabase } from "./supabase";
@@ -463,6 +463,7 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
   const valueRef = React.useRef(value || "");
   const textareaRef = React.useRef(null);
   const [mathKeypadOpen, setMathKeypadOpen] = useState(false);
+  const [toolsPopupOpen, setToolsPopupOpen] = useState(false);
   const mathKeys = [
     ["7", "8", "9", "÷", "×"],
     ["4", "5", "6", "−", "+"],
@@ -632,28 +633,24 @@ function VoiceQuestionInput({ value, onChange, placeholder, style, language = "e
           placeholder={placeholder}
           required={required}
         />
-        {onPhotoChange && (
-          <PhotoQuestionInput
-            file={photoFile}
-            onChange={onPhotoChange}
-            disabled={photoDisabled}
-          />
-        )}
-        <div className="mhn-question-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 0, marginBottom: 8, padding: "0 12px" }}>
-          <button className="mhn-action-button" type="button" aria-expanded={mathKeypadOpen} onClick={() => setMathKeypadOpen(open => !open)} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9", border: "1px solid #cbd7ff" }}>
-            <Calculator size={16} /> {mathKeypadOpen ? "Hide Math Keypad" : "Scientific Math Keypad"}
+        <div className="mhn-plus-row" style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px 10px", borderTop: "1px solid #edf0f5" }}>
+          <button type="button" className="mhn-plus-button" aria-label="More question tools" aria-expanded={toolsPopupOpen} onClick={() => setToolsPopupOpen(open => !open)} style={{ width: 38, height: 38, borderRadius: 10, border: "1px solid #cbd7ff", background: "#eaf0ff", color: "#2448b9", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+            <Plus size={21} />
           </button>
-          <button
-            className="mhn-action-button"
-            type="button"
-            onClick={toggleVoiceInput}
-            style={{ ...styles.button, background: listening ? "#b42318" : "#eaf0ff", color: listening ? "white" : "#2448b9", border: "1px solid #cbd7ff" }}
-            aria-label={listening ? "Stop voice input" : "Start voice input"}
-          >
-            {listening ? <MicOff size={16} /> : <Mic size={16} />}
-            {listening ? "Stop microphone" : "Start microphone"}
-          </button>
+          {photoFile && <span className="mhn-photo-selected" title={photoFile.name}>Photo attached: {photoFile.name}</span>}
+          <span style={{ color: "#778196", fontSize: 12 }}>Add tools</span>
         </div>
+        {toolsPopupOpen && (
+          <div role="menu" aria-label="Question tools" style={{ margin: "0 12px 12px", padding: 10, border: "1px solid #d7e2f3", borderRadius: 12, background: "#f8faff", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8 }}>
+            {onPhotoChange && <PhotoQuestionInput file={photoFile} onChange={file => { onPhotoChange(file); if (file) setToolsPopupOpen(false); }} disabled={photoDisabled} />}
+            <button type="button" role="menuitem" onClick={() => { setMathKeypadOpen(open => !open); setToolsPopupOpen(false); }} style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9", border: "1px solid #cbd7ff" }}>
+              <Calculator size={16} /> {mathKeypadOpen ? "Hide Math Keypad" : "Scientific Math Keypad"}
+            </button>
+            <button type="button" role="menuitem" onClick={() => { toggleVoiceInput(); setToolsPopupOpen(false); }} style={{ ...styles.button, background: listening ? "#b42318" : "#eaf0ff", color: listening ? "white" : "#2448b9", border: "1px solid #cbd7ff" }}>
+              {listening ? <MicOff size={16} /> : <Mic size={16} />} {listening ? "Stop microphone" : "Start Microphone"}
+            </button>
+          </div>
+        )}
         {mathKeypadOpen && (
           <div className="mhn-scientific-keypad" role="group" aria-label="Scientific math keypad" style={{ margin: "0 12px 10px" }}>
             {mathKeys.flat().map((key, index) => (
