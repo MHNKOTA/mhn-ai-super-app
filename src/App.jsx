@@ -1374,7 +1374,8 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           if (part === 4) {
             const partFourHeadings = textAnswer.split(/\r?\n/).map(line =>
               line.replace(/^\s*#{1,6}\s*/, "").replace(/\*\*|__|\*|_/g, "").replace(/^\s*10[.)]\s*/, "").trim()
-            );\n            require(partFourHeadings.some(line => /^(?:consolidated\s+)?revision(?:\s+summary)?\s*:?[ \t]*$/i.test(line)), "a clearly labelled revision section");
+            );
+            require(partFourHeadings.some(line => /^(?:consolidated\s+)?revision(?:\s+summary)?\s*:?[ \t]*$/i.test(line)), "a clearly labelled revision section");
             require(/(?:^|\n)\s*#{1,4}\s*(?:\d+\.?\s*)?common mistakes/i.test(textAnswer), "a clearly labelled common mistakes section");
             require(/(?:^|\n)\s*#{1,4}\s*(?:\d+\.?\s*)?(?:graded )?practice/i.test(textAnswer), "a clearly labelled practice section");
           }
