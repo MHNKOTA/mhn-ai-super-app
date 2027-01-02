@@ -10,7 +10,7 @@ import "mathlive";
 import {
   Search, Sparkles, BookOpen, GraduationCap, Atom,
   Calculator, Camera, FlaskConical, Brain, School, Users,
-  Globe, Menu, X, ArrowRight, FileText, Library,
+  Globe, Menu, X, ArrowRight, FileText, Library, ShoppingBag, Video,
   Home, ClipboardList, User, Filter, Upload,
   LogOut, Download, Send, MessageCircle, ExternalLink,
   CheckCircle, XCircle, RotateCcw, Mic, MicOff, Plus, Moon, Sun
@@ -4925,6 +4925,7 @@ export default function App() {
     { name: "Study Resources", icon: BookOpen },
     { name: "Practice Tests", icon: ClipboardList },
     { name: "Digital Library", icon: Library },
+    { name: "MHN Learning Store", icon: ShoppingBag },
     { name: "Admin Upload", icon: Upload },
     { name: "Admin Analytics", icon: ClipboardList },
     { name: "MHN Ecosystem", icon: Globe }
@@ -7994,6 +7995,57 @@ Important:
           </section>
         )}
 
+        {/* MHN LEARNING STORE */}
+        {active === "MHN Learning Store" && (
+          <section>
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 14, flexWrap: "wrap", marginBottom: 20 }}>
+              <div>
+                <h1 style={styles.heading}>MHN Learning Store</h1>
+                <p style={{ color: "#68748b", marginTop: 6, lineHeight: 1.65 }}>
+                  Explore premium recorded lessons and study materials from MHN.
+                </p>
+              </div>
+              <div style={{ padding: "8px 12px", borderRadius: 999, background: "#eef8f2", color: "#187347", fontSize: 12, fontWeight: 750 }}>
+                AI learning tools remain FREE
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 16 }}>
+              <article style={{ ...styles.panel, minWidth: 0, border: "1px solid #dce6f7", background: "linear-gradient(145deg,#ffffff,#f4f7ff)" }}>
+                <div style={{ width: 48, height: 48, borderRadius: 14, display: "grid", placeItems: "center", background: "#e8efff", color: "#315efb", marginBottom: 14 }}>
+                  <Video size={25} />
+                </div>
+                <h2 style={{ margin: "0 0 8px", fontSize: 20, color: "#1b2e53" }}>Video Lectures</h2>
+                <p style={{ color: "#68748b", fontSize: 14, lineHeight: 1.65, margin: "0 0 14px" }}>
+                  Recorded chapter lessons, complete subject courses, revision sessions and exam preparation.
+                </p>
+                <div style={{ fontSize: 12, color: "#536783", fontWeight: 650 }}>Premium content · Individual purchase or pass</div>
+              </article>
+
+              <article style={{ ...styles.panel, minWidth: 0, border: "1px solid #dce6f7", background: "linear-gradient(145deg,#ffffff,#f4f7ff)" }}>
+                <div style={{ width: 48, height: 48, borderRadius: 14, display: "grid", placeItems: "center", background: "#e8efff", color: "#315efb", marginBottom: 14 }}>
+                  <BookOpen size={25} />
+                </div>
+                <h2 style={{ margin: "0 0 8px", fontSize: 20, color: "#1b2e53" }}>Study Materials</h2>
+                <p style={{ color: "#68748b", fontSize: 14, lineHeight: 1.65, margin: "0 0 14px" }}>
+                  Premium notes, chapter-wise PDFs, question banks, practice papers and revision material.
+                </p>
+                <div style={{ fontSize: 12, color: "#536783", fontWeight: 650 }}>Premium content · Individual purchase or pass</div>
+              </article>
+            </div>
+
+            <div style={{ ...styles.panel, marginTop: 18, border: "1px solid #e2e9f5" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                <ShoppingBag size={20} color="#315efb" />
+                <h2 style={{ margin: 0, fontSize: 17, color: "#1b2e53" }}>Store setup</h2>
+              </div>
+              <p style={{ color: "#68748b", lineHeight: 1.65, margin: 0 }}>
+                The store interface is ready for the next setup phase. Product uploads, student purchases, subscription access, payment verification and secure content delivery must be connected before paid content can be sold. No payment is being collected here yet.
+              </p>
+            </div>
+          </section>
+        )}
+
         {/* ADMIN ANALYTICS AND INDIVIDUAL STUDENT REPORTS */}
         {active === "Admin Analytics" && (
           <section>
@@ -8325,6 +8377,7 @@ Important:
           !portals.some(portal => portal.name === active) &&
           active !== "Equation Solver" &&
           active !== "Digital Library" &&
+          active !== "MHN Learning Store" &&
           active !== "Study Resources" &&
           active !== "Admin Upload" &&
           active !== "Admin Analytics" &&
