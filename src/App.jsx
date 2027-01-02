@@ -1474,7 +1474,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           if (part === 3 && /method of substitution|substitution method|graphical method|graphical solution|elimination method/.test(headings)) {
             missing.push("Part 3 restricted to Cramer's Rule, reducible equations and applications");
           }
-          if (part === 4 && /worked example|method of elimination|method of substitution|graphical method|cramer'?s rule|determinants and cramer/.test(headings)) {
+          if (part === 4 && /(?:^|\n)\s*(?:#{1,6}\s*)?(?:\d+[.)]?\s*)?(?:method of elimination|method of substitution|graphical method(?: of solving linear equations)?|cramer'?s rule(?: for solving simultaneous equations)?|determinants? and cramer'?s rule)\s*$/im.test(headings)) {
             missing.push("Part 4 written as revision and graded practice, not repeated full lessons");
           }
           if (part === 2) {
