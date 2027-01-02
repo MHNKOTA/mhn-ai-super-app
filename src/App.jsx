@@ -4589,13 +4589,27 @@ export default function App() {
 
   function handleAppTouchStart(event) {
     const touch = event.touches?.[0];
-    if (!touch || touch.clientX > 28) { touchStartRef.current = null; return; }
+    if (!touch) { touchStartRef.current = null; return; }
+
     const target = event.target;
+    const sidebar = target?.closest?.(".mobile-sidebar");
+
+    // When the sidebar is open, track a left swipe starting inside it.
+    // This takes priority over page-back navigation.
+    if (menuOpen) {
+      touchStartRef.current = sidebar
+        ? { x: touch.clientX, y: touch.clientY, mode: "close-sidebar" }
+        : null;
+      return;
+    }
+
+    // Keep the existing left-edge right-swipe for page-back navigation.
+    if (touch.clientX > 28) { touchStartRef.current = null; return; }
     if (target?.closest?.('input, textarea, select, button, [contenteditable="true"], .mhn-scientific-keypad, .mhn-composer-shell')) {
       touchStartRef.current = null;
       return;
     }
-    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY, mode: "page-back" };
   }
 
   function handleAppTouchEnd(event) {
@@ -4605,7 +4619,15 @@ export default function App() {
     if (!start || !touch) return;
     const dx = touch.clientX - start.x;
     const dy = Math.abs(touch.clientY - start.y);
-    if (dx > 95 && dy < 75 && navigationHistoryRef.current.length) goBackOnePage();
+
+    if (start.mode === "close-sidebar") {
+      if (dx < -85 && dy < 75) setMenuOpen(false);
+      return;
+    }
+
+    if (start.mode === "page-back" && dx > 95 && dy < 75 && navigationHistoryRef.current.length) {
+      goBackOnePage();
+    }
   }
   const [query, setQuery] = useState("");
 
@@ -6163,7 +6185,12 @@ Important:
   }
 
   return (
-    <div style={styles.app} className={`mhn-app-shell${theme === "dark" ? " mhn-theme-dark" : ""}`}>
+    <div
+      style={styles.app}
+      className={`mhn-app-shell${theme === "dark" ? " mhn-theme-dark" : ""}`}
+      onTouchStart={handleAppTouchStart}
+      onTouchEnd={handleAppTouchEnd}
+    >
       <div className="desktop-sidebar">
         <Sidebar />
       </div>
@@ -6196,7 +6223,7 @@ Important:
         </button>
       </nav>
 
-      <main style={styles.main} onTouchStart={handleAppTouchStart} onTouchEnd={handleAppTouchEnd}>
+      <main style={styles.main}>
         <div style={styles.top}>
           <div style={{
             display: "flex",
