@@ -2069,7 +2069,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           <input style={styles.input} value={title} onChange={e => setTitle(e.target.value)} />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
             <button type="button" style={{ ...styles.button, background: previewMode ? "#315efb" : "#64748b" }} onClick={() => setPreviewMode(false)}>Edit</button>
-            <button type="button" style={{ ...styles.button, background: previewMode ? "#64748b" : "#315efb" }} onClick={() => setPreviewMode(true)}>Preview</button>
+            <button type="button" style={{ ...styles.button, background: previewMode ? "#64748b" : "#315efb" }} onClick={() => setPreviewMode(true)}>View Generated Notes</button>
             <button type="button" style={{ ...styles.button, background: "#0f766e" }} disabled={qualityLoading || !content.trim()} onClick={async () => {
               setQualityLoading(true); setQualityReport(""); setQualityApproved(false); setError("");
               try {
