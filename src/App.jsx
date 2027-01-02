@@ -4524,7 +4524,8 @@ function ChemistryLab({ styles }) {
       {tab === "Thermochemistry" && <div style={card}><ThermochemistryLab styles={styles} /></div>}
       {tab === "Chemical Solutions" && <div style={card}><ChemicalSolutionsLab styles={styles} /></div>}
       {tab === "Isomerism Explorer" && <div style={card}><ChemicalIsomerismLab styles={styles} /></div>}
-      {tab === "Functional Groups" && <div style={card}><OrganicFunctionalGroupLab styles={styles} /></div>}\n      {tab === "Reaction Classification" && <div style={card}><OrganicReactionClassificationLab styles={styles} /></div>}
+      {tab === "Functional Groups" && <div style={card}><OrganicFunctionalGroupLab styles={styles} /></div>}
+      {tab === "Reaction Classification" && <div style={card}><OrganicReactionClassificationLab styles={styles} /></div>}
       {tab === "Synthesis Pathways" && <div style={card}><OrganicSynthesisPathwayLab styles={styles} /></div>}
 
       {tab === "Electrochemistry" && <div style={card}><ElectrochemistryCellLab styles={styles} /></div>}
@@ -8850,6 +8851,45 @@ Important:
         .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab button[style*="background: #edf1fa"],
         .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab button[style*="background: #f4f6fa"] {
           background: #263A58 !important; border-color: #40516B !important; color: #F1F5FC !important;
+        }
+
+
+        /* Dark-mode lab contrast: target component surfaces, not global descendants. */
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab > div[style*="background"] {
+          background-color: #172338 !important; border-color: #40516B !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab > div[style*="background"] :where(h2, p, label, div) {
+          color: #E5EDFA !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab > div[style*="background"] [style*="color"] {
+          color: #C5D2E5 !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-physics-lab > div[style*="background"] [style*="font-size: 26px"] {
+          color: #A9C9FF !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab > div:nth-of-type(3) {
+          background: #172338 !important; border-color: #40516B !important; color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab > div:nth-of-type(3) :where(h2, h3, p, label, strong, span, div) {
+          color: #E5EDFA !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab > div:nth-of-type(3) [style*="color"] {
+          color: #C5D2E5 !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab > div:nth-of-type(3) [style*="font-size: 21px"],
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab > div:nth-of-type(3) [style*="font-size: 28px"],
+        .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab > div:nth-of-type(3) [style*="font-size: 24px"] {
+          color: #A9C9FF !important;
+        }
+        @media (max-width: 760px) {
+          .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab > div:nth-of-type(3) [style*="grid-template-columns: minmax(260px"] {
+            grid-template-columns: minmax(0, 1fr) !important;
+            width: 100%; min-width: 0;
+          }
+          .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab > div:nth-of-type(3) [style*="background: rgb(255, 255, 255)"],
+          .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab > div:nth-of-type(3) [style*="background-color: rgb(255, 255, 255)"] {
+            background: #1C2B43 !important; border-color: #40516B !important;
+          }
         }
 
         /* Dark Mode: controlled surfaces and readable text without blanket child overrides. */
