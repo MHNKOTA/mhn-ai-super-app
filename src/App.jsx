@@ -6258,38 +6258,23 @@ Important:
         {/* HOME */}
         {active === "Home" && (
           <>
-            <section style={{
-              ...styles.panel,
-              padding: 36,
-              background: "linear-gradient(120deg,#14264b,#315efb)",
-              color: "white"
-            }}>
-              <div style={{ fontSize: 13, letterSpacing: 2 }}>
-                WELCOME TO THE FUTURE OF LEARNING
+            <section className="mhn-home-hero">
+              <div className="mhn-hero-orb mhn-hero-orb-one" aria-hidden="true" />
+              <div className="mhn-hero-orb mhn-hero-orb-two" aria-hidden="true" />
+              <div className="mhn-home-hero-content">
+                <div className="mhn-hero-eyebrow"><span className="mhn-hero-live-dot" /> YOUR PERSONAL AI LEARNING SPACE</div>
+                <h1>Learn smarter.<br /><span>Achieve more.</span></h1>
+                <p>Explore AI-powered study tools, understand difficult concepts and build your confidence — all in one learning space.</p>
+                <div className="mhn-hero-actions">
+                  <button className="mhn-hero-primary" onClick={() => goTo("AI Tutor")}>Start learning <ArrowRight size={17} /></button>
+                  <button className="mhn-hero-secondary" onClick={() => goTo("Digital Library")}>Explore library</button>
+                </div>
+                <div className="mhn-hero-footnote"><Sparkles size={14} /> Powered by MHN AI Super App</div>
               </div>
-
-              <h1 style={{
-                fontSize: "clamp(28px,4vw,42px)",
-                margin: "15px 0"
-              }}>
-                Learn smarter with MHN AI
-              </h1>
-
-              <p style={{ maxWidth: 620, lineHeight: 1.7 }}>
-                Explore learning resources, discover new concepts
-                and prepare for your academic goals in one place.
-              </p>
-
-              <button
-                style={{
-                  ...styles.button,
-                  background: "white",
-                  color: "#2448b9"
-                }}
-                onClick={() => goTo("Digital Library")}
-              >
-                Explore Digital Library <ArrowRight size={16} />
-              </button>
+              <div className="mhn-hero-side-art" aria-hidden="true">
+                <div className="mhn-hero-glass-card"><div className="mhn-hero-card-icon"><Brain size={22} /></div><strong>AI-powered learning</strong><span>Ideas into understanding</span><div className="mhn-hero-card-line"><i /></div></div>
+                <div className="mhn-hero-floating-chip"><Atom size={16} /> Explore • Learn • Grow</div>
+              </div>
             </section>
 
             {isAdmin && (
@@ -8058,6 +8043,57 @@ Important:
 
         .mhn-mobile-bottom-nav {
           display: none;
+        }
+
+        /* MHN AI 2.0: premium home dashboard hero */
+        .mhn-home-hero {
+          position: relative;
+          isolation: isolate;
+          display: grid;
+          grid-template-columns: minmax(0, 1.15fr) minmax(230px, .85fr);
+          align-items: center;
+          gap: 24px;
+          min-height: 320px;
+          overflow: hidden;
+          padding: clamp(26px, 4vw, 46px);
+          border: 1px solid rgba(119, 160, 255, .28);
+          border-radius: 26px;
+          color: #fff;
+          background: radial-gradient(ellipse at 85% 18%, rgba(75, 128, 255, .42), transparent 34%), linear-gradient(125deg, #09152e 0%, #142d5c 52%, #244db4 100%);
+          box-shadow: 0 18px 48px rgba(20, 48, 105, .18);
+        }
+        .mhn-home-hero-content { position: relative; z-index: 2; max-width: 620px; }
+        .mhn-hero-eyebrow { display: inline-flex; align-items: center; gap: 9px; color: #c5d7ff; font-size: 11px; font-weight: 800; letter-spacing: 1.7px; }
+        .mhn-hero-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #69e6c0; box-shadow: 0 0 14px rgba(105,230,192,.8); }
+        .mhn-home-hero h1 { margin: 18px 0 13px; font-size: clamp(34px, 4.6vw, 54px); line-height: 1.06; letter-spacing: -1.8px; }
+        .mhn-home-hero h1 span { color: #9fc0ff; }
+        .mhn-home-hero p { max-width: 540px; margin: 0; color: #d0dcf5; font-size: 15px; line-height: 1.75; }
+        .mhn-hero-actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 25px; }
+        .mhn-hero-primary, .mhn-hero-secondary { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 18px; border-radius: 12px; font-size: 13px; font-weight: 750; cursor: pointer; transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
+        .mhn-hero-primary { border: 1px solid #fff; color: #17346e; background: #fff; box-shadow: 0 8px 22px rgba(3, 13, 35, .18); }
+        .mhn-hero-secondary { border: 1px solid rgba(215,228,255,.42); color: #fff; background: rgba(255,255,255,.08); }
+        .mhn-hero-primary:hover, .mhn-hero-secondary:hover { transform: translateY(-2px); }
+        .mhn-hero-footnote { display: flex; align-items: center; gap: 7px; margin-top: 23px; color: #b7cbf2; font-size: 11px; }
+        .mhn-hero-side-art { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; min-height: 210px; }
+        .mhn-hero-glass-card { width: min(100%, 250px); padding: 23px; border: 1px solid rgba(220,234,255,.3); border-radius: 20px; background: linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.06)); box-shadow: 0 18px 50px rgba(2,13,39,.22); backdrop-filter: blur(15px); transform: rotate(3deg); }
+        .mhn-hero-card-icon { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 20px; border-radius: 13px; color: #d8e6ff; background: rgba(160,190,255,.2); }
+        .mhn-hero-glass-card strong, .mhn-hero-glass-card span { display: block; }
+        .mhn-hero-glass-card strong { font-size: 15px; }
+        .mhn-hero-glass-card span { margin-top: 7px; color: #c3d5f8; font-size: 11px; }
+        .mhn-hero-card-line { height: 5px; margin-top: 20px; overflow: hidden; border-radius: 10px; background: rgba(255,255,255,.18); }
+        .mhn-hero-card-line i { display: block; width: 72%; height: 100%; border-radius: inherit; background: #8db4ff; }
+        .mhn-hero-floating-chip { position: absolute; right: -2px; bottom: 8px; display: flex; align-items: center; gap: 7px; padding: 10px 13px; border: 1px solid rgba(220,234,255,.28); border-radius: 12px; color: #e5edff; background: rgba(8,24,57,.7); font-size: 10px; backdrop-filter: blur(12px); }
+        .mhn-hero-orb { position: absolute; z-index: -1; border: 1px solid rgba(173,201,255,.13); border-radius: 50%; pointer-events: none; }
+        .mhn-hero-orb-one { width: 370px; height: 370px; right: 9%; top: -220px; }
+        .mhn-hero-orb-two { width: 260px; height: 260px; right: -60px; bottom: -190px; }
+        @media (max-width: 760px) {
+          .mhn-home-hero { grid-template-columns: 1fr; min-height: auto; padding: 26px 22px; border-radius: 21px; }
+          .mhn-home-hero h1 { font-size: clamp(34px, 10vw, 46px); }
+          .mhn-home-hero p { font-size: 14px; }
+          .mhn-hero-side-art { min-height: 150px; margin-top: 2px; }
+          .mhn-hero-glass-card { width: 210px; padding: 17px; }
+          .mhn-hero-card-icon { margin-bottom: 12px; }
+          .mhn-hero-floating-chip { right: 2%; bottom: 0; }
         }
 
         .tutor-answer {
