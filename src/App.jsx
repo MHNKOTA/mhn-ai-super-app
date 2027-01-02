@@ -4563,6 +4563,16 @@ function ChemistryLab({ styles }) {
 export default function App() {
   const [active, setActive] = useState("Home");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarMounted, setSidebarMounted] = useState(false);
+  useEffect(() => {
+    if (menuOpen) {
+      setSidebarMounted(true);
+      return undefined;
+    }
+    if (!sidebarMounted) return undefined;
+    const closeTimer = setTimeout(() => setSidebarMounted(false), 220);
+    return () => clearTimeout(closeTimer);
+  }, [menuOpen, sidebarMounted]);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem("mhn-ai-theme") === "dark" ? "dark" : "light"; }
     catch { return "light"; }
@@ -5909,6 +5919,8 @@ Important:
           return (
             <div
               key={item.name}
+              className={`mhn-sidebar-nav-item${active === item.name ? " is-active" : ""}`}
+              aria-current={active === item.name ? "page" : undefined}
               onClick={() => goTo(item.name)}
               style={{
                 ...styles.nav,
@@ -6195,8 +6207,12 @@ Important:
         <Sidebar />
       </div>
 
-      {menuOpen && (
-        <div className="mobile-sidebar">
+      {sidebarMounted && (
+        <div
+          className={`mobile-sidebar${menuOpen ? " is-open" : " is-closing"}`}
+          onClick={event => { if (event.target === event.currentTarget) setMenuOpen(false); }}
+          aria-hidden={!menuOpen}
+        >
           <Sidebar />
         </div>
       )}
@@ -8116,6 +8132,10 @@ Important:
         .mobile-sidebar {
           display: none;
         }
+        .mhn-sidebar-nav-item { position: relative; transition: background .18s ease, color .18s ease, transform .18s ease; -webkit-tap-highlight-color: transparent; }
+        .mhn-sidebar-nav-item:active { transform: scale(.985); }
+        .mhn-sidebar-nav-item.is-active::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 4px 4px 0; background: #8fb3ff; }
+        @media (prefers-reduced-motion: reduce) { .mhn-sidebar-nav-item { transition: none !important; } }
 
         .mhn-mobile-bottom-nav {
           display: none;
@@ -8427,12 +8447,32 @@ Important:
           .mobile-sidebar {
             display: block;
             position: fixed;
-            z-index: 10;
-            top: 0;
-            left: 0;
-            bottom: 0;
-            overflow-y: auto;
+            z-index: 40;
+            inset: 0;
+            overflow: hidden;
+            padding: 0;
+            background: rgba(5, 13, 29, .42);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            opacity: 0;
+            pointer-events: none;
           }
+          .mobile-sidebar.is-open { opacity: 1; pointer-events: auto; animation: mhn-sidebar-backdrop-in .22s ease both; }
+          .mobile-sidebar.is-closing { opacity: 0; pointer-events: none; animation: mhn-sidebar-backdrop-out .22s ease both; }
+          .mobile-sidebar > aside {
+            width: min( min(84vw, 320px), 100% ) !important;
+            height: 100%;
+            min-height: 100%;
+            max-height: 100dvh;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            box-shadow: 18px 0 45px rgba(0, 0, 0, .24);
+            transform: translateX(-102%);
+            will-change: transform;
+          }
+          .mobile-sidebar.is-open > aside { animation: mhn-sidebar-panel-in .24s cubic-bezier(.2,.8,.2,1) both; }
+          .mobile-sidebar.is-closing > aside { animation: mhn-sidebar-panel-out .22s ease both; }
+          .mhn-theme-dark .mobile-sidebar { background: rgba(2, 8, 20, .58); }
 
           main {
             padding: 16px 16px calc(108px + env(safe-area-inset-bottom)) !important;
@@ -8493,8 +8533,12 @@ Important:
           }
         }
 
+        @keyframes mhn-sidebar-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes mhn-sidebar-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes mhn-sidebar-panel-in { from { transform: translateX(-102%); } to { transform: translateX(0); } }
+        @keyframes mhn-sidebar-panel-out { from { transform: translateX(0); } to { transform: translateX(-102%); } }
         @media (prefers-reduced-motion: reduce) {
-          .mhn-mobile-nav-item { transition: none !important; }
+          .mhn-mobile-nav-item, .mobile-sidebar, .mobile-sidebar > aside { transition: none !important; animation: none !important; }
         }
       `}</style>
     </div>
