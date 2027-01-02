@@ -1312,6 +1312,24 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
           const yNonzero = /y\s*(?:!=|not equal to)\s*0|y\s+(?:is|must be)\s+non.?zero|y\s+cannot be zero/i.test(source);
           return hasReciprocal && xNonzero && yNonzero;
         };
+        // Accept equivalent textbook terms for the major methods in Part 4.
+        // This prevents false rejection when a correct question uses a standard
+        // synonym rather than the exact keyword expected by the quality gate.
+        const hasPartFourTopicCoverage = value => {
+          const source = String(value || "").toLowerCase()
+            .replace(/\\(?:text|mathrm)\s*\{([^}]*)\}/g, "$1")
+            .replace(/[\\$]/g, " ");
+          const requiredTopics = [
+            /elimination|eliminat(?:e|ing)|equating coefficients/,
+            /substitution|substitut(?:e|ing)/,
+            /graphical|graph|plot(?:s|ted|ting)?|intersection/,
+            /determinant|ad\s*[-−]\s*bc/,
+            /cramer|d\s*[_-]?\s*x|d\s*[_-]?\s*y/,
+            /reducible|reciprocal substitution|transform(?:ed|ing)?\s+(?:into|to)\s+linear/,
+            /word problems?|real[- ]life (?:application|problem)|application problems?/
+          ];
+          return requiredTopics.every(pattern => pattern.test(source));
+        };
         if (isLinearEquationsChapter && language === "English") {
           // Part titles belong in the document title, not repeated as a body heading.
           if (part >= 2) {
@@ -1419,7 +1437,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             require(/common mistakes|mistakes to avoid/i.test(lower), "common mistakes");
             require(/graded practice|chapter.end practice|practice set/i.test(lower), "graded practice set");
             require(/answer key|worked solutions|solutions to the practice/i.test(lower), "separate answer key and worked solutions");
-            require(/elimination/i.test(lower) && /substitution/i.test(lower) && /graphical/i.test(lower) && /determinant/i.test(lower) && /cramer/i.test(lower) && /reducible/i.test(lower) && /word problem/i.test(lower), "practice coverage of all major chapter topics");
+            require(hasPartFourTopicCoverage(textAnswer), "practice coverage of all major chapter topics");
             const numberedItems = (textAnswer.match(/^\s*(?:Q(?:uestion)?\s*)?\d{1,2}[.)]\s+/gim) || []).length;
             require(numberedItems >= 12, "at least 12 numbered practice questions");
             require(/answer key[\s\S]{0,5000}(?:1[.)]|question 1)/i.test(textAnswer), "answer key entries");
@@ -1499,7 +1517,7 @@ function AIContentEngine({ session, isAdmin, portal, styles }) {
             if (!/common mistakes|mistakes to avoid/i.test(normalized)) missing.push("common mistakes and corrections");
             if (!/practice set|practice questions|chapter.end practice/i.test(normalized)) missing.push("graded practice set");
             if (!/answer key|answers|worked solutions/i.test(normalized)) missing.push("answer key and worked solutions");
-            if (!/elimination/i.test(normalized) || !/substitution/i.test(normalized) || !/graphical/i.test(normalized) || !/determinant/i.test(normalized) || !/cramer/i.test(normalized) || !/reducible/i.test(normalized) || !/word problem/i.test(normalized)) missing.push("practice coverage of all major chapter topics");
+            if (!hasPartFourTopicCoverage(textAnswer)) missing.push("practice coverage of all major chapter topics");
             if (!/solution|working|\bsteps?\b/i.test(normalized)) missing.push("worked solution steps");
             const exerciseQuestionCount = (textAnswer.match(/^\s*\d+[.)]\s+/gm) || []).length;
             if (exerciseQuestionCount < 12) missing.push("at least 12 numbered graded practice questions");
