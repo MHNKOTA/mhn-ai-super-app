@@ -9,7 +9,7 @@ import "mathlive";
 
 import {
   Search, Sparkles, BookOpen, GraduationCap, Atom,
-  Calculator, FlaskConical, Brain, School, Users,
+  Calculator, Camera, FlaskConical, Brain, School, Users,
   Globe, Menu, X, ArrowRight, FileText, Library,
   Home, ClipboardList, User, Filter, Upload,
   LogOut, Download, Send, MessageCircle, ExternalLink,
@@ -365,6 +365,112 @@ function TutorAnswerView({ content }) {
 // APPLICATION STYLES
 // ======================================================
 
+
+function imageFileToPayload(file) {
+  if (!file) return Promise.resolve({});
+
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    return Promise.reject(new Error("Please choose a JPG, PNG or WebP image."));
+  }
+
+  if (file.size > 6 * 1024 * 1024) {
+    return Promise.reject(new Error("Please choose an image smaller than 6 MB."));
+  }
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("The selected image could not be read. Please choose it again."));
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      const commaIndex = dataUrl.indexOf(",");
+      if (commaIndex < 0) {
+        reject(new Error("The selected image could not be converted. Please choose it again."));
+        return;
+      }
+      resolve({
+        imageBase64: dataUrl.slice(commaIndex + 1),
+        imageMimeType: file.type
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function PhotoQuestionInput({ file, onChange, disabled = false }) {
+  const uploadInputRef = React.useRef(null);
+  const cameraInputRef = React.useRef(null);
+  const [error, setError] = useState("");
+
+  function handleFileChange(event) {
+    const selectedFile = event.target.files?.[0] || null;
+    event.target.value = "";
+    if (!selectedFile) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(selectedFile.type)) {
+      setError("Please choose a JPG, PNG or WebP image.");
+      return;
+    }
+
+    if (selectedFile.size > 6 * 1024 * 1024) {
+      setError("Please choose an image smaller than 6 MB.");
+      return;
+    }
+
+    setError("");
+    onChange(selectedFile);
+  }
+
+  return (
+    <div style={{ margin: "12px 0 16px", padding: 13, border: "1px solid #dce4f0", borderRadius: 10, background: "#f8faff" }}>
+      <div style={{ fontWeight: 700, marginBottom: 8, color: "#24334c" }}>Add a question photo (optional)</div>
+      <input
+        ref={uploadInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        style={{ display: "none" }}
+        onChange={handleFileChange}
+        disabled={disabled}
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        capture="environment"
+        style={{ display: "none" }}
+        onChange={handleFileChange}
+        disabled={disabled}
+      />
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 9 }}>
+        <button
+          type="button"
+          onClick={() => uploadInputRef.current?.click()}
+          disabled={disabled}
+          style={{ ...styles.button, background: "#eaf0ff", color: "#2448b9", border: "1px solid #cbd7ff" }}
+        >
+          <Upload size={16} /> Upload Photo
+        </button>
+        <button
+          type="button"
+          onClick={() => cameraInputRef.current?.click()}
+          disabled={disabled}
+          style={{ ...styles.button, background: "#eaf8f3", color: "#176b4b", border: "1px solid #c4e7d8" }}
+        >
+          <Camera size={16} /> Capture Photo
+        </button>
+      </div>
+      {file && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginTop: 10, fontSize: 13 }}>
+          <span style={{ color: "#176b4b", overflowWrap: "anywhere" }}>Selected: {file.name}</span>
+          <button type="button" onClick={() => { onChange(null); setError(""); }} disabled={disabled} style={{ border: 0, background: "transparent", color: "#b42318", cursor: "pointer", fontWeight: 700 }}>
+            Remove photo
+          </button>
+        </div>
+      )}
+      {error && <p role="alert" style={{ color: "#b42318", fontSize: 12, margin: "8px 0 0" }}>{error}</p>}
+      <p style={{ color: "#68748b", fontSize: 11, margin: "8px 0 0" }}>JPG, PNG or WebP · Maximum 6 MB</p>
+    </div>
+  );
+}
 
 function VoiceQuestionInput({ value, onChange, placeholder, style, language = "en-IN", rows = 4 }) {
   const [listening, setListening] = useState(false);
@@ -4445,6 +4551,7 @@ export default function App() {
 
   // AI SEARCH
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchImage, setSearchImage] = useState(null);
   const [searchBoard, setSearchBoard] = useState("CBSE");
   const [searchClass, setSearchClass] = useState("Class 10");
   const [searchSubject, setSearchSubject] = useState("Mathematics");
@@ -4503,6 +4610,7 @@ export default function App() {
   const [tutorSubject, setTutorSubject] = useState("Mathematics");
   const [tutorLanguage, setTutorLanguage] = useState("English");
   const [tutorQuestion, setTutorQuestion] = useState("");
+  const [tutorImage, setTutorImage] = useState(null);
   const [tutorAnswer, setTutorAnswer] = useState("");
   const [tutorLoading, setTutorLoading] = useState(false);
   const [tutorError, setTutorError] = useState("");
@@ -4512,6 +4620,7 @@ export default function App() {
   const [solverClass, setSolverClass] = useState("Class 10");
   const [solverLanguage, setSolverLanguage] = useState("English");
   const [solverEquation, setSolverEquation] = useState("");
+  const [solverImage, setSolverImage] = useState(null);
   const [solverAnswer, setSolverAnswer] = useState("");
   const [solverLoading, setSolverLoading] = useState(false);
   const [solverError, setSolverError] = useState("");
@@ -5023,8 +5132,8 @@ export default function App() {
   async function searchEducation(e) {
     if (e) e.preventDefault();
 
-    if (!searchQuery.trim()) {
-      setSearchError("Please enter a topic to search.");
+    if (!searchQuery.trim() && !searchImage) {
+      setSearchError("Please enter a topic or upload a question photo.");
       return;
     }
 
@@ -5041,6 +5150,7 @@ export default function App() {
     setSearchDone(false);
 
     try {
+      const imagePayload = await imageFileToPayload(searchImage);
       const { data, error } = await supabase.functions.invoke(
         "mhn-ai-search",
         {
@@ -5048,7 +5158,8 @@ export default function App() {
             query: searchQuery.trim(),
             board: searchBoard,
             className: searchClass,
-            subject: searchSubject
+            subject: searchSubject,
+            ...imagePayload
           }
         }
       );
@@ -5082,8 +5193,8 @@ export default function App() {
   async function askAITutor(e) {
     e.preventDefault();
 
-    if (!tutorQuestion.trim()) {
-      setTutorError("Please enter your question.");
+    if (!tutorQuestion.trim() && !tutorImage) {
+      setTutorError("Please enter your question or upload a question photo.");
       return;
     }
 
@@ -5092,6 +5203,7 @@ export default function App() {
     setTutorAnswer("");
 
     try {
+      const imagePayload = await imageFileToPayload(tutorImage);
       const { data, error } = await supabase.functions.invoke(
         "mhn-ai-tutor",
         {
@@ -5100,7 +5212,8 @@ export default function App() {
             board: tutorBoard,
             className: tutorClass,
             subject: tutorSubject,
-            language: tutorLanguage
+            language: tutorLanguage,
+            ...imagePayload
           }
         }
       );
@@ -5144,8 +5257,8 @@ export default function App() {
   async function solveEquation(e) {
     e.preventDefault();
 
-    if (!solverEquation.trim()) {
-      setSolverError("Please enter an equation.");
+    if (!solverEquation.trim() && !solverImage) {
+      setSolverError("Please enter an equation or upload a question photo.");
       return;
     }
 
@@ -5154,6 +5267,7 @@ export default function App() {
     setSolverAnswer("");
 
     try {
+      const imagePayload = await imageFileToPayload(solverImage);
       const { data, error } = await supabase.functions.invoke(
         "mhn-ai-tutor",
         {
@@ -5163,7 +5277,7 @@ You are the MHN AI Mathematics Equation Solver.
 
 Solve the following mathematical problem:
 
-${solverEquation.trim()}
+${solverEquation.trim() || "Read the mathematical problem in the attached image."}
 
 Provide a mathematically correct, student-friendly solution.
 
@@ -5193,11 +5307,13 @@ Important:
 - If the problem is ambiguous, explain what information is missing.
 - Use correct mathematical notation.
 - Explain at the selected class level.
+- If an image is attached, read the mathematical question in it and solve it.
             `,
             board: solverBoard,
             className: solverClass,
             subject: "Mathematics",
-            language: solverLanguage
+            language: solverLanguage,
+            ...imagePayload
           }
         }
       );
@@ -6321,6 +6437,7 @@ Important:
                   placeholder="Type or speak your question. Example: Explain Newton's Second Law of Motion..."
                   rows={4}
                 />
+                <PhotoQuestionInput file={searchImage} onChange={setSearchImage} disabled={searchLoading} />
                 <ScientificCalculator styles={styles} onInsert={value => setSearchQuery(current => [current.trim(), value].filter(Boolean).join(" "))} />
 
                 <button
@@ -6534,6 +6651,7 @@ Important:
                   placeholder="Type or speak your question. Example: Explain Newton's laws of motion with examples..."
                   rows={5}
                 />
+                <PhotoQuestionInput file={tutorImage} onChange={setTutorImage} disabled={tutorLoading} />
                 <ScientificCalculator styles={styles} onInsert={value => setTutorQuestion(current => [current.trim(), value].filter(Boolean).join(" "))} />
 
                 <button
@@ -6645,6 +6763,7 @@ Important:
                   placeholder="Type or speak a mathematical problem. Example: Solve 2x + 5 = 15"
                   rows={5}
                 />
+                <PhotoQuestionInput file={solverImage} onChange={setSolverImage} disabled={solverLoading} />
                 <ScientificCalculator styles={styles} onInsert={value => setSolverEquation(current => [current.trim(), value].filter(Boolean).join(" "))} />
 
                 <div style={{
