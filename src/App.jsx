@@ -4339,8 +4339,8 @@ function ChemistryLab({ styles }) {
             <span>Showing {filteredElements.length} of 118 elements</span>
             <span>Tap any element for its properties</span>
           </div>
-          <div style={{ overflowX: "auto", paddingBottom: 8 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(18,minmax(43px,1fr))", gridTemplateRows: "repeat(9,minmax(66px,auto))", gap: 4, minWidth: 850 }}>
+          <div className="mhn-periodic-table-scroll" style={{ overflowX: "auto", paddingBottom: 8 }}>
+            <div className="mhn-periodic-table-grid" style={{ display: "grid", gridTemplateColumns: "repeat(18,minmax(43px,1fr))", gridTemplateRows: "repeat(9,minmax(66px,auto))", gap: 4, minWidth: 850 }}>
               {filteredElements.map(item => {
                 const isFBlock = item.number >= 57 && item.number <= 71;
                 const isActinide = item.number >= 89 && item.number <= 103;
@@ -4348,7 +4348,7 @@ function ChemistryLab({ styles }) {
                 const color = elementFamilyColor(item.group);
                 const useTablePosition = !elementSearch.trim() && elementCategory === "All";
                 return (
-                  <button key={item.number} type="button" onClick={() => setElementSymbol(item.symbol)}
+                  <button className="mhn-periodic-element" key={item.number} type="button" onClick={() => setElementSymbol(item.symbol)}
                     aria-label={`Select ${item.name}, atomic number ${item.number}`}
                     title={`${item.name} · ${item.group}`}
                     style={{
@@ -4376,7 +4376,7 @@ function ChemistryLab({ styles }) {
               </span>
             ))}
           </div>
-          <div style={{ ...card, marginTop: 14, background: "#fff", borderColor: "#cbd7eb" }}>
+          <div className="mhn-periodic-selected" style={{ ...card, marginTop: 14, background: "#fff", borderColor: "#cbd7eb" }}>
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
               <div>
                 <div style={{ color: "#68748b", fontSize: 12 }}>Selected element · {selectedElement.number}</div>
@@ -4421,19 +4421,19 @@ function ChemistryLab({ styles }) {
         <div style={card}>
           <h2 style={{ marginTop: 0 }}>Interactive pH & Indicator Lab</h2>
           <p style={muted}>Adjust the pH and observe how a universal-indicator colour scale responds. This is a digital learning simulation, not a test of real liquids.</p>
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(210px,.7fr)", gap: 14, alignItems: "center" }}>
+          <div className="mhn-ph-layout" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(210px,.7fr)", gap: 14, alignItems: "center" }}>
             <div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#52627a" }}><span>Acidic</span><span>Neutral</span><span>Alkaline</span></div>
+              <div className="mhn-ph-scale-labels" style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#52627a" }}><span>Acidic</span><span>Neutral</span><span>Alkaline</span></div>
               <input aria-label="Simulated pH value" type="range" min="0" max="14" step="0.1" value={ph} onChange={event => setPh(Number(event.target.value))} style={{ width: "100%", margin: "18px 0 8px", accentColor: "#315efb", cursor: "pointer" }} />
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#68748b" }}><span>0</span><span>7</span><span>14</span></div>
               <div style={{ marginTop: 15, display: "flex", flexWrap: "wrap", gap: 7 }}>
                 {[["Lemon juice",2],["Vinegar",2.5],["Pure water",7],["Baking soda solution",8.3],["Soap solution",10]].map(([name,value])=>(
-                  <button key={name} type="button" onClick={()=>setPh(value)} style={{ ...smallButton, background: Math.abs(ph-value)<0.05 ? "#315efb" : "#edf1fa", color: Math.abs(ph-value)<0.05 ? "#fff" : "#24324b" }}>{name}</button>
+                  <button className="mhn-ph-preset" key={name} type="button" onClick={()=>setPh(value)} style={{ ...smallButton, background: Math.abs(ph-value)<0.05 ? "#315efb" : "#edf1fa", color: Math.abs(ph-value)<0.05 ? "#fff" : "#24324b" }}>{name}</button>
                 ))}
               </div>
               <p style={{ ...muted, fontSize: 11, marginBottom: 0 }}>Example values are approximate teaching references; actual pH varies with concentration and formulation.</p>
             </div>
-            <div style={{ textAlign: "center", padding: 18, borderRadius: 14, background: "#f8faff", border: "1px solid #d9e2f0" }}>
+            <div className="mhn-ph-reading" style={{ textAlign: "center", padding: 18, borderRadius: 14, background: "#f8faff", border: "1px solid #d9e2f0" }}>
               <div style={{ fontSize: 12, color: "#52627a" }}>Current simulated pH</div>
               <div style={{ fontSize: 48, lineHeight: 1.15, fontWeight: 800, color: "#173b87", fontVariantNumeric: "tabular-nums" }}>{ph.toFixed(1)}</div>
               <strong style={{ color: ph < 7 ? "#b42318" : ph > 7 ? "#175cd3" : "#16803c" }}>{ph < 7 ? "Acidic" : ph > 7 ? "Alkaline (basic)" : "Neutral"}</strong>
@@ -4452,7 +4452,7 @@ function ChemistryLab({ styles }) {
               ))}
             </div>
           </div>
-          <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "#f7f9fd", border: "1px solid #e1e8f5" }}>
+          <div className="mhn-ph-explanation" style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "#f7f9fd", border: "1px solid #e1e8f5" }}>
             <strong>What does this pH value mean?</strong>
             <p style={{ ...muted, margin: "6px 0" }}>{ph < 7 ? `A pH of ${ph.toFixed(1)} is acidic. The lower the pH, the greater the acidity in the usual aqueous pH model.` : ph > 7 ? `A pH of ${ph.toFixed(1)} is alkaline (basic). The higher the pH, the greater the alkalinity in the usual aqueous pH model.` : "A pH of 7 is neutral in the usual school-level model at about 25°C."}</p>
             <p style={{ ...muted, margin: 0, fontSize: 12 }}>Each change of one pH unit represents a tenfold change in hydrogen-ion activity. The pH scale is logarithmic, not linear.</p>
@@ -8889,6 +8889,68 @@ Important:
           .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab > div:nth-of-type(3) [style*="background: rgb(255, 255, 255)"],
           .mhn-app-shell.mhn-theme-dark .mhn-chemistry-lab > div:nth-of-type(3) [style*="background-color: rgb(255, 255, 255)"] {
             background: #1C2B43 !important; border-color: #40516B !important;
+          }
+        }
+
+
+        /* Chemistry periodic table and pH simulator: readable Dark Mode surfaces. */
+        .mhn-app-shell.mhn-theme-dark .mhn-periodic-element {
+          color: #172338 !important;
+          text-shadow: none !important;
+          font-weight: 600;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-periodic-element span,
+        .mhn-app-shell.mhn-theme-dark .mhn-periodic-element strong {
+          color: #172338 !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-periodic-selected {
+          background: #1C2B43 !important;
+          border-color: #40516B !important;
+          color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-periodic-selected [style*="color: #68748b"],
+        .mhn-app-shell.mhn-theme-dark .mhn-periodic-selected [style*="color: #52627a"] {
+          color: #C5D2E5 !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-periodic-selected [style*="color: #173b87"] {
+          color: #A9C9FF !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-ph-reading,
+        .mhn-app-shell.mhn-theme-dark .mhn-ph-explanation {
+          background: #1C2B43 !important;
+          border-color: #40516B !important;
+          color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-ph-reading [style*="color: #52627a"],
+        .mhn-app-shell.mhn-theme-dark .mhn-ph-explanation p {
+          color: #C5D2E5 !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-ph-reading [style*="color: #173b87"] {
+          color: #A9C9FF !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-ph-preset:not([style*="background: #315efb"]) {
+          background: #263A58 !important;
+          border-color: #40516B !important;
+          color: #F1F5FC !important;
+        }
+        .mhn-app-shell.mhn-theme-dark .mhn-ph-scale-labels,
+        .mhn-app-shell.mhn-theme-dark .mhn-ph-scale-labels span {
+          color: #D1DDF0 !important;
+        }
+        @media (max-width: 760px) {
+          .mhn-chemistry-lab .mhn-ph-layout {
+            grid-template-columns: minmax(0, 1fr) !important;
+          }
+          .mhn-chemistry-lab .mhn-ph-scale-labels {
+            gap: 8px;
+          }
+          .mhn-chemistry-lab .mhn-periodic-table-scroll {
+            max-width: 100%;
+            overscroll-behavior-x: contain;
+            -webkit-overflow-scrolling: touch;
+          }
+          .mhn-chemistry-lab .mhn-periodic-table-grid {
+            min-width: 850px;
           }
         }
 
