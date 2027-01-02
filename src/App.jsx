@@ -8799,7 +8799,6 @@ Important:
         @media (prefers-reduced-motion: reduce) {
           .mhn-mobile-nav-item, .mobile-sidebar, .mobile-sidebar > aside { transition: none !important; animation: none !important; }
         }
-      `}
         /* Final dark-mode readability override: placed after component styles. */
         .mhn-app-shell.mhn-theme-dark main :where(p, span, small, label, li, td, th, strong, em, h1, h2, h3, h4, h5, h6, legend, summary, a, div) {
           color: #e8efff !important;
@@ -8832,6 +8831,7 @@ Important:
         .mhn-app-shell.mhn-theme-dark main :where(svg) {
           opacity: 1;
         }
+      `}
 </style>
     </div>
   );
